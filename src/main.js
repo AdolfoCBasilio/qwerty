@@ -42,7 +42,7 @@ comp.addPass(new OutputPass());
 const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
 const drones = crearDrones(S, sonido, ciudad);
-let ultPita = 0;
+let ultPita = 0, lentoT = 0;
 ciudad.vida.pitar = (x, z) => { const ahora = performance.now(); if (ahora - ultPita > 700 && Math.hypot(x - P.x, z - P.z) < 30) { ultPita = ahora; sonido.efecto?.('claxon'); } };
 const boom = crearExplosiones(S, ciudad.fx);
 const poder = crearPoder(S, cam, ciudad, sonido, {
@@ -191,7 +191,7 @@ function actualizaClones(t, dt, corre, sal) {
 
 // ---------- energía, vida y búsqueda ----------
 let energia = 100, tGasto = -9, vida = 100, tGolpe = -9;
-const hEnergia = document.getElementById('energiaB'), hVida = document.getElementById('vidaB'), hBusca = document.getElementById('buscaTxt'), hDano = document.getElementById('dano');
+const hEnergia = document.getElementById('energiaB'), hVida = document.getElementById('vidaB'), hBusca = document.getElementById('buscaTxt'), hBuscaEst = document.getElementById('buscaEst'), hEstrellas = document.getElementById('estrellas'), hDano = document.getElementById('dano');
 function gastar(c) { if (energia < c) { aviso('⚡ SIN ENERGÍA'); return false; } energia -= c; tGasto = t; return true; }
 function golpe(d) {
   if (window.QW_INMORTAL) return; // solo para pruebas
@@ -208,8 +208,11 @@ function actualizaBarras() {
   hEnergia.style.width = energia + '%'; hEnergia.style.background = energia < 15 ? '#ff5a5a' : '#ffd23f';
   hVida.style.width = vida + '%'; hVida.style.background = vida < 30 ? '#ff2a2a' : '#4dffa0';
   const e = drones.estrellas;
-  hBusca.textContent = drones.perdido ? 'TE PERDIERON' : '★'.repeat(e) + '☆'.repeat(3 - e);
-  hBusca.style.color = e ? '#ff5a5a' : '#6b7280';
+  // estrellas grandes en rojo al 60 %; parpadean si estás escondido (nadie te ve)
+  hBusca.textContent = '★'.repeat(e) + '☆'.repeat(3 - e);
+  hEstrellas.classList.toggle('ve', e > 0 || drones.lista.length > 0);
+  hEstrellas.classList.toggle('oculto', drones.perdido);
+  hBuscaEst.textContent = drones.perdido ? 'TE PERDIERON DE VISTA' : '';
   if (e > estAnt) aviso(`🚨 ${'★'.repeat(e)} ${['', 'DRONES', 'LLEGAN ROBOTS', '¡VIGILANTE!'][e]}`); estAnt = e;
 }
 
@@ -544,7 +547,8 @@ function loop(now) {
   // dos velocidades: caminar · correr con Shift (rápido: 86 km/h)
   const corre = jugando && (K.ShiftLeft || K.ShiftRight || (joy.activo && Math.hypot(joy.x, joy.y) > .9));
   const turbo = corre;
-  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25); // gigante: pasos más largos
+  if (lentoT > 0) lentoT -= dtR;
+  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * (lentoT > 0 ? .5 : 1); // gigante: pasos más largos · láser de robot: a la mitad
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
@@ -606,7 +610,7 @@ function loop(now) {
   const dp = ciudad.stats.pts - ptsPrev; ptsPrev = ciudad.stats.pts;
   if (bloqueo > 0) bloqueo -= dt; else if (dp > 0 && jugando) carga = Math.min(TOPE, carga + dp);
   if (jugando) drones.calor(dp);
-  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, alGolpe: golpe, sacude: v => { temblor = Math.max(temblor, v); } });
+  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) aviso('⚠ RALENTIZADO'); lentoT = Math.max(lentoT, s); } }, sacude: v => { temblor = Math.max(temblor, v); } });
   // energía: gigante y clones la gastan; se recarga sola cuando no usas ninguno
   const gasto = (escMeta > 1 ? 8 : 0) + (clones[0].meta ? 6 : 0);
   if (gasto) { energia -= gasto * dt; tGasto = t; if (energia <= 0) { energia = 0; if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones(); aviso('⚡ SIN ENERGÍA'); } }

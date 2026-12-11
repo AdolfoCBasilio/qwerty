@@ -8,11 +8,34 @@
 import * as THREE from 'three';
 
 const NIVEL = [0, 20, 60, 120], MAXC = 170;            // calor necesario para ★, ★★, ★★★
-const CUANTOS = { DRON: [0, 2, 3, 4], ROBOT: [0, 0, 2, 3], VIGILANTE: [0, 0, 0, 1] };
+const CUANTOS = { DRON: [0, 3, 4, 5], ROBOT: [0, 0, 2, 3], VIGILANTE: [0, 0, 0, 1] };
 
 export function crearDrones(S, sonido, ciudad) {
   const fx = ciudad.fx, lista = [];
-  let calor = 0, sinRomper = 0, perdido = 0, ultX = 0, ultZ = 0, spawnT = 0;
+  let calor = 0, sinRomper = 0, spawnT = 0;
+  // visión compartida: si alguno te ve, todos saben dónde estás. Si nadie te ve, buscan donde te vieron por última vez
+  let vistoT = -99, gx = 0, gz = 0;
+
+  // ---------- obstáculos: edificios, árboles, chimeneas… (las «cajas» de la ciudad) ----------
+  const dentro = (x, y, z, m) => { for (const c of ciudad.cajas) if (!c.off && y < c.techo + m && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m) return c; return null; };
+  // ¿hay algo entre a y b? (devuelve lo que estorba)
+  function tapa(ax, ay, az, bx, by, bz) {
+    const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz), yMin = Math.min(ay, by);
+    const cand = ciudad.cajas.filter(c => !c.off && c.techo > yMin && c.x + c.hw > x0 && c.x - c.hw < x1 && c.z + c.hd > z0 && c.z - c.hd < z1);
+    if (!cand.length) return null;
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) / 1.5);
+    for (let i = 1; i < n; i++) {
+      const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
+      for (const c of cand) if (y < c.techo - .1 && Math.abs(x - c.x) < c.hw && Math.abs(z - c.z) < c.hd) return c;
+    }
+    return null;
+  }
+  // mover volando sin atravesar nada: si choca de frente, se desliza por un lado; si no puede, sube para pasar por arriba
+  function vuela(d, nx, ny, nz, dt) {
+    if (!dentro(nx, ny, nz, 1)) { d.x = nx; d.y = ny; d.z = nz; return; }
+    if (!dentro(nx, d.y, d.z, 1)) d.x = nx; else if (!dentro(d.x, d.y, nz, 1)) d.z = nz; else d.y += 9 * dt;
+    if (dentro(d.x, d.y, d.z, .3)) d.y += 9 * dt;
+  }
 
   // ---------- materiales compartidos (sin luces propias: en celular cada luz cuesta mucho) ----------
   const mGrafito = new THREE.MeshStandardMaterial({ color: '#161b24', emissive: '#0a0f18', roughness: .45, metalness: .65 });
@@ -128,7 +151,7 @@ export function crearDrones(S, sonido, ciudad) {
       for (let k = 0; k < 12; k++) { const b = Math.random() * 6.283, r = 45 + Math.random() * 15; x = P.x + Math.cos(b) * r; z = P.z + Math.sin(b) * r; if (libre(x, z)) break; }
       y = ciudad.piso(x, z);
     } else { m = modeloVigilante(); x = P.x + Math.cos(a) * 140; z = P.z + Math.sin(a) * 140; y = 60; obj = { w: 22, d: 32, h: 20 }; }
-    const d = { ...m, tipo, x, z, y, ang: a, R: tipo === 'ROBOT' ? 7 + Math.random() * 4 : 9 + Math.random() * 5, alt: 4.5 + Math.random() * 2,
+    const d = { ...m, tipo, x, z, y, ang: a, R: tipo === 'ROBOT' ? 7 + Math.random() * 4 : 5 + Math.random() * 4, alt: 3 + Math.random() * 2,
       modo: 'llega', tDisp: 2 + Math.random() * 2, apunta: 0, tx: 0, ty: 0, tz: 0, baja: 0, vivo: true, vel: 0, hp: tipo === 'VIGILANTE' ? 3 : 1,
       mira: linea('#ff3030', .55), laser: linea('#ff6060', 1), laserT: 0, cx: P.x, cz: P.z,
       obj: { tipo, base: 0, u: 1, x, z, ...obj } };
@@ -169,40 +192,69 @@ export function crearDrones(S, sonido, ciudad) {
       tmpA.set(ox, oy, oz); tmpB.set(d.tx, d.ty, d.tz); setLinea(d.mira, tmpA, tmpB); d.mira.visible = true; d.mira.material.opacity = .3 + Math.sin(t * 40) * .25;
       if (d.apunta <= 0) {
         d.mira.visible = false; setLinea(d.laser, tmpA, tmpB); d.laser.visible = true; d.laserT = .15; sonido.efecto?.('laser'); ciudad.asustar(d.tx, d.tz, 9);
-        if (Math.hypot(P.x - d.tx, P.z - d.tz) < 1.3 * esc && Math.abs(P.y + esc - d.ty) < 1.6 * esc) ctx.alGolpe(7);
-        d.tDisp = (d.tipo === 'ROBOT' ? 2.2 : 1.8) + Math.random() * 1.6;
+        if (Math.hypot(P.x - d.tx, P.z - d.tz) < 1.3 * esc && Math.abs(P.y + esc - d.ty) < 1.6 * esc) { ctx.alGolpe(d.tipo === 'ROBOT' ? 6 : 5); if (d.tipo === 'ROBOT') ctx.ralentiza?.(2.5); }
+        d.tDisp = (d.tipo === 'ROBOT' ? 2.2 : 1) + Math.random() * (d.tipo === 'ROBOT' ? 1.6 : .9);
       }
-    } else if ((d.tDisp -= dt) <= 0) { d.apunta = .7; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
+    } else if ((d.tDisp -= dt) <= 0) { d.apunta = d.tipo === 'ROBOT' ? .7 : .55; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
+  }
+
+  // el vigilante desintegra un edificio con su rayo (no cuenta para tu bomba ni tu búsqueda)
+  function abrirPaso(d, c, t, ctx) {
+    const antes = ciudad.stats.pts;
+    const o = ciudad.objetos.find(o => o.caja === c && !o.roto);
+    if (o) ciudad.desintegrar(o, t); c.off = true;
+    // el rayo es ancho: se lleva también lo que esté pegado (abre un hueco de una vez)
+    for (const c2 of ciudad.cajas) if (!c2.off && c2.techo > 6 && Math.hypot(c2.x - c.x, c2.z - c.z) < Math.max(c.hw, c.hd) + 10) {
+      const o2 = ciudad.objetos.find(q => q.caja === c2 && !q.roto); if (o2) ciudad.desintegrar(o2, t); c2.off = true;
+    }
+    ciudad.stats.pts = antes;
+    const r = Math.max(c.hw, c.hd) + 1, alto = d.y - 2.4;
+    d.columna.visible = true; d.columna.position.set(c.x, alto / 2, c.z); d.columna.scale.set(r, alto, r); d.columnaT = .9; d.radio = r;
+    tmpA.set(d.x, d.y - 2.4, d.z); tmpB.set(c.x, c.techo, c.z); setLinea(d.laser, tmpA, tmpB); d.laser.visible = true; d.laserT = .5;
+    for (let q = 0; q < 120; q++) fx.lanzar(c.x + (Math.random() - .5) * r * 2, Math.random() * c.techo, c.z + (Math.random() - .5) * r * 2, 0, 0, 0, true, true);
+    sonido.efecto?.('rayo'); ctx.sacude?.(1); ciudad.asustar(c.x, c.z, 45);
   }
 
   // ctx: { P, esc, jugando, alGolpe(daño) }
+  const posJ = { x: 0, z: 0 };
+  let tAhora = 0; const LUZT = () => tAhora;
   function update(t, dt, ctx) {
-    const { P, esc } = ctx;
+    const { P, esc } = ctx; tAhora = t; posJ.x = P.x; posJ.z = P.z;
     sinRomper += dt;
-    if (perdido > 0) { perdido -= dt; calor = Math.max(0, calor - 10 * dt); }
+    const sinVer = t - vistoT;
+    if (lista.some(d => d.modo !== 'llega') && sinVer > 5) calor = Math.max(0, calor - 7 * dt); // escondido: te dejan de buscar
     else if (sinRomper > 5) calor = Math.max(0, calor - 1.5 * dt);
     const n = estrellas();
     // llegan (de uno en uno) los que faltan; si baja la búsqueda, los que sobran se van
     if (t > spawnT) for (const tipo of ['DRON', 'ROBOT', 'VIGILANTE']) {
       const quiere = ctx.jugando ? CUANTOS[tipo][n] : 0, act = lista.filter(d => d.tipo === tipo && d.modo !== 'seva');
-      if (act.length < quiere) { const nadie = !lista.length; crear(tipo, P); spawnT = t + 1.2; if (nadie) sonido.efecto?.('sirena'); break; }
+      if (act.length < quiere) { const nadie = !lista.length; crear(tipo, P); spawnT = t + 1.2; if (nadie) { sonido.efecto?.('sirena'); vistoT = t; gx = P.x; gz = P.z; } break; }
       if (act.length > quiere) act[act.length - 1].modo = 'seva';
     }
 
     for (const d of [...lista]) {
-      const cx = perdido > 0 ? ultX : P.x, cz = perdido > 0 ? ultZ : P.z;
+      // ¿te ve? (se revisa 4 veces por segundo)
+      if (!(t < d.vT)) {
+        d.vT = t + .22 + Math.random() * .1;
+        const alcance = d.tipo === 'VIGILANTE' ? 150 : 95, ojoY = d.tipo === 'ROBOT' ? d.y + .8 : d.tipo === 'VIGILANTE' ? d.y - 2.4 : d.y;
+        d.ve = d.modo !== 'seva' && Math.hypot(P.x - d.x, P.z - d.z) < alcance && !(d.tapaC = tapa(d.x, ojoY, d.z, P.x, P.y + esc, P.z));
+        if (d.ve && ctx.jugando) { vistoT = t; gx = P.x; gz = P.z; }
+      }
+      const conoce = t - vistoT < 1;
+      const cx = conoce ? P.x : gx, cz = conoce ? P.z : gz;
       const parp = Math.sin(t * 14) > 0; d.rojo.visible = parp; d.azul.visible = !parp;
       for (const h of d.helices) h.rotation.z += dt * 40;
       if (d.laserT > 0) { d.laserT -= dt; d.laser.material.opacity = Math.max(0, d.laserT / .15); if (d.laserT <= 0) d.laser.visible = false; }
-      const ataca = d.modo !== 'seva' && d.modo !== 'llega' && perdido <= 0 && ctx.jugando;
+      const ataca = d.modo !== 'seva' && d.modo !== 'llega' && d.ve && ctx.jugando;
 
       if (d.tipo === 'DRON') {
-        d.ang += dt * (.45 + d.R * .01);
-        d.baja = Math.max(0, d.baja - dt); if (!d.baja && Math.random() < dt * .12) d.baja = 2.2;
-        let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .6), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .6), ty = P.y + (d.baja ? 2.2 : d.alt) * Math.max(1, esc * .5);
+        d.ang += dt * (.9 + Math.sin(t * .7 + d.R) * .4); // zumban a tu alrededor, cambiando de ritmo
+        d.baja = Math.max(0, d.baja - dt); if (!d.baja && Math.random() < dt * .4) d.baja = 1.6; // se te echan encima seguido
+        let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .6), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .6), ty = P.y + (d.baja ? 1.6 : d.alt) * Math.max(1, esc * .5);
+        if (d.baja) { tx = cx + Math.cos(d.ang) * 2.5; tz = cz + Math.sin(d.ang) * 2.5; } // te pasan rozando
         if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 40; tz = d.z + Math.sin(d.ang) * 40; ty = 60; }
-        const k = Math.min(1, dt * (d.modo === 'llega' ? 1.2 : 2.2));
-        d.x += (tx - d.x) * k; d.z += (tz - d.z) * k; d.y += (ty - d.y) * k;
+        const k = Math.min(1, dt * (d.modo === 'llega' ? 1.6 : 3.2));
+        vuela(d, d.x + (tx - d.x) * k, d.y + (ty - d.y) * k, d.z + (tz - d.z) * k, dt);
         if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 6) d.modo = 'orbita';
         if (d.modo === 'seva' && d.y > 55) { quitar(d); continue; }
         d.g.position.set(d.x, d.y + Math.sin(t * 3 + d.R) * .15, d.z); d.g.lookAt(P.x, d.y, P.z); d.g.rotation.z = Math.sin(t * 2 + d.R) * .08;
@@ -256,8 +308,18 @@ export function crearDrones(S, sonido, ciudad) {
         // bajo e imponente: los pies de los pilares quedan unos 3 m arriba de lo que tenga debajo
         let ty = Math.max(P.y + 14, d.hueco.techo + 15) - (d.apunta > 0 ? 2.5 : 0);
         if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 80; tz = d.z + Math.sin(d.ang) * 80; ty = 110; }
-        const k = Math.min(1, dt * (d.modo === 'llega' ? .9 : 1.4));
-        d.x += (tx - d.x) * k; d.z += (tz - d.z) * k; d.y += (ty - d.y) * Math.min(1, dt * 1.2);
+        // velocidad: un poco más rápido que tú corriendo (24 m/s): si no corres, te alcanza; si está lejos, acelera para volver
+        const dist = Math.hypot(tx - d.x, tz - d.z), lejos = Math.hypot(P.x - d.x, P.z - d.z);
+        const vMax = (lejos > 90 ? 55 : 27) * Math.max(1, esc * .8), paso = Math.min(dist, Math.max(dist * Math.min(1, dt * 2.2), 0), vMax * dt);
+        const nx = d.x + (dist > .01 ? (tx - d.x) / dist * paso : 0), nz = d.z + (dist > .01 ? (tz - d.z) / dist * paso : 0);
+        d.y += (ty - d.y) * Math.min(1, dt * 1.2);
+        const pies = d.y - 12.5;
+        let tope = null; for (const c of ciudad.cajas) if (!c.off && c.techo > pies && Math.abs(nx - c.x) < c.hw + 8 && Math.abs(nz - c.z) < c.hd + 8) { tope = c; break; }
+        if (!tope) { d.x = nx; d.z = nz; }
+        else { const sx = d.x + (nx - d.x), libreX = !ciudad.cajas.some(c => !c.off && c.techo > pies && Math.abs(sx - c.x) < c.hw + 8 && Math.abs(d.z - c.z) < c.hd + 8); if (libreX) d.x = sx; }
+        // abrirse paso: destruye lo que le estorba o lo que te tapa, con un rayo (cada 4 s)
+        const estorbo = tope || (d.modo === 'vigila' && !d.ve && Math.hypot(P.x - d.x, P.z - d.z) < 110 ? d.tapaC : null);
+        if (estorbo && estorbo.techo > 6 && !(t < d.pasoT) && d.modo !== 'seva' && ctx.jugando) { d.pasoT = t + (tope ? .25 : 1.2); abrirPaso(d, estorbo, t, ctx); }
         if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 25) { d.modo = 'vigila'; ctx.sacude?.(.6); }
         if (d.modo === 'seva' && d.y > 100) { quitar(d); continue; }
         // siempre te da la cara, con una inclinación hacia adelante cuando avanza
@@ -313,11 +375,11 @@ export function crearDrones(S, sonido, ciudad) {
 
   return {
     update, derribar, lista, crear,
-    calor(pts) { if (pts > 0) { calor = Math.min(MAXC, calor + pts); sinRomper = 0; } },
-    despistar(x, z, dist) { if (dist > 35 && lista.length) { perdido = 5; ultX = x; ultZ = z; calor *= .6; return true; } return false; },
+    calor(pts) { if (pts > 0) { calor = Math.min(MAXC, calor + pts); sinRomper = 0; vistoT = Math.max(vistoT, tAhora - 1); gx = posJ.x; gz = posJ.z; } }, // la gente te reporta
+    despistar(x, z, dist) { if (dist > 35 && lista.length) { vistoT = -99; gx = x; gz = z; calor *= .6; for (const d of lista) { d.ve = false; d.vT = LUZT() + 1.5; } return true; } return false; },
     // la bomba: drones y robots en el radio caen; el vigilante recibe 2 golpes (la atómica lo tumba)
     onda(x, z, R) { let n = 0; for (const d of [...lista]) if (Math.hypot(d.x - x, d.z - z) < R) { derribar(d, d.tipo === 'VIGILANTE' ? (R > 1e5 ? 9 : 2) : 1); n++; } return n; },
     reiniciar() { calor = 0; for (const d of [...lista]) d.modo = 'seva'; },
-    get estrellas() { return estrellas(); }, get perdido() { return perdido > 0; }, get calorV() { return calor; },
+    get estrellas() { return estrellas(); }, get perdido() { return lista.length > 0 && tAhora - vistoT > 1.5; }, get calorV() { return calor; },
   };
 }
