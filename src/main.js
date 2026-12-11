@@ -81,23 +81,34 @@ const hPoder = document.getElementById('poderTxt'), bPoder = document.getElement
 // botón ⟳ junto a PODER (celular): un toque = siguiente poder
 // botón ⟳ (celular): toque = siguiente poder · mantener o arrastrar = RUEDA DE PODERES en cámara lenta:
 // arrastra el dedo hacia el poder que quieres y suelta
-const bCambia = document.getElementById('bCambia'), hRueda = document.getElementById('rueda'), RADIO_R = 92;
+const bCambia = document.getElementById('bCambia'), hRueda = document.getElementById('rueda'), RADIO_R = 128;
 let ruedaAbierta = false, ruedaDedo = null, ruedaSel = -1;
+// los poderes se abren en abanico alrededor del botón ⟳: de arriba-derecha a abajo-izquierda
+// abanico simétrico: 48° entre cada uno
+const ANG_R = [-29, -77, -125, -173, -221].map(g => g * Math.PI / 180);
 const opsRueda = MODOS.map((m, i) => {
-  const a = -Math.PI / 2 + i * Math.PI * 2 / MODOS.length, el = document.createElement('div');
+  const el = document.createElement('div');
   el.className = 'op'; el.style.color = m.c; el.innerHTML = `${m.corto}<small>${i + 1}</small>`;
-  el.style.transform = ''; el.dataset.x = Math.cos(a) * RADIO_R * 1.25; el.dataset.y = Math.sin(a) * RADIO_R;
-  el.style.left = `calc(50% + ${el.dataset.x}px)`; el.style.top = `calc(50% + ${el.dataset.y}px)`;
-  hRueda.appendChild(el); return { el, a };
+  hRueda.appendChild(el); return { el, a: ANG_R[i] };
 });
+const hCentroR = hRueda.querySelector('.centro');
 function abreRueda() {
-  ruedaAbierta = true; ruedaSel = -1; poder.cancelar(); hRueda.classList.add('ve');
-  const actual = MODOS.indexOf(poder.modo); opsRueda.forEach((o, i) => { o.el.classList.toggle('actual', i === actual); o.el.classList.remove('on'); });
+  ruedaAbierta = true; ruedaSel = -1; poder.cancelar(); hRueda.classList.remove('ve'); void hRueda.offsetWidth; hRueda.classList.add('ve'); bCambia.classList.add('hub');
+  const r = bCambia.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  hRueda.style.setProperty('--cx', cx + 'px'); hRueda.style.setProperty('--cy', cy + 'px');
+  const actual = MODOS.indexOf(poder.modo);
+  opsRueda.forEach((o, i) => {
+    const dx = Math.cos(o.a) * RADIO_R, dy = Math.sin(o.a) * RADIO_R;
+    o.el.style.left = (cx + dx) + 'px'; o.el.style.top = (cy + dy) + 'px';
+    o.el.style.setProperty('--dx', -dx + 'px'); o.el.style.setProperty('--dy', -dy + 'px'); o.el.style.animationDelay = (i * 35) + 'ms'; // salen del botón uno tras otro
+    o.el.classList.toggle('actual', i === actual); o.el.classList.remove('on');
+  });
+  hCentroR.style.left = (cx + 6) + 'px'; hCentroR.style.top = (cy + 30) + 'px';
   sonido.mira?.(true);
 }
 function cierraRueda(elegir) {
-  if (!ruedaAbierta) return; ruedaAbierta = false; hRueda.classList.remove('ve');
-  if (elegir && ruedaSel >= 0) cambiaPoder(ruedaSel);
+  if (!ruedaAbierta) return; ruedaAbierta = false; hRueda.classList.remove('ve'); bCambia.classList.remove('hub');
+  if (elegir && ruedaSel >= 0) cambiaPoder(ruedaSel, true);
 }
 bCambia.addEventListener('pointerdown', e => {
   e.preventDefault(); if (!jugando) return;
@@ -120,12 +131,13 @@ const sueltaRueda = (e, ok) => {
 };
 bCambia.addEventListener('pointerup', e => sueltaRueda(e, true));
 bCambia.addEventListener('pointercancel', e => sueltaRueda(e, false));
-function cambiaPoder(i) {
+function cambiaPoder(i, sinLista) {
   const M = i === null ? poder.siguiente() : poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
   bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/5</small>`; bMira.style.borderColor = M.c;
   // celular: lista de poderes junto al botón, con el elegido resaltado (se esconde sola)
   selPoder.innerHTML = MODOS.map(m => `<b class="${m === M ? 'on' : ''}" style="${m === M ? 'color:' + m.c : ''}">${m.id}</b>`).join('');
+  if (sinLista) { selPoder.classList.remove('ve'); return; } // elegido en la rueda: no hace falta la lista
   selPoder.classList.add('ve'); clearTimeout(selT); selT = setTimeout(() => selPoder.classList.remove('ve'), 1600);
   bPoder.style.borderColor = M.c; bPoder.innerHTML = `PODER<small>${MODOS.indexOf(M) + 1}/5</small>`;
   if (!MOVIL) aviso(`PODER · ${M.id}`); // en celular ya lo dice la lista junto al botón
