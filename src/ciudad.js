@@ -156,7 +156,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
       const on = Math.min(1, Math.max(0, (LUZ.noche - b.tono * .55) / .2));
       mm.emissiveIntensity = .06 + .84 * on;
     } });
-    objetos.push(b.obj);
+    objetos.push(b.obj); b.obj.tipo = 'EDIFICIO';
     cajas.push({ x: b.x, z: b.z, w: b.w / 2 + .45, d: b.d / 2 + .45, hw: b.w / 2, hd: b.d / 2, techo: b.h + .25 }); objetos[objetos.length - 1].caja = cajas[cajas.length - 1];
   }
 
@@ -171,7 +171,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     const pm = disolvente(posteM); const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 6, 8), pm); p.position.set(0, 3, 0); g.add(p);
     const fo = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 10), focoM); fo.position.set(0, 6.1, 0); g.add(fo);
     const co = new THREE.Mesh(new THREE.ConeGeometry(2.6, 6, 20, 1, true), conoM); co.position.set(0, 3, 0); g.add(co);
-    objetos.push(materializable({ x, z, w: .4, d: .4, h: 6.2, porSeg: 2.5, crecer: (u) => {
+    objetos.push(materializable({ tipo: 'POSTE', x, z, w: .4, d: .4, h: 6.2, porSeg: 2.5, crecer: (u) => {
       g.visible = u > .001; pm.userData.uProg.value = u < 1 ? u * 1.02 : 1.02;
       fo.visible = co.visible = u > .85;
     } }));
@@ -190,12 +190,14 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const RADIO = ligero ? 70 : 90; // a esta distancia los edificios se materializan
   function update(t, dt, jugador, alConstruir) {
     LUZ.t = t;
+    // onda expansiva en camino: cada cosa se rompe cuando el frente de la onda la alcanza
+    for (let i = cola.length - 1; i >= 0; i--) if (t >= cola[i].cuando) { const c = cola[i]; destruye(c.o, t, c.parts, c.espera); cola.splice(i, 1); }
     trafico.update(t, dt);
     const radio = RADIO + Math.max(0, jugador.y) * 2; // desde arriba se materializa más ciudad
     for (const o of objetos) {
       const dist = Math.hypot(o.x - jugador.x, o.z - jugador.z), antes = o.u;
       // lo destruido se reconstruye solo después de 20 s, cuando ya estás lejos
-      if (o.roto && t - o.roto > 20 && dist > 35) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
+      if (o.roto && t - o.roto > (o.espera || 20) && dist > 35) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
       animar(o, !o.roto && dist < radio * (o.radio || 1) ? 1 : 0, dt, fx);
       if (antes === 0 && o.u > 0 && o.sonar && alConstruir) alConstruir(o, dist);
       if (o.vivo) o.vivo(t, dt);
@@ -221,16 +223,43 @@ export function crearCiudad(scene, { ligero = false } = {}) {
       const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2);
       if (ex * ex + ez * ez > radio * radio) continue;
       if (y > o.base + o.h - .05 || y + alto < o.base) continue;
-      o.roto = t; o.prisa = 5; if (o.caja) o.caja.off = true; n++;
-      const k = Math.min(420, 40 + o.w * o.d * Math.min(o.h, 40) * .08);
-      for (let i = 0; i < k; i++) fx.lanzar(o.x + (Math.random() - .5) * o.w, o.base + Math.random() * o.h, o.z + (Math.random() - .5) * o.d, 0, 0, 0, o.rojo || Math.random() < .2, true);
+      if (destruye(o, t, 420, 20)) n++;
     }
     return n;
+  }
+  // poder DESCOMPONER: el objeto se deshace rápido en cubitos (las partículas las pone poder.js) y vuelve a los 25 s
+  function desintegrar(o, t) {
+    if (o.roto) return false;
+    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; return true;
+  }
+  function destruye(o, t, parts, espera) {
+    if (o.roto) return false;
+    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true;
+    if (o.u > .3 && parts > 0) {
+      const k = Math.min(parts, 40 + o.w * o.d * Math.min(o.h, 40) * .08);
+      for (let i = 0; i < k; i++) fx.lanzar(o.x + (Math.random() - .5) * o.w, o.base + Math.random() * o.h, o.z + (Math.random() - .5) * o.d, 0, 0, 0, o.rojo || Math.random() < .2, true);
+    }
+    return true;
+  }
+  // onda expansiva: rompe todo en el radio R conforme llega el frente (dura D s y frena al final)
+  // cuota > 0 (nuclear): rompe esa fracción de TODA la ciudad, lo más cercano primero, y el radio sale de ahí
+  const cola = [];
+  function onda(x, z, y, R, t, D, alto = 3, cuota = 0) {
+    let lista = [];
+    for (const o of objetos) {
+      if (o.roto || (!cuota && o.u < .3)) continue;
+      const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2), d = Math.hypot(ex, ez);
+      if (!cuota && (d > R || y > o.base + o.h - .05 || y + alto < o.base)) continue;
+      lista.push([o, d]);
+    }
+    if (cuota) { lista.sort((a, b) => a[1] - b[1]); lista = lista.slice(0, Math.floor(objetos.length * cuota)); R = lista.length ? lista[lista.length - 1][1] + 8 : R; }
+    for (const [o, d] of lista) cola.push({ o, cuando: t + D * (1 - Math.cbrt(Math.max(0, 1 - d / R))), parts: cuota ? 30 : 300, espera: cuota ? 28 + Math.random() * 16 : 20 });
+    return { n: lista.length, R };
   }
   function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
-  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, fx, limite: MITAD - 2 };
+  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, desintegrar, objetos, fx, limite: MITAD - 2 };
 }
 
 
@@ -246,7 +275,7 @@ function extras({ grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques
     const mc = disolvente(new THREE.MeshStandardMaterial({ color: '#0d3b28', emissive: a.tono < .5 ? '#1fae6e' : '#22c3a0', emissiveIntensity: .6, transparent: true, opacity: .55, roughness: .4, depthWrite: false }), '#9dffd2', .35);
     const geoC = new THREE.IcosahedronGeometry(a.rc, 1); const copa = new THREE.Mesh(geoC, mc); copa.position.y = a.h * .55 + a.rc * .7; g.add(copa);
     const lc = copaL.clone(); const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geoC), lc); ln.position.copy(copa.position); g.add(ln);
-    objetos.push(materializable({ x: a.x, z: a.z, base: .25, w: a.rc * 2, d: a.rc * 2, h: a.h * .55 + a.rc * 1.7, porSeg: .5, crecer: (u) => {
+    objetos.push(materializable({ tipo: 'ÁRBOL', x: a.x, z: a.z, base: .25, w: a.rc * 2, d: a.rc * 2, h: a.h * .55 + a.rc * 1.7, porSeg: .5, crecer: (u) => {
       g.visible = u > .001; const v = u < 1 ? u * 1.02 : 1.02; mt.userData.uProg.value = mc.userData.uProg.value = v;
       lc.opacity = .7 * Math.min(1, u * 2) * LUZ.neon; mc.emissiveIntensity = .35 + .35 * LUZ.noche;
     }, vivo: (t) => { copa.rotation.y = t * .2 + a.tono * 5; ln.rotation.y = copa.rotation.y; } }));
@@ -262,7 +291,7 @@ function extras({ grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques
     const cil = new THREE.Mesh(new THREE.CylinderGeometry(.7, 1.05, c.h, 14), mm); cil.position.y = c.h / 2; g.add(cil);
     const aros = []; for (const y of [c.h * .35, c.h * .7, c.h - .2]) { const a = new THREE.Mesh(new THREE.TorusGeometry(.95, .07, 6, 20), aroM); a.rotation.x = Math.PI / 2; a.position.y = y; g.add(a); aros.push(a); }
     let humo = 0, listo = false;
-    objetos.push(materializable({ x: c.x, z: c.z, base: .25, w: 2, d: 2, h: c.h, porSeg: .6, sonar: true, crecer: (u) => {
+    objetos.push(materializable({ tipo: 'CHIMENEA', x: c.x, z: c.z, base: .25, w: 2, d: 2, h: c.h, porSeg: .6, sonar: true, crecer: (u) => {
       g.visible = u > .001; mm.userData.uProg.value = u < 1 ? u * 1.02 : 1.02; for (const a of aros) a.visible = u > .9; listo = u >= 1;
     }, vivo: (t, dt) => { if (!listo) return; humo += dt * 7; while (humo >= 1) { humo -= 1; fx.lanzar(c.x + (Math.random() - .5) * .8, c.h + .4, c.z + (Math.random() - .5) * .8, 0, 0, 0, false, true); } } }));
     cajas.push({ x: c.x, z: c.z, w: 1.5, d: 1.5, hw: 1.05, hd: 1.05, techo: c.h + .25 }); objetos[objetos.length - 1].caja = cajas[cajas.length - 1];
@@ -274,7 +303,7 @@ function extras({ grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques
     const mm = disolvente(metal, '#6ff5b8', .5);
     const geo = new THREE.CylinderGeometry(k.r, k.r, k.h, 24, 1); const cil = new THREE.Mesh(geo, mm); cil.position.y = k.h / 2; g.add(cil);
     const lt = tanqueL.clone(); const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), lt); ln.position.y = k.h / 2; g.add(ln);
-    objetos.push(materializable({ x: k.x, z: k.z, base: .25, w: k.r * 2, d: k.r * 2, h: k.h, porSeg: .6, sonar: true, crecer: (u) => {
+    objetos.push(materializable({ tipo: 'TANQUE', x: k.x, z: k.z, base: .25, w: k.r * 2, d: k.r * 2, h: k.h, porSeg: .6, sonar: true, crecer: (u) => {
       g.visible = u > .001; mm.userData.uProg.value = u < 1 ? u * 1.02 : 1.02; lt.opacity = .55 * Math.min(1, u * 3) * LUZ.neon;
     } }));
     cajas.push({ x: k.x, z: k.z, w: k.r + .45, d: k.r + .45, hw: k.r, hd: k.r, techo: k.h + .25 }); objetos[objetos.length - 1].caja = cajas[cajas.length - 1];
@@ -302,7 +331,7 @@ function extras({ grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques
     const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -k.h * .55, 0)]), lm); cable.position.x = 14; giro.add(cable);
     const gancho = new THREE.Mesh(new THREE.BoxGeometry(.8, .8, .8), new THREE.MeshBasicMaterial({ color: '#ff6060' })); gancho.position.set(14, -k.h * .55, 0); giro.add(gancho);
     const foco = new THREE.Mesh(new THREE.SphereGeometry(.4, 10, 10), new THREE.MeshBasicMaterial({ color: '#ff2020' })); foco.position.set(20, .8, 0); giro.add(foco);
-    objetos.push(materializable({ x: k.x, z: k.z, base: .25, w: 2, d: 2, h: k.h, porSeg: .8, rojo: true, sonar: true, crecer: (u) => {
+    objetos.push(materializable({ tipo: 'GRÚA', x: k.x, z: k.z, base: .25, w: 2, d: 2, h: k.h, porSeg: .8, rojo: true, sonar: true, crecer: (u) => {
       g.visible = u > .001; lm.opacity = .85 * u; mastil.scale.y = Math.max(.001, Math.min(1, u * 1.3)); giro.visible = u > .75;
     }, vivo: (t) => { giro.rotation.y = Math.sin(t * .12 + k.fase) * 1.6 + k.fase; foco.visible = Math.sin(t * 3 + k.fase) > 0; } }));
     cajas.push({ x: k.x, z: k.z, w: 1.25, d: 1.25, hw: .8, hd: .8, techo: k.h + .25 }); objetos[objetos.length - 1].caja = cajas[cajas.length - 1];
@@ -336,10 +365,10 @@ function crearTrafico(grupo, objetos, r, ligero) {
     const estela = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 4), estelaM); estela.rotation.x = -Math.PI / 2; estela.position.set(0, .45, -4.2); luces.add(estela);
     const c = { eje, calle, dir, carril: dir * 2.4 * (eje === 'x' ? 1 : -1), s: (r() - .5) * 2 * LIM, v: 9 + r() * 8, g };
     g.rotation.y = eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
-    c.o = materializable({ x: 0, z: 0, base: 0, w: 2, d: 4.3, h: 1.4, porSeg: .35, radio: .8, crecer: (u) => {
+    c.o = materializable({ tipo: 'AUTO', x: 0, z: 0, base: 0, w: 2, d: 4.3, h: 1.4, porSeg: .35, radio: .8, crecer: (u) => {
       g.visible = u > .001; mm.userData.uProg.value = u < 1 ? u * 1.02 : 1.02; luces.visible = u > .9;
     } });
-    objetos.push(c.o); movil.push(c);
+    objetos.push(c.o); movil.push(c); c.o.rotY = g.rotation.y;
   }
 
   // personas holográficas que caminan por la orilla de las calles
@@ -362,7 +391,7 @@ function crearTrafico(grupo, objetos, r, ligero) {
     const esc = .92 + r() * .16; g.scale.setScalar(esc);
     const c = { eje, calle, dir, carril: lado * 4.3, s: (r() - .5) * 2 * LIM, v: 1.1 + r() * .6, g, fase: r() * 6, persona: true };
     g.rotation.y = eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
-    c.o = materializable({ x: 0, z: 0, base: 0, w: .5, d: .5, h: 1.8, porSeg: .18, radio: .75, crecer: (u) => {
+    c.o = materializable({ tipo: 'PERSONA', x: 0, z: 0, base: 0, w: .5, d: .5, h: 1.8, porSeg: .18, radio: .75, crecer: (u) => {
       g.visible = u > .001; mm.userData.uProg.value = u < 1 ? u * 1.02 : 1.02;
     }, vivo: (t, dt) => {
       if (!g.visible) return;
@@ -371,11 +400,12 @@ function crearTrafico(grupo, objetos, r, ligero) {
       torso.position.y = 1.12 + Math.abs(Math.cos(c.fase)) * .03;
       mm.opacity = .5 + Math.sin(t * 8 + c.fase) * .05;
     } });
-    objetos.push(c.o); movil.push(c);
+    objetos.push(c.o); movil.push(c); c.o.rotY = g.rotation.y;
   }
 
   function update(t, dt) {
     for (const c of movil) {
+      if (c.o.congelado) continue; // lo están apuntando con el poder: se queda quieto
       c.s += c.v * c.dir * dt;
       if (c.s > LIM) { c.s = -LIM; c.o.u = 0; } else if (c.s < -LIM) { c.s = LIM; c.o.u = 0; }
       const x = c.eje === 'x' ? c.s : c.calle + c.carril, z = c.eje === 'x' ? c.calle + c.carril : c.s;

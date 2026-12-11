@@ -17,12 +17,14 @@
 html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inset:0;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;left:18px;top:16px;pointer-events:none}
-.hud img{height:30px;display:block;margin-bottom:10px}
-.hud .juego{font:900 26px Montserrat;letter-spacing:.32em;padding-left:12px;border-left:4px solid #D11C1C}
-.hud .dat{margin-top:10px;font:600 13px 'IBM Plex Mono';color:#9CA3AF;line-height:1.7}
-.hud .dat b{color:#7fdcff;font-weight:600}
-#mapa{position:fixed;right:16px;top:16px;width:170px;height:170px;border:1px solid rgba(56,189,248,.5);background:#05080d}
-.mapt{position:fixed;right:16px;top:190px;width:170px;font:600 10px 'IBM Plex Mono';letter-spacing:.2em;color:#FF5A5A;text-align:right}
+.hud .dat{background:rgba(5,8,13,.62);border-left:3px solid #D11C1C;padding:10px 16px 10px 14px;border-radius:0 8px 8px 0}
+.hud img{height:38px;display:block;margin-bottom:10px}
+.hud .juego{font:900 32px Montserrat;letter-spacing:.32em;padding-left:12px;border-left:4px solid #D11C1C}
+.hud .dat{margin-top:12px;font:600 19px 'IBM Plex Mono';color:#C9CED6;line-height:1.6;text-shadow:0 1px 3px #000}
+.hud .dat b{color:#7fdcff;font-weight:700}
+#zona{color:#fff;font-weight:700}
+#mapa{position:fixed;right:16px;top:16px;width:250px;height:250px;border-radius:50%;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+.mapt{position:fixed;right:16px;top:274px;width:250px;font:800 16px Montserrat;letter-spacing:.16em;color:#fff;text-align:center;text-shadow:0 1px 4px #000}
 .ayuda{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 260px);white-space:normal!important;text-align:center;line-height:1.6;font:500 12px Montserrat;color:#9CA3AF;background:rgba(11,11,11,.7);border:1px solid #2A2A2F;padding:7px 12px;white-space:nowrap}
 .ayuda b{color:#E7E8EA}
 #joy{position:fixed;left:calc(28px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;border:2px solid rgba(56,189,248,.5);background:rgba(5,8,13,.45);display:none;touch-action:none}
@@ -32,10 +34,10 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 /* botones táctiles */
 .tb{position:fixed;width:70px;height:70px;border-radius:50%;color:#fff;font:900 10px Montserrat;letter-spacing:.12em;display:none;touch-action:none;border:2px solid rgba(56,189,248,.7);background:rgba(56,189,248,.18)}
 .tb.on{background:rgba(255,255,255,.35)}
-#correr{right:calc(136px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom))}
-#caer{right:calc(40px + env(safe-area-inset-right));bottom:calc(172px + env(safe-area-inset-bottom));border-color:rgba(255,90,90,.8);background:rgba(209,28,28,.2)}
+#bMira{right:calc(150px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));border-color:rgba(255,255,255,.8);background:rgba(127,220,255,.22)}
+#caer{right:calc(150px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));border-color:rgba(255,90,90,.8);background:rgba(209,28,28,.2)}
 .mini{position:fixed;top:calc(8px + env(safe-area-inset-top));height:34px;min-width:34px;padding:0 8px;border:1px solid #2A2A2F;background:rgba(11,11,11,.75);color:#E7E8EA;font:700 11px Montserrat;letter-spacing:.1em;display:none;border-radius:6px}
-#bPantalla{right:calc(132px + env(safe-area-inset-right))}#bHora{right:calc(176px + env(safe-area-inset-right))}#bSonido{right:calc(236px + env(safe-area-inset-right))}
+#bSonido{left:calc(50% - 75px)}#bHora{left:calc(50% - 33px)}#bPantalla{left:calc(50% + 41px)}
 #girar{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,6,11,.94);font:900 20px Montserrat;letter-spacing:.12em;text-align:center;padding:30px;z-index:20}
 #girar span{font:500 13px Montserrat;letter-spacing:0;color:#9CA3AF}
 #girar .tel{width:46px;height:78px;border:3px solid #E7E8EA;border-radius:9px;animation:gira 1.6s ease-in-out infinite}
@@ -44,9 +46,9 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
   #joy{display:block}#brinco{display:block}.ayuda{display:none}
   body.jugando .tb, body.jugando .mini{display:block}
   #salir{display:none!important}
-  .hud{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));transform:scale(.72);transform-origin:top left}
-  #mapa{width:110px;height:110px;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
-  .mapt{display:none}
+  .hud{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));transform:scale(.62);transform-origin:top left}
+  #mapa{width:136px;height:136px;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
+  .mapt{width:136px;right:calc(10px + env(safe-area-inset-right));top:calc(148px + env(safe-area-inset-top));font-size:11px}
   #inicio h1{font-size:clamp(40px,11vw,90px)}
 }
 @media (pointer:coarse) and (orientation:portrait){ body.jugando #girar{display:flex} }
@@ -60,6 +62,26 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 #jugar:hover{background:#ef2a2a}
 #salir{position:fixed;right:16px;bottom:16px;font:700 12px Montserrat;letter-spacing:.2em;color:#E7E8EA;background:rgba(11,11,11,.8);border:1px solid #2A2A2F;padding:9px 14px;cursor:pointer}
 #salir:hover{border-color:#D11C1C}
+#mira{position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;opacity:0;transform:scale(1.6);transition:opacity .15s,transform .2s}
+#mira.ve{opacity:1;transform:scale(1)}
+#mira i{position:absolute;inset:0;border:2px solid rgba(127,220,255,.9);border-radius:50%;box-shadow:0 0 12px rgba(127,220,255,.6)}
+#mira b{position:absolute;background:#7fdcff;box-shadow:0 0 6px #7fdcff}
+#mira .h{left:-14px;right:-14px;top:31px;height:2px;background:linear-gradient(90deg,#7fdcff 0 30%,transparent 30% 70%,#7fdcff 70%)}
+#mira .v{top:-14px;bottom:-14px;left:31px;width:2px;background:linear-gradient(180deg,#7fdcff 0 30%,transparent 30% 70%,#7fdcff 70%)}
+#mira .p{left:29px;top:29px;width:6px;height:6px;border-radius:50%}
+#mira.fijo i{border-color:#FF4A4A;box-shadow:0 0 16px #FF4A4A;animation:fija .6s infinite alternate}
+#mira.fijo b{filter:hue-rotate(160deg) saturate(3)}
+@keyframes fija{to{transform:scale(.82)}}
+#miraInfo{position:absolute;left:50%;top:84px;transform:translateX(-50%);white-space:nowrap;font:800 15px Montserrat;letter-spacing:.14em;color:#fff;text-align:center;text-shadow:0 1px 4px #000}
+#miraInfo span{font:600 11px 'IBM Plex Mono';color:#7fdcff;letter-spacing:.2em}
+#mira.fijo #miraInfo span{color:#FF8A8A}
+#flash{position:fixed;inset:0;background:#fff8e6;opacity:0;pointer-events:none;z-index:15}
+#potencia{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:700 14px 'IBM Plex Mono';letter-spacing:.2em;color:#E7E8EA;background:rgba(11,11,11,.7);border:1px solid #D11C1C;padding:8px 14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#potencia.ve{opacity:1}#potencia b{color:#FF5A5A}
+#potencia.nuc{background:#D11C1C;color:#fff;font:900 18px Montserrat;letter-spacing:.25em;animation:late .5s infinite alternate}
+@keyframes late{to{transform:translateX(-50%) scale(1.08)}}
+#aviso{position:fixed;left:50%;top:30%;transform:translate(-50%,-10px);font:900 22px Montserrat;letter-spacing:.12em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;text-align:center;white-space:nowrap}
+#aviso.ve{opacity:1;transform:translate(-50%,0)}
 #adios{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#03060b;font:900 28px Montserrat;letter-spacing:.2em}
 #adios span{font:500 14px Montserrat;letter-spacing:0;color:#9CA3AF}
 </style></head>
@@ -67,13 +89,15 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 <canvas id="gl"></canvas>
 <div class="hud"><img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"><div class="juego">QWERTY</div>
   <div class="dat"><span id="zona">SECTOR A-1</span><br>RECORRIDO <b id="dist">0000 m</b><br>VELOCIDAD <b id="vel">00 km/h</b><br>ALTURA <b id="salto">0.0 m</b><br>HORA <b id="hora">21:00</b> · <b id="sonido">SONIDO SÍ</b></div></div>
-<canvas id="mapa" width="340" height="340"></canvas><div class="mapt">MAPA · AQUÍ ESTÁS</div>
-<div class="ayuda"><b>WASD / flechas</b> caminar · <b>Shift</b> correr (rompe todo) · <b>Espacio</b> saltar / subir (suelta = planear) · <b>Q</b> caída que destruye · <b>Mouse</b> mirar · <b>Esc</b> soltar mouse · <b>Rueda</b> zoom · <b>T</b> hora · <b>M</b> sonido</div>
+<canvas id="mapa" width="440" height="440"></canvas><div class="mapt" id="rumboTxt">VAS AL NORTE</div>
+<div class="ayuda"><b>WASD / flechas</b> caminar · <b>Shift</b> correr (rompe todo) · <b>Espacio</b> saltar / subir (suelta = planear) · <b>Q</b> caída que explota (más alto = más grande · +120 m nuclear) · <b>Mouse</b> mirar · <b>Esc</b> soltar mouse · <b>Rueda</b> zoom · <b>E</b> mira / descomponer · <b>T</b> hora · <b>M</b> sonido</div>
+<div id="mira"><i></i><b class="h"></b><b class="v"></b><b class="p"></b><div id="miraInfo"></div></div>
+<div id="flash"></div><div id="potencia"></div><div id="aviso"></div>
 <div id="raton">Haz clic en la pantalla para mirar con el mouse</div>
 <div id="joy"><div id="joyk"></div></div>
 <button id="brinco">SALTAR</button>
-<button id="correr" class="tb">CORRER</button>
 <button id="caer" class="tb">CAER</button>
+<button id="bMira" class="tb">MIRA</button>
 <button id="bSonido" class="mini">🔊</button><button id="bHora" class="mini">HORA</button><button id="bPantalla" class="mini">⛶</button>
 <div id="girar"><div class="tel"></div>GIRA TU CELULAR<span>QWERTY se juega en horizontal.<br>En iPhone, para pantalla completa: Compartir → «Agregar a pantalla de inicio».</span></div>
 <div id="inicio"><img src="assets/logo-basilio.png" alt=""><h1>QWERTY</h1><div class="sub">Ciudad digital</div><div class="ver">PROTOTIPO 0.1</div><button id="jugar">JUGAR</button></div>

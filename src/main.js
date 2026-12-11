@@ -7,6 +7,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { crearCiudad, MITAD, PASO, CALLE, NOMBRE_ZONA } from './ciudad.js';
 import { crearSonido } from './sonido.js';
+import { crearExplosiones, ALTURA_NUCLEAR } from './explosion.js';
+import { crearPoder } from './poder.js';
 import { crearHolograma } from './holograma.js';
 
 const cv = document.getElementById('gl');
@@ -38,6 +40,9 @@ comp.addPass(new OutputPass());
 
 const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
+const boom = crearExplosiones(S, ciudad.fx);
+const poder = crearPoder(S, cam, ciudad, sonido);
+let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
 
 // ---------- ciclo de día y noche (un día completo = 6 min; T adelanta una hora) ----------
 const SEG_HORA = 15;
@@ -55,6 +60,9 @@ const MOM = [
 ];
 for (const m of MOM) for (const k of ['bg', 'hs', 'hg', 'sc']) m[k] = new THREE.Color(m[k]);
 let hora = 21, densBase = .0115;
+const hFlash = document.getElementById('flash'), hPot = document.getElementById('potencia'), hAviso = document.getElementById('aviso');
+let avisoT = 0;
+function aviso(txt) { hAviso.textContent = txt; hAviso.classList.add('ve'); avisoT = 2.6; }
 const cTmp = new THREE.Color(), dirSol = new THREE.Vector3(), DIR_LUNA = new THREE.Vector3(.45, .55, -.7).normalize().multiplyScalar(470);
 function cielo(dt) {
   hora = (hora + dt / SEG_HORA) % 24;
@@ -64,6 +72,9 @@ function cielo(dt) {
   hemi.color.copy(a.hs).lerp(b.hs, k); hemi.groundColor.copy(a.hg).lerp(b.hg, k); hemi.intensity = L(a.hi, b.hi);
   luna.color.copy(a.sc).lerp(b.sc, k); luna.intensity = L(a.si, b.si);
   R.toneMappingExposure = L(a.ex, b.ex); bloom.strength = L(a.bl, b.bl); densBase = L(a.d, b.d);
+  const ti = boom.estado.tinte;
+  if (ti > 0) { S.background.lerp(cTmp.set('#ff6a20'), ti * .75); S.fog.color.copy(S.background); R.toneMappingExposure += ti * .5; bloom.strength += ti * 1.2; }
+  hFlash.style.opacity = Math.min(1, boom.estado.flash);
   const noche = L(a.n, b.n); ciudad.luz(noche);
   // el sol sale a las 6 por el este y se mete a las 18 por el oeste
   const ang = (hora - 6) / 12 * Math.PI, elev = Math.sin(ang);
@@ -78,7 +89,7 @@ const yo = crearHolograma(S);
 // arranca en un cruce de calles cerca del centro
 const P = new THREE.Vector3(-MITAD + 4 * PASO, 0, -MITAD + 4 * PASO);
 let rumbo = Math.PI; // hacia dónde mira el holograma
-let camYaw = Math.PI, camPitch = .32, camDist = 7.5;
+let camYaw = Math.PI, camPitch = .32, camDist = 7.5, camBoom = 0; // camBoom: la cámara se aleja tras una explosión grande
 
 function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -90,6 +101,7 @@ addEventListener('keydown', e => {
   if (e.repeat || !jugando) return;
   if (e.code === 'KeyM') document.getElementById('sonido').textContent = sonido.alternar() ? 'SONIDO NO' : 'SONIDO SÍ';
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
+  if (e.code === 'KeyE') poder.boton(t);
 });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; });
@@ -130,11 +142,12 @@ jb.addEventListener('pointerup', sueltaJoy); jb.addEventListener('pointercancel'
 function mueveJoy(e) { const r = jb.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } joy.x = x; joy.y = y; jk.style.transform = `translate(calc(-50% + ${x * 38}px), calc(-50% + ${y * 38}px))`; }
 
 // botones táctiles que funcionan como teclas mientras los mantienes presionados
-for (const [id, tecla] of [['correr', 'ShiftLeft'], ['caer', 'KeyQ']]) {
+for (const [id, tecla] of [['caer', 'KeyQ']]) {
   const b = document.getElementById(id);
   b.addEventListener('pointerdown', e => { e.preventDefault(); K[tecla] = true; b.classList.add('on'); (() => { try { b.setPointerCapture(e.pointerId); } catch (_) {} })(); });
   for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { K[tecla] = false; b.classList.remove('on'); });
 }
+document.getElementById('bMira').addEventListener('pointerdown', e => { e.preventDefault(); if (jugando) poder.boton(t); });
 document.getElementById('bHora').addEventListener('click', () => { hora = (hora + 1) % 24; });
 document.getElementById('bSonido').addEventListener('click', e => { e.currentTarget.textContent = sonido.alternar() ? '🔇' : '🔊'; });
 
@@ -158,17 +171,55 @@ function choca(x, z) {
   return Math.abs(x) > ciudad.limite || Math.abs(z) > ciudad.limite;
 }
 
-// ---------- minimapa ----------
-const mm = document.getElementById('mapa'), mx = mm.getContext('2d');
+// ---------- minimapa tipo radar ----------
+// Centrado en ti y girando con la cámara: ARRIBA del mapa = hacia donde miras. Flecha roja = hacia donde camina el holograma.
+// Las letras N / E / S / O se mueven por la orilla para que siempre sepas la dirección.
+const mm = document.getElementById('mapa'), mx = mm.getContext('2d'), hRumbo = document.getElementById('rumboTxt');
+const dirCam = new THREE.Vector3();
+const VISTA = 120; // metros desde el centro hasta la orilla del mapa
+const CM = { distrito: '56,189,248', centro: '170,225,255', industrial: '52,211,153', obra: '255,70,70' };
+const PUNTOS = ['NORTE', 'NORESTE', 'ESTE', 'SURESTE', 'SUR', 'SUROESTE', 'OESTE', 'NOROESTE'];
 function minimapa() {
-  const W = mm.width, esc = W / (MITAD * 2); const a = (x) => (x + MITAD) * esc;
-  mx.fillStyle = 'rgba(5,8,13,.92)'; mx.fillRect(0, 0, W, W);
-  for (const z of ciudad.manzanas) if (z.zona === 'parque') { mx.fillStyle = 'rgba(52,211,153,.28)'; mx.fillRect(a(z.cx - 13), a(z.cz - 13), 26 * esc, 26 * esc); }
-  const CM = { distrito: '56,189,248', centro: '170,225,255', industrial: '52,211,153', obra: '255,70,70' };
-  for (const b of ciudad.edificios) { mx.fillStyle = `rgba(${CM[b.zona]},${.2 + b.u * .45})`; mx.fillRect(a(b.x - b.w / 2), a(b.z - b.d / 2), b.w * esc, b.d * esc); }
-  mx.strokeStyle = 'rgba(56,189,248,.5)'; mx.lineWidth = 1; mx.beginPath(); mx.arc(a(P.x), a(P.z), 90 * esc, 0, 7); mx.stroke();
-  mx.save(); mx.translate(a(P.x), a(P.z)); mx.rotate(-rumbo + Math.PI); mx.fillStyle = '#FF3A3A';
-  mx.beginPath(); mx.moveTo(0, -7); mx.lineTo(5, 5); mx.lineTo(0, 2); mx.lineTo(-5, 5); mx.closePath(); mx.fill(); mx.restore();
+  const W = mm.width, C = W / 2, R = C - 4, esc = R / VISTA;
+  cam.getWorldDirection(dirCam);                        // hacia donde mira la cámara de verdad
+  const giro = -Math.PI / 2 - Math.atan2(dirCam.z, dirCam.x);
+  const cg = Math.cos(giro), sg = Math.sin(giro);
+  const aPant = (dx, dz) => [C + (dx * cg - dz * sg) * esc, C + (dx * sg + dz * cg) * esc];
+  mx.clearRect(0, 0, W, W);
+  mx.save(); mx.beginPath(); mx.arc(C, C, R, 0, 7); mx.clip();
+  mx.fillStyle = 'rgba(5,8,13,.9)'; mx.fillRect(0, 0, W, W);
+  mx.save(); mx.translate(C, C); mx.rotate(giro); mx.scale(esc, esc); mx.translate(-P.x, -P.z);
+  // fuera de la ciudad, oscuro; borde de la ciudad en rojo
+  mx.fillStyle = 'rgba(40,10,10,.55)'; mx.fillRect(P.x - 400, P.z - 400, 800, 800);
+  mx.fillStyle = 'rgba(14,22,32,.95)'; mx.fillRect(-ciudad.limite, -ciudad.limite, ciudad.limite * 2, ciudad.limite * 2);
+  mx.strokeStyle = 'rgba(255,70,70,.8)'; mx.lineWidth = 2 / esc; mx.strokeRect(-ciudad.limite, -ciudad.limite, ciudad.limite * 2, ciudad.limite * 2);
+  for (const z of ciudad.manzanas) if (z.zona === 'parque') { mx.fillStyle = 'rgba(52,211,153,.3)'; mx.fillRect(z.cx - 13, z.cz - 13, 26, 26); }
+  for (const b of ciudad.edificios) {
+    if (Math.abs(b.x - P.x) > VISTA * 1.5 || Math.abs(b.z - P.z) > VISTA * 1.5) continue;
+    mx.fillStyle = b.roto ? 'rgba(255,120,60,.25)' : `rgba(${CM[b.zona]},${.3 + b.u * .5})`;
+    mx.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
+  }
+  mx.restore();
+  // cono de visión (lo que ve la cámara)
+  const cono = mx.createRadialGradient(C, C, 4, C, C, R * .9); cono.addColorStop(0, 'rgba(127,220,255,.35)'); cono.addColorStop(1, 'rgba(127,220,255,0)');
+  mx.fillStyle = cono; mx.beginPath(); mx.moveTo(C, C); mx.arc(C, C, R * .9, -Math.PI / 2 - .55, -Math.PI / 2 + .55); mx.closePath(); mx.fill();
+  mx.restore();
+  // aro y puntos cardinales (norte = -z)
+  mx.strokeStyle = 'rgba(127,220,255,.7)'; mx.lineWidth = 3; mx.beginPath(); mx.arc(C, C, R, 0, 7); mx.stroke();
+  for (const [l, dx, dz, col] of [['N', 0, -1, '#FF4A4A'], ['E', 1, 0, '#E7E8EA'], ['S', 0, 1, '#E7E8EA'], ['O', -1, 0, '#E7E8EA']]) {
+    const x = C + (dx * cg - dz * sg) * (R - 20), y = C + (dx * sg + dz * cg) * (R - 20);
+    mx.fillStyle = 'rgba(5,8,13,.85)'; mx.beginPath(); mx.arc(x, y, 17, 0, 7); mx.fill();
+    mx.strokeStyle = col; mx.lineWidth = 2; mx.stroke();
+    mx.fillStyle = col; mx.font = '900 20px Montserrat'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(l, x, y + 1);
+  }
+  // tú: flecha grande hacia donde camina el holograma
+  const [px, py] = aPant(Math.sin(rumbo), Math.cos(rumbo)), ang = Math.atan2(py - C, px - C);
+  mx.save(); mx.translate(C, C); mx.rotate(ang + Math.PI / 2);
+  mx.shadowColor = '#FF3A3A'; mx.shadowBlur = 14; mx.fillStyle = '#FF3A3A'; mx.strokeStyle = '#fff'; mx.lineWidth = 2.5;
+  mx.beginPath(); mx.moveTo(0, -20); mx.lineTo(14, 14); mx.lineTo(0, 6); mx.lineTo(-14, 14); mx.closePath(); mx.fill(); mx.stroke(); mx.restore();
+  // texto: hacia dónde vas
+  const grados = ((Math.atan2(Math.sin(rumbo), -Math.cos(rumbo)) * 180 / Math.PI) + 360) % 360; // 0 = norte, 90 = este
+  hRumbo.textContent = 'VAS AL ' + PUNTOS[Math.round(grados / 45) % 8];
 }
 
 // ---------- HUD ----------
@@ -216,17 +267,8 @@ function actualizaEstela(corriendo) {
   bandaG.attributes.position.needsUpdate = bandaG.attributes.color.needsUpdate = true;
   estelaG.setDrawRange(0, Math.max(0, n - 1) * 6); bandaG.setDrawRange(0, Math.max(0, n - 1) * 6);
 }
-// onda de impacto al aterrizar
-const ondas = [];
-const ondaM = new THREE.MeshBasicMaterial({ color: '#7fdcff', transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-function onda(x, y, z, fuerza) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 64), ondaM.clone()); m.rotation.x = -Math.PI / 2; m.position.set(x, y + .06, z); S.add(m);
-  ondas.push({ m, t: 0, R: 4 + fuerza * 16 });
-  const n = 30 + fuerza * 150;
-  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = Math.random() * 1.2; ciudad.fx.lanzar(x + Math.cos(a) * rr, y + .1, z + Math.sin(a) * rr, 0, 0, 0, Math.random() < .15, true); }
-}
 const hSalto = document.getElementById('salto');
-const camPos = new THREE.Vector3(), mira = new THREE.Vector3(); let camY = 0;
+const camPos = new THREE.Vector3(), mira = new THREE.Vector3(), apunta = new THREE.Vector3(); let camY = 0, inclina = 0, ddS = 7.5;
 let aparece = 0; // el holograma también se materializa con partículas al empezar
 document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta(); document.getElementById('inicio').classList.add('fuera'); document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); };
 
@@ -248,7 +290,9 @@ function loop(now) {
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
-  if (Math.abs(cam.fov - fovMeta) > .05) { cam.fov += (fovMeta - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+  ka += ((poder.activa ? 1 : 0) - ka) * Math.min(1, dt * 7);
+  const fovMeta2 = fovMeta - 14 * ka;
+  if (Math.abs(cam.fov - fovMeta2) > .05) { cam.fov += (fovMeta2 - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
   if (m > .05) {
     // dirección relativa a la cámara
     const ang = Math.atan2(-ix, iz) + camYaw + Math.PI;
@@ -285,21 +329,36 @@ function loop(now) {
     if (P.y <= suelo && vy <= 0) {
       const caida = altMax - suelo, fuerza = Math.min(1, Math.max(caida / 45, -vy / 30));
       aterriza = Math.min(1, .3 + Math.min(-vy, 30) * .025); P.y = suelo; vy = 0; enPiso = true; ultimoSalto = altMax;
-      if (caida > 2.5) {
-        // con Q, la onda expansiva destruye todo lo que alcanza
-        const f = rapido ? Math.max(.5, fuerza) : fuerza;
-        onda(P.x, suelo, P.z, f); sonido.aterriza(f); temblor = Math.max(temblor, f * .9);
-        if (rapido && ciudad.romper(P.x, P.z, suelo - 1.5, 4 + f * 16, t, 3)) sonido.destruye(1);
-      }
+      if (caida > 2.5 && rapido) {
+        // caída con Q: mientras más alto, más grande la explosión; arriba de 120 m, nuclear
+        if (caida >= ALTURA_NUCLEAR) {
+          const D = 3.4, r = ciudad.onda(P.x, P.z, suelo, 0, t, D, 0, .75);
+          boom.nuclear(P.x, suelo, P.z, r.R, D); sonido.nuclear(); temblor = 2.6; camBoom = 150;
+          aviso(`☢ EXPLOSIÓN NUCLEAR · ${r.n} DESTRUIDOS`);
+        } else {
+          const f = caida / ALTURA_NUCLEAR, R = 4 + caida * .68, D = .55 + f * 1.5;
+          const r = ciudad.onda(P.x, P.z, suelo - 1.5, R, t, D, 3);
+          boom.explotar(P.x, suelo, P.z, R, D, f); sonido.explosion(f); camBoom = Math.max(camBoom, f * f * 40); temblor = Math.max(temblor, .45 + f * 1.1);
+          if (r.n) aviso(`💥 ${r.n} DESTRUIDO${r.n > 1 ? 'S' : ''}`);
+        }
+      } else if (caida > 2.5) { boom.impacto(P.x, suelo, P.z, fuerza); sonido.aterriza(fuerza); temblor = Math.max(temblor, fuerza * .9); }
     }
   } else P.y += (suelo - P.y) * Math.min(1, dt * 14);
   S.fog.density = densBase / (1 + P.y / 35); // desde arriba se ve más lejos
+  boom.update(dt);
+  poder.update(t, dt);
+  // apuntando: el holograma voltea hacia donde apunta la mira
+  if (poder.activa) { let d = camYaw + Math.PI - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); rumbo += d * Math.min(1, dt * 8); }
+  // medidor de potencia mientras caes con Q
+  if (!enPiso && rapido) {
+    const c = Math.max(0, altMax - suelo), nuc = c >= ALTURA_NUCLEAR;
+    hPot.className = nuc ? 've nuc' : 've'; hPot.innerHTML = nuc ? '☢ NUCLEAR' : `POTENCIA <b>${Math.round(c / ALTURA_NUCLEAR * 100)} %</b>`;
+  } else hPot.className = '';
+  if (avisoT > 0 && (avisoT -= dt) <= 0) hAviso.classList.remove('ve');
   // pasos digitales (al ritmo de las piernas del holograma) y viento al correr
   if (enPiso && velAct > .6) { const antes = Math.floor(pasoF / Math.PI); pasoF += dt * (corre ? 17 : 7.5); if (Math.floor(pasoF / Math.PI) !== antes) sonido.paso(corre); }
   actualizaEstela(corre && velAct > 8);
   sonido.velocidad(velAct + (enPiso ? 0 : Math.abs(vy) * .6), !enPiso);
-  for (let i = ondas.length - 1; i >= 0; i--) { const o = ondas[i]; o.t += dt / .8; const e = 1 - (1 - o.t) ** 3; o.m.scale.setScalar(.2 + e * o.R); o.m.material.opacity = .9 * (1 - o.t);
-    if (o.t >= 1) { S.remove(o.m); o.m.material.dispose(); o.m.geometry.dispose(); ondas.splice(i, 1); } }
   aterriza = Math.max(0, aterriza - dt * 4);
   yo.raiz.position.copy(P); yo.raiz.rotation.y = rumbo;
   if (aparece > 0 && aparece < 1) {
@@ -313,24 +372,39 @@ function loop(now) {
 
   // cámara en tercera persona, sin atravesar edificios
   const altCam = Math.max(0, P.y - ciudad.piso(P.x, P.z));
-  const pitchTot = Math.min(1.55, camPitch + (camPitch > 0 ? Math.min(.75, altCam / 70) : 0)); // desde arriba la cámara mira hacia abajo
+  // desde arriba la cámara se inclina hacia abajo. Antes se prendía de golpe al cruzar el horizonte (salto);
+  // ahora entra poco a poco según hacia dónde miras y se suaviza en el tiempo
+  const mezcla = THREE.MathUtils.smoothstep(camPitch, -.35, .45);
+  inclina += (Math.min(.75, altCam / 70) * mezcla - inclina) * Math.min(1, dt * 3);
+  const pitchTot = Math.min(1.55, camPitch + inclina);
   // si miras hacia arriba, la cámara no se mete bajo el piso: se queda a ras y levanta la vista
-  const pitch = Math.max(-.08, pitchTot), alzar = Math.max(0, -.08 - pitchTot);
-  const dist = (jugando ? camDist : 14) + Math.min(14, altCam * .12);
+  const kb = Math.min(1, camBoom / 60); // tras la nuclear la cámara se aleja y mira el hongo
+  const pitch = THREE.MathUtils.lerp(Math.max(-.08, pitchTot), .1, kb), alzar = Math.max(0, -.08 - pitchTot);
+  // tras una explosión grande la cámara se aleja; en cuanto te mueves (flechas, WASD o joystick) regresa rápido a la vista normal
+  if (camBoom > 0) camBoom = (m > .05 || K.Space) ? Math.max(0, camBoom - camBoom * Math.min(1, dt * 4) - dt * 15) : Math.max(0, camBoom - dt * (camBoom > 60 ? 4 : 9));
+  const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom;
   camY += (P.y - camY) * Math.min(1, dt * 5);
-  mira.set(P.x, 1.5 + camY, P.z);
+  mira.set(P.x, 1.5 + camY + kb * 55, P.z);
   let dd = dist;
   for (let k = 1; k <= 12; k++) { const f = k / 12 * dist; const x = P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * f, z = P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * f; const y = 1.5 + camY + Math.sin(pitch) * f;
     if (y < 80 && ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < (ciudad.edificios.find(b => b.x === c.x && b.z === c.z)?.h || 0) + .5)) { dd = Math.max(1.6, f - .8); break; } }
+  ddS += (dd - ddS) * Math.min(1, dt * (dd < ddS ? 10 : 2.5)); dd = ddS;
   const objetivo = new THREE.Vector3(P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * dd, 1.5 + camY + Math.sin(pitch) * dd, P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * dd);
   objetivo.y = Math.max(objetivo.y, ciudad.piso(objetivo.x, objetivo.z) + .35);
+  if (ka > .001) { objetivo.x += Math.cos(camYaw + Math.PI) * 1.5 * ka; objetivo.z -= Math.sin(camYaw + Math.PI) * 1.5 * ka; } // sobre el hombro derecho
   camPos.lerp(objetivo, t < .1 ? 1 : Math.min(1, dt * 6)); cam.position.copy(camPos);
   if (alzar > 0) {
     const dx = mira.x - camPos.x, dz = mira.z - camPos.z, h = Math.hypot(dx, dz) || 1;
     const el = Math.min(1.55, Math.atan2(mira.y - camPos.y, h) + alzar);
     cam.lookAt(camPos.x + dx / h * Math.cos(el), camPos.y + Math.sin(el), camPos.z + dz / h * Math.cos(el));
   } else cam.lookAt(mira);
-  if (temblor > .001) { const a = temblor * temblor * .9; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.rotation.z += (Math.random() - .5) * a * .05; temblor = Math.max(0, temblor - dt * 1.6); }
+  if (ka > .001) {
+    // apuntando: la cámara mira hacia el frente (el mouse sube y baja la mira) y el centro de la pantalla es la mira
+    const el = THREE.MathUtils.clamp(.22 - camPitch * 1.1, -1.2, 1.2), f = camYaw + Math.PI;
+    apunta.set(camPos.x + Math.sin(f) * Math.cos(el) * 60, camPos.y + Math.sin(el) * 60, camPos.z + Math.cos(f) * Math.cos(el) * 60);
+    cam.lookAt(mira.clone().lerp(apunta, ka));
+  }
+  if (temblor > .001) { const a = Math.min(1, temblor) ** 2 * .9; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.rotation.z += (Math.random() - .5) * a * .05; temblor = Math.max(0, temblor - dt * (temblor > 1 ? .55 : 1.6)); }
 
   // HUD
   hDist.textContent = recorrido.toFixed(0).padStart(4, '0') + ' m';
@@ -346,4 +420,4 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // para pruebas desde la consola
-window.QW = { P, ciudad, R, S, comp, cam, set hora(v) { hora = v; } };
+window.QW = { P, ciudad, R, S, comp, cam, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };

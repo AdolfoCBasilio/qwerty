@@ -47,8 +47,8 @@ export function crearParticulas(scene, MAX = 7000) {
 
 // Objeto que se materializa: crece de abajo hacia arriba. Primero el alambre (líneas), luego las caras,
 // con un marco de escaneo en la orilla que sube, y partículas que llegan justo a esa orilla.
-export function materializable({ x, z, base = 0, w, d, h, rojo = false, crecer, partes, edges, marco, porSeg = 1 }) {
-  return { x, z, base, w, d, h, rojo, crecer, partes, edges, marco, porSeg, u: 0, acum: 0, dur: 1.2 + h / 55 };
+export function materializable({ tipo, x, z, base = 0, w, d, h, rojo = false, crecer, partes, edges, marco, porSeg = 1 }) {
+  return { tipo, x, z, base, w, d, h, rojo, crecer, partes, edges, marco, porSeg, u: 0, acum: 0, dur: 1.2 + h / 55 };
 }
 
 export function animar(o, meta, dt, fx) {

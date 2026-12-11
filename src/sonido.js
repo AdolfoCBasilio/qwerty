@@ -72,6 +72,39 @@ export function crearSonido() {
       golpeRuido(.5 + f * .6, .18 + f * .25, 2600); tono(90, .6 + f * .5, .14 + f * .14, 'sine', 30);
       for (let i = 0; i < 4 + f * 4; i++) tono(1800 + Math.random() * 2200, .18 + Math.random() * .2, .025, 'triangle', 900 + Math.random() * 600, Math.random() * .25);
     },
+    // explosión graduada (f 0…1) y nuclear
+    explosion(f) {
+      if (!A || mudo) return;
+      golpeRuido(.4 + f * 1.8, .16 + f * .4, 1600 + f * 3000); tono(120 - f * 70, .5 + f * 1.8, .16 + f * .3, 'sine', 28);
+      if (f > .3) for (let i = 0; i < 3 + f * 6; i++) tono(1500 + Math.random() * 2500, .2 + Math.random() * .3, .02 + f * .015, 'triangle', 700, Math.random() * .4);
+    },
+    nuclear() {
+      if (!A || mudo) return;
+      const t = A.currentTime;
+      golpeRuido(1.4, .7, 7000);                                   // estallido
+      const s = A.createBufferSource(); s.buffer = ruido(10);       // retumbo largo
+      const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(70, t + 9);
+      const g = A.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.75, t + .25); g.gain.exponentialRampToValueAtTime(.0001, t + 10);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t);
+      tono(60, 7, .45, 'sine', 22); tono(42, 9, .35, 'sine', 18, .3); tono(90, 3, .2, 'sawtooth', 30, .05);
+    },
+    // poder DESCOMPONER
+    mira(on) { if (!A || mudo) return; tono(on ? 880 : 440, .12, .08, 'sine', 600); tono(on ? 1320 : 660, .1, .05, 'sine', 900, .06); },
+    carga(f) {
+      if (!A || mudo) return;
+      const t = A.currentTime, o = A.createOscillator(), g = A.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(1400 + f * 600, t + .6);
+      const fl = A.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.setValueAtTime(400, t); fl.frequency.exponentialRampToValueAtTime(3000, t + .6); fl.Q.value = 4;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .5); g.gain.linearRampToValueAtTime(0, t + .62);
+      o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + .65);
+      tono(80, .6, .12, 'sine', 30);
+    },
+    descompone(f) {
+      if (!A || mudo) return;
+      golpeRuido(.9 + f * .8, .22 + f * .2, 6000);
+      for (let i = 0; i < 10; i++) tono(1800 + Math.random() * 4000, .25 + Math.random() * .6, .025, 'sine', 1200, Math.random() * .7);
+      tono(55, 1 + f, .25, 'sine', 25);
+    },
     hum(nivel) { if (humG && A) humG.gain.setTargetAtTime(mudo ? 0 : nivel, A.currentTime, .5); },
   };
 }
