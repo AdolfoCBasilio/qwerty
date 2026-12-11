@@ -153,7 +153,7 @@ export function crearDrones(S, sonido, ciudad) {
     } else { m = modeloVigilante(); x = P.x + Math.cos(a) * 140; z = P.z + Math.sin(a) * 140; y = 60; obj = { w: 22, d: 32, h: 20 }; }
     const d = { ...m, tipo, x, z, y, ang: a, R: tipo === 'ROBOT' ? 7 + Math.random() * 4 : 5 + Math.random() * 4, alt: 3 + Math.random() * 2,
       modo: 'llega', tDisp: 2 + Math.random() * 2, apunta: 0, tx: 0, ty: 0, tz: 0, baja: 0, vivo: true, vel: 0, hp: tipo === 'VIGILANTE' ? 3 : 1,
-      mira: linea('#ff3030', .55), laser: linea('#ff6060', 1), laserT: 0, cx: P.x, cz: P.z,
+      mira: linea(tipo === 'ROBOT' ? '#ffc23d' : '#ff3030', .55), laser: linea(tipo === 'ROBOT' ? '#ffd76a' : '#ff6060', 1), laserT: 0, cx: P.x, cz: P.z,
       obj: { tipo, base: 0, u: 1, x, z, ...obj } };
     if (tipo === 'VIGILANTE') {
       d.aviso = new THREE.Mesh(gAviso, new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: .9, depthTest: false, side: THREE.DoubleSide }));
@@ -193,9 +193,9 @@ export function crearDrones(S, sonido, ciudad) {
       if (d.apunta <= 0) {
         d.mira.visible = false; setLinea(d.laser, tmpA, tmpB); d.laser.visible = true; d.laserT = .15; sonido.efecto?.('laser'); ciudad.asustar(d.tx, d.tz, 9);
         if (Math.hypot(P.x - d.tx, P.z - d.tz) < 1.3 * esc && Math.abs(P.y + esc - d.ty) < 1.6 * esc) { ctx.alGolpe(d.tipo === 'ROBOT' ? 6 : 5); if (d.tipo === 'ROBOT') ctx.ralentiza?.(2.5); }
-        d.tDisp = (d.tipo === 'ROBOT' ? 2.2 : 1) + Math.random() * (d.tipo === 'ROBOT' ? 1.6 : .9);
+        d.tDisp = (d.tipo === 'ROBOT' ? .9 : 1) + Math.random() * (d.tipo === 'ROBOT' ? .7 : .9);
       }
-    } else if ((d.tDisp -= dt) <= 0) { d.apunta = d.tipo === 'ROBOT' ? .7 : .55; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
+    } else if ((d.tDisp -= dt) <= 0) { d.apunta = d.tipo === 'ROBOT' ? .45 : .55; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
   }
 
   // el vigilante desintegra un edificio con su rayo (no cuenta para tu bomba ni tu búsqueda)
@@ -254,7 +254,7 @@ export function crearDrones(S, sonido, ciudad) {
         if (d.baja) { tx = cx + Math.cos(d.ang) * 2.5; tz = cz + Math.sin(d.ang) * 2.5; } // te pasan rozando
         if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 40; tz = d.z + Math.sin(d.ang) * 40; ty = 60; }
         const k = Math.min(1, dt * (d.modo === 'llega' ? 1.6 : 3.2));
-        let mx = (tx - d.x) * k, my = (ty - d.y) * k, mz = (tz - d.z) * k; const m = Math.hypot(mx, mz), tope = 21 * Math.max(1, esc * .6) * dt; // drones: tope 21 m/s
+        let mx = (tx - d.x) * k, my = (ty - d.y) * k, mz = (tz - d.z) * k; const m = Math.hypot(mx, mz), tope = 28 * Math.max(1, esc * .6) * dt; // drones: tope 28 m/s
         if (m > tope) { mx *= tope / m; mz *= tope / m; }
         vuela(d, d.x + mx, d.y + my, d.z + mz, dt);
         if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 6) d.modo = 'orbita';
@@ -270,7 +270,7 @@ export function crearDrones(S, sonido, ciudad) {
         let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .5), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .5);
         if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 50; tz = d.z + Math.sin(d.ang) * 50; }
         const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
-        const vMeta = dist > 1.2 ? Math.min(30 * Math.max(1, esc * .6), dist * 2.5) : 0; d.vel += (vMeta - d.vel) * Math.min(1, dt * 5); // más rápidos que los drones (y que tú corriendo)
+        const vMeta = dist > 1.2 ? Math.min(38 * Math.max(1, esc * .6), dist * 3) : 0; d.vel += (vMeta - d.vel) * Math.min(1, dt * 6); // más rápidos que los drones (y que tú corriendo)
         if (dist > .05) {
           const sx = dx / dist * d.vel * dt, sz = dz / dist * d.vel * dt;
           if (libre(d.x + sx, d.z)) d.x += sx; else d.ang += dt * 2; // si un edificio le estorba, rodea
@@ -340,15 +340,15 @@ export function crearDrones(S, sonido, ciudad) {
         d.foco.position.set(d.cx, piso + .06, d.cz); d.foco.scale.setScalar(3.2);
         const ve = d.modo !== 'seva'; d.cono.visible = d.foco.visible = ve;
         // ataque en 3 tiempos:
-        //  1) RASTREO 1.4 s: el círculo rojo te persigue (pitido que se acelera)
-        //  2) BLOQUEO 0.6 s: el círculo se congela y parpadea — ¡muévete!
+        //  1) RASTREO 0.8 s: el círculo rojo te persigue (pitido que se acelera)
+        //  2) BLOQUEO 0.35 s: el círculo se congela y parpadea — ¡muévete!
         //  3) RAYO: columna de energía. Si sigues dentro, es letal
         if (ataca) {
           if (d.apunta > 0) {
             const antes = d.apunta; d.apunta -= dt;
-            const rastreo = d.apunta > .6;
+            const rastreo = d.apunta > .35;
             if (rastreo) { d.tx = P.x; d.tz = P.z; d.ty = ciudad.pisoEn(P.x, P.z); }
-            const bip = rastreo ? .35 : .1;
+            const bip = rastreo ? .2 : .07;
             if (Math.floor(antes / bip) !== Math.floor(d.apunta / bip)) sonido.efecto?.(rastreo ? 'bip' : 'bip2');
             d.aviso.visible = true; d.aviso.position.set(d.tx, d.ty + .1, d.tz);
             d.aviso.scale.setScalar(d.radio * (rastreo ? 1.25 + Math.sin(t * 12) * .1 : 1));
@@ -360,9 +360,9 @@ export function crearDrones(S, sonido, ciudad) {
               d.columna.visible = true; d.columna.position.set(d.tx, d.ty + alto / 2, d.tz); d.columna.scale.set(d.radio, alto, d.radio);
               for (let q = 0; q < 70; q++) fx.lanzar(d.tx + (Math.random() - .5) * d.radio * 2, d.ty + Math.random() * 2, d.tz + (Math.random() - .5) * d.radio * 2, 0, 0, 0, true, true);
               if (Math.hypot(P.x - d.tx, P.z - d.tz) < d.radio + .4 * esc) ctx.alGolpe(240); // letal
-              d.tDisp = 2.6 + Math.random() * 1.6;
+              d.tDisp = 1.2 + Math.random() * .8;
             }
-          } else if ((d.tDisp -= dt) <= 0) { d.apunta = 2; d.radio = 4 * Math.max(1, esc * .45); }
+          } else if ((d.tDisp -= dt) <= 0) { d.apunta = 1.15; d.radio = 4 * Math.max(1, esc * .45); }
         } else { d.aviso.visible = false; d.apunta = 0; }
         if (d.columnaT > 0) { d.columnaT -= dt; d.columna.material.opacity = Math.max(0, d.columnaT / .7) * .9; d.columna.scale.x = d.columna.scale.z = d.radio * (1 + (.7 - d.columnaT) * .6); if (d.columnaT <= 0) d.columna.visible = false; }
       }
