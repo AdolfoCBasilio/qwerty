@@ -245,6 +245,7 @@ function actualizaNivel(t) {
   colNivel.set(N.c); if (sig) colNivel.lerp(colSig.set(sig.c), p * .5);
   const late = i === 5 ? .5 + .5 * Math.sin(t * 10) : 0;
   if (i === 5) colNivel.lerp(colSig.set('#ffffff'), late * .35);
+  if (lentoT > 0) colNivel.lerp(colSig.set('#ffc23d'), Math.min(1, lentoT / .9) * .85); // dorado mientras estás ralentizado
   yo.tono(colNivel, i * .12 + late * .6); for (const c of clones) if (c.u > 0) c.h.tono(colNivel, i * .12 + late * .6);
   if (i !== nivelAnt) { if (i > nivelAnt && i > 0) { aviso(`NIVEL ${i} · ${N.n}`); sonido.mira?.(true); } nivelAnt = i; }
   hNivelN.textContent = i ? `${i} · ${N.n}` : N.n; hNivelN.style.color = N.c;
@@ -548,7 +549,9 @@ function loop(now) {
   const corre = jugando && (K.ShiftLeft || K.ShiftRight || (joy.activo && Math.hypot(joy.x, joy.y) > .9));
   const turbo = corre;
   if (lentoT > 0) lentoT -= dtR;
-  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * (lentoT > 0 ? .5 : 1); // gigante: pasos más largos · láser de robot: a la mitad
+  // láser dorado: te frena de golpe al 35 % y en ~2 s se te pasa poco a poco
+  const lento = 1 - .65 * Math.min(1, Math.max(0, lentoT) / .9);
+  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * lento; // gigante: pasos más largos
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
@@ -610,7 +613,7 @@ function loop(now) {
   const dp = ciudad.stats.pts - ptsPrev; ptsPrev = ciudad.stats.pts;
   if (bloqueo > 0) bloqueo -= dt; else if (dp > 0 && jugando) carga = Math.min(TOPE, carga + dp);
   if (jugando) drones.calor(dp);
-  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) aviso('⚠ RALENTIZADO'); lentoT = Math.max(lentoT, s); } }, sacude: v => { temblor = Math.max(temblor, v); } });
+  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) aviso('⚠ RALENTIZADO'); lentoT = Math.max(lentoT, 2.2); velAct *= .4; } }, sacude: v => { temblor = Math.max(temblor, v); } });
   // energía: gigante y clones la gastan; se recarga sola cuando no usas ninguno
   const gasto = (escMeta > 1 ? 8 : 0) + (clones[0].meta ? 6 : 0);
   if (gasto) { energia -= gasto * dt; tGasto = t; if (energia <= 0) { energia = 0; if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones(); aviso('⚡ SIN ENERGÍA'); } }

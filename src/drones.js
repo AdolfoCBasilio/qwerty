@@ -134,12 +134,16 @@ export function crearDrones(S, sonido, ciudad) {
   const gAviso = new THREE.RingGeometry(.88, 1, 48), gColumna = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
 
   // ---------- utilidades ----------
-  function linea(color, op) {
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
-    const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }));
-    l.frustumCulled = false; l.visible = false; S.add(l); return l;
+  // láser con grosor: un tubo brillante + un halo más ancho (las líneas de 1 px no se veían)
+  const geoTubo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); geoTubo.translate(0, .5, 0); geoTubo.rotateX(Math.PI / 2);
+  function linea(color, op, grueso = op > .8 ? .13 : .07) {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending });
+    const l = new THREE.Mesh(geoTubo, mat); l.userData.g = grueso;
+    const halo = new THREE.Mesh(geoTubo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op * .3, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.set(3, 3, 1); halo.onBeforeRender = () => { halo.material.opacity = l.material.opacity * .3; }; l.add(halo);
+    l.frustumCulled = halo.frustumCulled = false; l.visible = false; S.add(l); return l;
   }
-  const setLinea = (l, a, b) => { const p = l.geometry.attributes.position.array; p[0] = a.x; p[1] = a.y; p[2] = a.z; p[3] = b.x; p[4] = b.y; p[5] = b.z; l.geometry.attributes.position.needsUpdate = true; };
+  const setLinea = (l, a, b) => { const L = a.distanceTo(b); l.position.copy(a); l.lookAt(b); l.scale.set(l.userData.g, l.userData.g, Math.max(.01, L)); };
   const libre = (x, z) => !ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < c.hw + .9 && Math.abs(z - c.z) < c.hd + .9) && Math.abs(x) < ciudad.limite && Math.abs(z) < ciudad.limite;
 
   function crear(tipo, P) {
