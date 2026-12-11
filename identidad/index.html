@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Identidad QWERTY</title>
-<meta name="claude:search" content="Manual de identidad del videojuego QWERTY, un juego de El Ingeniero Basilio. Explica qué es el juego, muestra diez propuestas de ícono de estilo minimalista tecnológico y define logo, colores, tipografía, voz y aplicaciones. Fondo oscuro de noche digital con cian holográfico y rojo.">
+<meta name="claude:search" content="Manual de identidad del videojuego QWERTY, un juego de El Ingeniero Basilio. Explica qué es el juego, sus personajes (holograma, clones, gente, autos, dron, robot, vigilante), refugios, cinco poderes, niveles de bomba, policía y controles de celular y computadora, y define logo, colores, tipografía, voz y aplicaciones. Fondo oscuro de noche digital con cian holográfico y rojo.">
 <link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,6 +96,24 @@ html{scroll-padding-top:64px}
 .hud{font:600 13px 'IBM Plex Mono',monospace;color:var(--mut);line-height:1.7;background:rgba(5,8,13,.7);border-left:3px solid var(--rojo);padding:10px 14px;display:inline-block}
 .hud b{color:var(--cian)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:10px;font-weight:800;letter-spacing:.06em;border:0;font-family:inherit;font-size:15px}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px;margin-top:24px}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.ch svg{width:100%;aspect-ratio:4/3;background:radial-gradient(80% 80% at 50% 60%,#0e2133,#05080d);border-radius:12px;display:block}
+.ch h3{font-size:16px;margin:0}.ch p{font-size:14px;color:var(--mut);margin:0}
+.pods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:20px}
+.pod{background:var(--panel);border:2px solid var(--c);border-radius:14px;padding:16px;box-shadow:0 0 18px color-mix(in srgb,var(--c) 25%,transparent)}
+.pod b{display:block;font:900 18px Montserrat;color:var(--c);letter-spacing:.04em}
+.pod i{float:right;font:900 13px 'IBM Plex Mono';font-style:normal;background:#E7E8EA;color:#0B0B0B;border-radius:5px;padding:1px 7px}
+.pod p{font-size:14px;color:var(--mut);margin:8px 0 0}
+.nivs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.nivs div{flex:1 1 120px;border-radius:10px;padding:10px 12px;background:var(--panel);border-left:6px solid var(--c);font:700 13px Montserrat}
+.nivs span{display:block;font:500 12px 'IBM Plex Mono';color:var(--mut)}
+.barraDemo{display:flex;gap:5px;flex-wrap:wrap;background:#05080d;border-radius:12px;padding:16px 12px 12px;margin:8px 0 12px}
+.barraDemo .s{position:relative;width:46px;height:46px;border-radius:8px;border:2px solid color-mix(in srgb,var(--c) 45%,transparent);display:flex;align-items:center;justify-content:center;font:900 7px Montserrat;color:#fff}
+.barraDemo .s.on{border-color:var(--c);box-shadow:0 0 12px var(--c);transform:translateY(-4px)}
+.barraDemo .s em{position:absolute;top:-8px;left:-6px;font:900 9px 'IBM Plex Mono';font-style:normal;background:#E7E8EA;color:#0B0B0B;border-radius:4px;padding:0 4px}
+.barraDemo .k{border:1px solid #2A2A2F;border-radius:8px;padding:5px 6px;font:700 7px Montserrat;color:#9CA3AF;text-align:center}
+.barraDemo .k kbd{display:block;background:#E7E8EA;color:#0B0B0B;border-radius:4px;font:900 8px 'IBM Plex Mono';padding:1px 4px;margin-bottom:3px}
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 @media(max-width:760px){.hgrid,.apps{grid-template-columns:minmax(0,1fr)}.mark{width:min(80%,320px);order:-1}.ty div{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.45}}}
@@ -103,7 +121,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <nav class="scroll" aria-label="Secciones">
-<a href="#que-es">Qué es</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
+<a href="#que-es">Qué es</a><a href="#personajes">Personajes</a><a href="#poderes">Poderes</a><a href="#policia">Policía</a><a href="#controles">Controles</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
 </nav>
 
 <header class="band hero">
@@ -113,7 +131,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <div class="word">QWERTY</div>
 <div class="bar"></div>
 <div class="endorse"><span>Un juego de</span><img src="/identidad/logo-basilio.png" alt="El Ingeniero Basilio"></div>
-<p class="pitch">Eres un holograma dentro de una ciudad digital que se arma a tu paso. Explórala, destrúyela y desármala pieza por pieza.</p>
+<p class="pitch">Eres un holograma dentro de una ciudad digital que se arma a tu paso. Explórala, destrúyela con cinco poderes, escapa de la policía digital y escóndete en sus refugios.</p>
 </div>
 <svg class="mark" id="heroMark" viewBox="0 0 120 120" role="img" aria-label="Ícono Q-bit de QWERTY"></svg>
 </div>
@@ -121,31 +139,97 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 
 <section class="band" id="que-es"><div class="in">
 <h2>QWERTY es un juego de mundo abierto para el navegador</h2>
-<p class="mut">Se juega en computadora y en celular, sin instalar nada. Estado actual: prototipo v0.4. Lo marcado como <span class="tag prop" style="margin:0">propuesta</span> todavía está por decidir.</p>
+<p class="mut">Se juega en computadora y en celular, sin instalar nada. Estado actual: prototipo v0.9 (diciembre 2026). Lo marcado como <span class="tag prop" style="margin:0">propuesta</span> todavía está por decidir.</p>
 <div class="facts">
-<div><b>v0.4</b><span>prototipo jugable</span></div>
-<div><b>5</b><span>barrios en la ciudad</span></div>
-<div><b>120 m</b><span>altura para la explosión nuclear</span></div>
-<div><b>Q · E</b><span>las teclas de los poderes</span></div>
+<div><b>v0.9</b><span>prototipo jugable</span></div>
+<div><b>5</b><span>poderes y 5 barrios</span></div>
+<div><b>3</b><span>unidades de policía (★ a ★★★)</span></div>
+<div><b>45</b><span>refugios para esconderte</span></div>
+<div><b>1–5</b><span>dureza de cada cosa de la ciudad</span></div>
 </div>
 <div class="cols" style="margin-top:24px">
-<div class="card"><span class="tag">El nombre</span><h3>Las primeras seis letras del teclado</h3><p class="mut">El mundo se controla con el teclado y dos de esas letras son tus poderes: Q para la caída que explota y E para la mira que descompone.</p></div>
-<div class="card"><span class="tag">Tú</span><h3>Un holograma</h3><p class="mut">Corres a 86 km/h, saltas, planeas y dejas una estela roja de luz. Al correr rompes lo que tienes enfrente.</p></div>
-<div class="card"><span class="tag">El mundo</span><h3>Una ciudad digital viva</h3><p class="mut">Rascacielos, distrito, zona industrial, parque digital y una obra roja con grúas. Autos y personas holográficas, ciclo de día y noche.</p></div>
+<div class="card"><span class="tag">El nombre</span><h3>Las primeras seis letras del teclado</h3><p class="mut">El mundo se controla con el teclado: Q es la caída en picada y las teclas 1–5 cambian de poder. En celular, todo cabe bajo dos pulgares.</p></div>
+<div class="card"><span class="tag">Tú</span><h3>Un holograma</h3><p class="mut">Corres a 86 km/h, saltas, planeas y dejas una estela de luz. Si corres 2 s a tope cargas la EMBESTIDA y rompes lo que tienes enfrente, siempre que tu fuerza venza su dureza.</p></div>
+<div class="card"><span class="tag">El mundo</span><h3>Una ciudad digital viva</h3><p class="mut">Rascacielos, distrito, zona industrial, parque digital y una obra roja con grúas. La gente huye o se queda mirando, los autos frenan, hacen fila y pitan. Ciclo de día y noche.</p></div>
 <div class="card"><span class="tag prop">Historia · propuesta</span><h3>La ciudad aprende de ti</h3><p class="mut">Despiertas en una simulación que se construye cuando te acercas. Para salir hay que entender cómo está hecha: desarmarla es la forma de aprenderla.</p></div>
 </div>
 <h3 style="margin-top:32px">Los cinco pilares</h3>
 <div class="cols" style="margin-top:12px">
 <div class="card"><span class="tag">Explorar</span><p class="mut" style="margin:0">Ciudad abierta con radar que gira contigo y te dice hacia dónde vas.</p></div>
 <div class="card"><span class="tag">Materializar</span><p class="mut" style="margin:0">Todo se arma con cubitos digitales cuando te acercas.</p></div>
-<div class="card"><span class="tag">Destruir</span><p class="mut" style="margin:0">Mientras más alto caes con Q, más grande la explosión.</p></div>
-<div class="card"><span class="tag">Descomponer</span><p class="mut" style="margin:0">Con E desarmas cualquier cosa en sus piezas, como una vista explotada de ingeniería.</p></div>
+<div class="card"><span class="tag">Destruir</span><p class="mut" style="margin:0">Dureza contra impacto: lo duro no se rompe corriendo. Carga la embestida, cae desde alto, hazte gigante o usa la bomba.</p></div>
+<div class="card"><span class="tag">Escapar</span><p class="mut" style="margin:0">Si destruyes mucho llega la policía. Rómpela, piérdela o métete a un refugio.</p></div>
 <div class="card"><span class="tag prop">Aprender · propuesta</span><p class="mut" style="margin:0">Cada pieza con su nombre real: losa, columna, chasis, pluma.</p></div>
 </div>
 <div class="cols" style="margin-top:16px">
 <div class="card"><span class="tag prop">Público · propuesta</span><p class="mut" style="margin:0">De 12 a 30 años: jugadores casuales, seguidores de El Ingeniero Basilio y curiosos de cómo se construyen las cosas.</p></div>
 <div class="card"><span class="tag">Plataformas</span><p class="mut" style="margin:0">Navegador en computadora y celular, publicado desde GitHub.</p></div>
-<div class="card"><span class="tag prop">Siguiente · propuesta</span><p class="mut" style="margin:0">Bits para recoger, retos contra reloj, BIT como guía, modo constructor y ranking.</p></div>
+<div class="card"><span class="tag prop">Siguiente · propuesta</span><p class="mut" style="margin:0">Semáforos, gente que graba, noticias en pantallas, misiones y puntaje, modo héroe o villano y manejar autos.</p></div>
+</div>
+</div></section>
+
+
+<section class="band" id="personajes" style="background:#0A0F17"><div class="in">
+<h2>Personajes y elementos del mundo</h2>
+<p class="mut">Todo es original del juego: hologramas cian, máquinas grafito con luz en las orillas y el rojo de Basilio para lo que importa.</p>
+<div class="chars" id="chars"></div>
+</div></section>
+
+<section class="band" id="poderes"><div class="in">
+<h2>Cinco poderes, un color cada uno</h2>
+<p class="mut">El color del poder está en todo: la casilla de la barra, el botón ⟳, el aro del punto de mira y la marca en el piso.</p>
+<div class="pods" id="pods"></div>
+<h3 style="margin-top:32px">Nivel de destrucción y bomba</h3>
+<p class="mut">Rompe cosas para cargar la bomba (tecla R o botón BOMBA). Tu holograma cambia al color del nivel.</p>
+<div class="nivs" id="nivs"></div>
+<h3 style="margin-top:32px">Dureza contra impacto</h3>
+<div class="facts" style="margin-top:12px">
+<div><b>1</b><span>persona, poste, árbol</span></div>
+<div><b>2</b><span>auto, chimenea, tanque</span></div>
+<div><b>3</b><span>grúa, edificio bajo</span></div>
+<div><b>4</b><span>edificio mediano</span></div>
+<div><b>5</b><span>rascacielos</span></div>
+</div>
+<p class="mut" style="margin-top:12px">Fuerza: correr rápido 1–2 · embestida 3 · caída con Q 2 a 4 según la altura · gigante +2 · bomba según su nivel. Si no alcanza, rebotas con chispas.</p>
+</div></section>
+
+<section class="band" id="policia" style="background:#0A0F17"><div class="in">
+<h2>La policía digital y los refugios</h2>
+<p class="mut">Mientras más destruyes, más estrellas. Las estrellas son grandes y rojas, arriba de la pantalla.</p>
+<div class="facts">
+<div><b style="color:#ff5a5a">★</b><span>3 drones</span></div>
+<div><b style="color:#ff5a5a">★★</b><span>4 drones + 2 robots</span></div>
+<div><b style="color:#ff5a5a">★★★</b><span>5 drones + 3 robots + el vigilante</span></div>
+<div><b>5 s</b><span>sin que te vean y la búsqueda baja</span></div>
+</div>
+<div class="cols" style="margin-top:20px">
+<div class="card"><span class="tag">Láser rojo</span><p class="mut" style="margin:0">Drones y vigilante. Te quita vida.</p></div>
+<div class="card"><span class="tag" style="color:#ffc23d;border-color:#5a4a1e">Láser dorado</span><p class="mut" style="margin:0">Robots. Te frena al 35 % y te pinta de dorado unos 2 s.</p></div>
+<div class="card"><span class="tag">Visión</span><p class="mut" style="margin:0">Nadie atraviesa edificios: si un edificio te tapa, no te ven. El vigilante sí puede derribarlo para buscarte.</p></div>
+<div class="card"><span class="tag" style="color:#4dffa0;border-color:#1e5a3e">Refugio</span><p class="mut" style="margin:0">Entrada grande con marco verde. Adentro el edificio se vuelve transparente y la policía pierde tu rastro. Gigante no cabe.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="controles"><div class="in">
+<h2>Controles pensados para dos pulgares y para teclado</h2>
+<p class="mut">Ergonomía de juego móvil y de PC: lo que más usas queda donde descansa tu dedo, todo responde al tocarlo y la pantalla se despeja cuando no lo usas.</p>
+<div class="apps" style="margin-top:20px">
+<div class="card"><span class="tag">Celular</span>
+<svg viewBox="0 0 400 200" style="width:100%;display:block;background:#05080d;border-radius:12px;margin:8px 0 12px" aria-label="Distribución de botones en celular">
+<circle cx="70" cy="140" r="44" fill="rgba(56,189,248,.1)" stroke="#38bdf8" stroke-opacity=".6" stroke-width="2"/><circle cx="70" cy="140" r="18" fill="#D11C1C" opacity=".85"/>
+<text x="70" y="196" fill="#8C96A3" font-size="9" text-anchor="middle" font-family="IBM Plex Mono">CAMINAR</text>
+<circle cx="300" cy="140" r="30" fill="rgba(5,8,13,.6)" stroke="#bfe9ff" stroke-opacity=".6" stroke-width="2"/><circle cx="300" cy="140" r="13" fill="rgba(127,220,255,.55)" stroke="#fff"/>
+<text x="300" y="143" fill="#fff" font-size="7" text-anchor="middle" font-family="Montserrat" font-weight="800">CÁM</text>
+<circle cx="360" cy="125" r="28" fill="rgba(209,28,28,.25)" stroke="#D11C1C" stroke-width="2"/><text x="360" y="128" fill="#fff" font-size="8" text-anchor="middle" font-family="Montserrat" font-weight="900">SALTAR</text>
+<circle cx="322" cy="188" r="18" fill="rgba(56,189,248,.18)" stroke="#38bdf8" stroke-width="2"/><text x="322" y="191" fill="#fff" font-size="7" text-anchor="middle" font-family="Montserrat" font-weight="900">CAER</text>
+<circle cx="238" cy="150" r="21" fill="rgba(56,189,248,.18)" stroke="#38bdf8" stroke-width="2"/><text x="238" y="153" fill="#fff" font-size="7" text-anchor="middle" font-family="Montserrat" font-weight="900">BOMBA</text>
+<circle cx="333" cy="86" r="20" fill="rgba(127,220,255,.2)" stroke="#ff4a4a" stroke-width="2"/><text x="333" y="89" fill="#fff" font-size="6.5" text-anchor="middle" font-family="Montserrat" font-weight="900">PODER</text>
+<circle cx="296" cy="73" r="11" fill="#0b0b0b" stroke="#ff4a4a" stroke-width="2"/><text x="296" y="77" fill="#ff4a4a" font-size="11" text-anchor="middle">⟳</text>
+</svg>
+<ul class="mut" style="margin:0;padding-left:18px;font-size:15px"><li>Joystick flotante a la izquierda: aparece donde pones el pulgar.</li><li>Joystick de cámara al centro del racimo derecho, con SALTAR, CAER, BOMBA, PODER y ⟳ alrededor.</li><li>⟳ con el color del poder: toca para el siguiente, mantén y arrastra para la rueda en cámara lenta.</li><li>Botones que crecen con la pantalla, zona de toque más grande, se hunden al tocarlos y se aclaran tras 3 s sin uso.</li></ul></div>
+<div class="card"><span class="tag">Computadora</span>
+<div class="barraDemo" id="barraDemo"></div>
+<ul class="mut" style="margin:0;padding-left:18px;font-size:15px"><li>WASD caminar · Shift correr · Espacio saltar · Q caer · R bomba.</li><li>Clic izquierdo usa el poder donde está el punto de mira; clic derecho (mantener) apunta con la mira grande.</li><li>Teclas 1–5 o la rueda con TAB en cámara lenta.</li><li>Las teclas en pantalla se iluminan al presionarlas; H abre la ayuda completa.</li><li>Punto de mira de 6 px con aro del color del poder; la cámara mira un poco arriba para que tu personaje no lo tape.</li></ul></div>
 </div>
 </div></section>
 
@@ -191,8 +275,8 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <div style="display:grid;gap:16px">
 <div class="splash"><svg viewBox="0 0 120 120" width="72" class="mk" data-f="#F5F8FB"></svg><div class="w">QWERTY</div><div class="load"><i class="pulse"></i></div><div class="mono mut" style="font-size:13px">Materializando ciudad · 64 %</div></div>
 <div class="cols">
-<div class="card"><div class="hud">SECTOR E-5 · RASCACIELOS<br>VELOCIDAD <b>86 km/h</b><br>ALTURA <b>42.0 m</b></div><p class="mut" style="margin:10px 0 0;font-size:14px">HUD del juego</p></div>
-<div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><button class="btn" style="background:var(--rojo);color:#fff">JUGAR</button><button class="btn" style="background:transparent;color:var(--cian);border:2px solid var(--cian)">DESCOMPONER</button><p class="mut" style="margin:0;font-size:14px">Botones: rojo para la acción principal</p></div>
+<div class="card"><div class="hud">SECTOR E-5 · RASCACIELOS<br>VELOCIDAD <b>86 km/h</b><br>ALTURA <b>42.0 m</b><br><span style="color:#ff5a5a;font-size:18px">★★☆</span></div><p class="mut" style="margin:10px 0 0;font-size:14px">HUD del juego</p></div>
+<div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><button class="btn" style="background:var(--rojo);color:#fff">JUGAR</button><button class="btn" style="background:transparent;color:#ff4a4a;border:2px solid #ff4a4a">DESCOMPONER</button><p class="mut" style="margin:0;font-size:14px">Botones: rojo para la acción principal</p></div>
 </div>
 </div>
 </div>
@@ -203,7 +287,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <div class="cols" style="margin-top:16px" id="malos"></div>
 </div></section>
 
-<footer class="band"><div class="in">QWERTY · Un juego de El Ingeniero Basilio · Manual de identidad v1, diciembre 2026. Las partes marcadas como propuesta están por decidir.</div></footer>
+<footer class="band"><div class="in">QWERTY · Un juego de El Ingeniero Basilio · Manual de identidad v2 (juego v0.9), 11 de diciembre de 2026. Las partes marcadas como propuesta están por decidir.</div></footer>
 
 <script>
 {
@@ -254,7 +338,23 @@ async function armar(){
 }
 armar();
 
-const SW=[['Noche','#070A10','Fondo principal'],['Panel','#0F1722','Tarjetas y HUD'],['Holograma','#7FDCFF','Jugador, mira, datos'],['Blanco','#F5F8FB','Logo y texto'],['Rojo Basilio','#D11C1C','Acción y bit'],['Gris','#8C96A3','Texto secundario']];
+
+const PJ=[
+['El holograma','Tú. Humanoide de alambre cian que corre a 86 km/h, salta, planea y se tiñe del color de tu nivel; dorado si te dio un láser de robot.',`<g fill="none" stroke="#7FDCFF" stroke-width="2"><circle cx="80" cy="34" r="11" fill="rgba(127,220,255,.25)"/><rect x="68" y="48" width="24" height="34" rx="9" fill="rgba(127,220,255,.2)"/><path d="M68 54 56 76M92 54 104 76M74 82 70 108M86 82 90 108"/></g><ellipse cx="80" cy="112" rx="26" ry="5" fill="none" stroke="#7FDCFF" stroke-opacity=".6"/><circle cx="80" cy="64" r="3" fill="#fff"/>`],
+['Clones','Con DUPLICAR aparecen copias tuyas en azul que pasean, persiguen y rompen cosas a menos de 18 m de ti.',`<g fill="none" stroke="#5fd4ff" stroke-width="1.8">${[46,80,114].map((x,i)=>`<g opacity="${i==1?1:.6}"><circle cx="${x}" cy="44" r="8"/><rect x="${x-9}" y="55" width="18" height="26" rx="7"/><path d="M${x-5} 81 ${x-7} 104M${x+5} 81 ${x+7} 104"/></g>`).join('')}</g>`],
+['Gente de la ciudad','Hologramas blancos que caminan por las banquetas. Si destruyes cerca huyen; algunos se quedan mirando.',`<g fill="rgba(231,232,234,.25)" stroke="#E7E8EA" stroke-width="1.5"><circle cx="60" cy="50" r="7"/><rect x="53" y="59" width="14" height="24" rx="5"/><circle cx="100" cy="54" r="6"/><rect x="94" y="62" width="12" height="21" rx="5"/></g><path d="M20 104h120" stroke="#38bdf8" stroke-opacity=".5"/>`],
+['Autos','Tráfico digital. Frenan frente a ti, hacen fila y pitan. Dureza 2.',`<g stroke="#7FDCFF" stroke-width="1.8" fill="rgba(15,23,34,.9)"><path d="M28 86h104v-16l-16-4-14-14H56L42 66l-14 4z"/><circle cx="52" cy="88" r="9"/><circle cx="108" cy="88" r="9"/></g><rect x="126" y="72" width="6" height="5" fill="#D11C1C"/><rect x="28" y="72" width="7" height="5" fill="#fff"/>`],
+['Dron policía','★ Llega primero. Cuatro hélices, cuerpo grafito y láser rojo. 28 m/s.',`<g stroke="#bfe9ff" stroke-width="1.6" fill="#1a1f27"><path d="M50 50 110 82M110 50 50 82"/><rect x="66" y="56" width="28" height="20" rx="5"/></g><g fill="none" stroke="#7FDCFF">${[[50,50],[110,50],[50,82],[110,82]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="14" ry="4"/>`).join('')}</g><circle cx="74" cy="66" r="2.5" fill="#D11C1C"/><circle cx="86" cy="66" r="2.5" fill="#38bdf8"/><path d="M80 76 80 116" stroke="#ff3030" stroke-width="3" opacity=".8"/>`],
+['Robot terrestre','★★ Dos patas con ruedas, visor cian y franja roja. 38 m/s, más rápido que los drones. Dispara el láser dorado que te frena.',`<g stroke="#bfe9ff" stroke-width="1.6" fill="#1a1f27"><rect x="60" y="30" width="40" height="30" rx="6"/><path d="M68 60 62 82 70 102M92 60 98 82 90 102"/></g><rect x="68" y="38" width="24" height="6" rx="2" fill="#7FDCFF"/><rect x="98" y="32" width="3" height="26" fill="#D11C1C"/><circle cx="70" cy="104" r="7" fill="#0b0b0b" stroke="#ff4a4a"/><circle cx="90" cy="104" r="7" fill="#0b0b0b" stroke="#ff4a4a"/><path d="M100 46 150 40" stroke="#ffd76a" stroke-width="3"/>`],
+['El vigilante','★★★ Nave blindada en forma de flecha que flota sobre tres pilares, con escáner rojo. Derriba edificios con su rayo para encontrarte.',`<path d="M80 18 104 38 110 62 96 72H64L50 62 56 38z" fill="#12161d" stroke="#ff8a3d" stroke-width="1.8"/><path d="M62 44h36M66 56h28" stroke="#ff6a1f" stroke-width="2"/><g stroke="#3a4250" stroke-width="5"><path d="M62 72 54 108M98 72 106 108M80 72v38"/></g><g fill="#38bdf8"><circle cx="54" cy="110" r="4"/><circle cx="106" cy="110" r="4"/><circle cx="80" cy="112" r="4"/></g><circle cx="80" cy="80" r="5" fill="#D11C1C"/><path d="M80 85 60 120" stroke="#ff3030" stroke-width="2" opacity=".7"/>`],
+['Refugio','Entrada grande con marco verde en algunos edificios. Adentro, el edificio se vuelve transparente y nadie te ve.',`<rect x="30" y="14" width="100" height="100" fill="rgba(127,220,255,.08)" stroke="#2a4a60"/><rect x="56" y="58" width="48" height="56" fill="#02060a" stroke="#4dffa0" stroke-width="3"/><rect x="50" y="112" width="60" height="8" fill="rgba(77,255,160,.35)"/><g fill="none" stroke="#7FDCFF" stroke-width="1.5" opacity=".9"><circle cx="80" cy="80" r="5"/><path d="M80 85v14M80 99l-5 10M80 99l5 10"/></g>`],
+['Edificios y la obra','Rascacielos con ventanas que se prenden de noche, la obra roja con grúas que sigue «armándose» y todo hecho de cubitos digitales.',`<g fill="rgba(56,189,248,.15)" stroke="#38bdf8" stroke-width="1.4"><rect x="24" y="40" width="30" height="76"/><rect x="60" y="20" width="36" height="96"/></g><rect x="104" y="64" width="30" height="52" fill="rgba(255,70,70,.15)" stroke="#ff4646" stroke-dasharray="4 3"/><path d="M118 64V24h30M118 30l26 0" stroke="#ff4646" stroke-width="2" fill="none"/>${Array.from({length:14},(_,i)=>`<rect x="${64+(i%3)*10}" y="${26+Math.floor(i/3)*16}" width="6" height="6" fill="#bfe9ff" opacity="${.3+(i*37%10)/14}"/>`).join('')}`]];
+document.getElementById('chars').innerHTML=PJ.map(([n,d,g])=>`<div class="ch"><svg viewBox="0 0 160 125" role="img" aria-label="${n}">${g}</svg><h3>${n}</h3><p>${d}</p></div>`).join('');
+const POD=[['DESCOMPONER','#ff4a4a','Apunta y desarma cualquier cosa en sus piezas. A un dron lo tira al instante.'],['RECONSTRUIR','#4dffa0','Vuelve a armar lo que descompusiste. Gasta energía.'],['TELETRANSPORTE','#b98cff','Te deshaces en luz y apareces donde apuntaste. La policía puede perderte la pista.'],['GIGANTE','#ffb02e','Creces 7 veces, pisas y rompes todo (+2 de fuerza). No cabes en refugios.'],['DUPLICAR','#5fd4ff','Clones tuyos que pasean, persiguen y rompen cosas.']];
+document.getElementById('pods').innerHTML=POD.map(([n,c,d],i)=>`<div class="pod" style="--c:${c}"><i>${i+1}</i><b>${n}</b><span class="mono" style="font-size:12px;color:var(--mut)">${c}</span><p>${d}</p></div>`).join('');
+document.getElementById('nivs').innerHTML=[['SIN CARGA','#5fd4ff','0'],['CHISPA','#4dffa0','6 pts'],['GRANADA','#ffe14d','18 pts'],['BOMBA','#ff8a2b','40 pts'],['MEGABOMBA','#ff2a2a','70 pts'],['☢ ATÓMICO','#c6ff1a','110 pts']].map(([n,c,p])=>`<div style="--c:${c}">${n}<span>${c} · ${p}</span></div>`).join('');
+document.getElementById('barraDemo').innerHTML=POD.map(([n,c],i)=>`<div class="s${i?'':' on'}" style="--c:${c}"><em>${i+1}</em>${n.slice(0,7)}</div>`).join('')+[['ESP','SALTAR'],['Q','CAER'],['R','BOMBA'],['CLIC','PODER'],['TAB','RUEDA'],['H','AYUDA']].map(([k,n])=>`<div class="k"><kbd>${k}</kbd>${n}</div>`).join('');
+const SW=[['Noche','#070A10','Fondo principal'],['Panel','#0F1722','Tarjetas y HUD'],['Holograma','#7FDCFF','Jugador, mira, datos'],['Blanco','#F5F8FB','Logo y texto'],['Rojo Basilio','#D11C1C','Acción y bit'],['Gris','#8C96A3','Texto secundario'],['Refugio','#4dffa0','Puertas seguras'],['Láser dorado','#ffc23d','Robots: te frena'],['Vigilante','#ff6a1f','Energía del trípode']];
 document.getElementById('sw').innerHTML=SW.map(([n,h,u])=>`<div><i style="background:${h}"></i><p><b>${n}</b><span class="mono">${h}</span><br><span class="mut">${u}</span></p></div>`).join('');
 const apps=['','','','','','','','','','','',''];
 document.getElementById('home').innerHTML=apps.map((_,i)=>i===5?`<div>${tile(qbit())}QWERTY</div>`:'<div><i></i>&nbsp;</div>').join('');
