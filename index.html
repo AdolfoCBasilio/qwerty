@@ -10,6 +10,17 @@
 <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <title>QWERTY · El Ingeniero Basilio</title>
+<meta name="description" content="QWERTY: camina, corre, vuela y destruye una ciudad digital hecha de cubitos. Juega gratis en tu navegador. Un juego de El Ingeniero Basilio.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="QWERTY">
+<meta property="og:title" content="QWERTY · Un juego de El Ingeniero Basilio">
+<meta property="og:description" content="Camina, corre, vuela y destruye una ciudad digital. Juega gratis en tu navegador.">
+<meta property="og:image" content="/assets/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo de QWERTY sobre una ciudad digital">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/assets/compartir.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -56,7 +67,18 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 @media (pointer:coarse) and (orientation:portrait){ body.jugando #girar{display:flex} }
 #inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,rgba(3,6,11,.35),rgba(3,6,11,.92));transition:opacity .6s}
 #inicio.fuera{opacity:0;pointer-events:none}
-#inicio img{height:46px}
+#inicio .resp{display:flex;align-items:center;gap:10px;font:700 13px Montserrat;color:#8C96A3;letter-spacing:.06em;opacity:0;animation:qAparece .7s 2.5s forwards}
+#inicio .resp img{height:30px}
+#logoQ{width:clamp(120px,22vmin,210px);aspect-ratio:1;display:block}
+#inicio .raya{width:70px;height:5px;background:#D11C1C;margin-top:-6px;transform:scaleX(0);animation:qRaya .5s 2.3s forwards}
+#inicio h1{opacity:0;animation:qTitulo .8s 1.9s cubic-bezier(.2,.8,.2,1) forwards}
+#inicio .sub,#inicio .ver,#jugar{opacity:0;animation:qAparece .6s 2.8s forwards}
+@keyframes qTitulo{from{opacity:0;letter-spacing:.6em;filter:blur(8px)}to{opacity:1;letter-spacing:.28em;filter:blur(0)}}
+@keyframes qRaya{to{transform:scaleX(1)}}
+@keyframes qAparece{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#inicio *{animation:none!important;opacity:1!important;transform:none!important}}
+@media (pointer:coarse){#logoQ{width:clamp(90px,24vmin,150px)}#inicio{gap:10px}}
+@media (max-height:520px){#inicio{gap:6px}#logoQ{width:32vh!important}#inicio h1{font-size:min(10vw,20vh)!important}#inicio .raya{margin-top:0;height:4px}#inicio .resp{font-size:12px}#inicio .resp img{height:24px}#inicio .sub{font-size:11px}#inicio .ver{display:none}#jugar{margin-top:6px;padding:12px 40px}}
 #inicio h1{font:900 clamp(56px,12vw,120px) Montserrat;letter-spacing:.28em;margin-right:-.28em;line-height:1}
 #inicio .sub{font:300 14px Montserrat;letter-spacing:.45em;color:#cfd6df;text-transform:uppercase}
 #inicio .ver{font:600 11px 'IBM Plex Mono';letter-spacing:.25em;color:#FF5A5A}
@@ -102,7 +124,7 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 <button id="bMira" class="tb">MIRA</button>
 <button id="bSonido" class="mini">🔊</button><button id="bHora" class="mini">HORA</button><button id="bPantalla" class="mini">⛶</button>
 <div id="girar"><div class="tel"></div>GIRA TU CELULAR<span>QWERTY se juega en horizontal.<br>En iPhone, para pantalla completa: Compartir → «Agregar a pantalla de inicio».</span></div>
-<div id="inicio"><img src="assets/logo-basilio.png" alt=""><h1>QWERTY</h1><div class="sub">Ciudad digital</div><div class="ver">PROTOTIPO 0.1</div><button id="jugar">JUGAR</button></div>
+<div id="inicio"><canvas id="logoQ" aria-label="Logo de QWERTY"></canvas><h1>QWERTY</h1><div class="raya"></div><div class="resp">Un juego de <img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"></div><div class="sub">Ciudad digital</div><div class="ver">PROTOTIPO 0.1</div><button id="jugar">JUGAR</button></div>
 <button id="salir">SALIR</button>
 <div id="adios">QWERTY CERRADO<span>Ya puedes cerrar esta pestaña.</span></div>
 <script>
@@ -122,4 +144,5 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
   };
 </script>
 <script type="module" src="src/main.js"></script>
+<script src="src/logo-inicio.js" defer></script>
 </body></html>
