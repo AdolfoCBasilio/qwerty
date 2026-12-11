@@ -188,7 +188,16 @@ function pantallaCompleta() {
   if (!pide || document.fullscreenElement || document.webkitFullscreenElement) return;
   try { const p = pide.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
-document.getElementById('bPantalla').addEventListener('click', pantallaCompleta);
+// botón ⛶: entra o sale de pantalla completa. En iPhone el navegador no lo permite (solo desde
+// «Agregar a pantalla de inicio») y ya instalado como app no hace falta: ahí el botón se oculta.
+const bPant = document.getElementById('bPantalla');
+const puedeCompleta = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const comoApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!puedeCompleta || comoApp) { bPant.remove(); document.body.classList.add('sinPant'); }
+else bPant.addEventListener('click', () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else pantallaCompleta();
+});
 
 // botón SALTAR en celular (dejarlo presionado = salto más alto)
 const bb = document.getElementById('brinco');
