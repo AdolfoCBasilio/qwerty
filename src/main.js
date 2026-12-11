@@ -93,10 +93,16 @@ const opsRueda = MODOS.map((m, i) => {
   hRueda.appendChild(el); return { el, a: ANG_R[i] };
 });
 const hCentroR = hRueda.querySelector('.centro');
-function abreRueda() {
+// computadora: rueda completa al centro de la pantalla (mantén TAB y mueve el mouse)
+const ANG_PC = [-90, -18, 54, 126, 198].map(g => g * Math.PI / 180);
+let ruedaPC = null;
+function abreRueda(pc) {
   ruedaAbierta = true; ruedaSel = -1; poder.cancelar(); hRueda.classList.remove('ve'); void hRueda.offsetWidth; hRueda.classList.add('ve'); bCambia.classList.add('hub');
   const r = bCambia.getBoundingClientRect(), MR = RADIO_R + 51;
-  const cx = Math.min(r.left + r.width / 2, innerWidth - 163), cy = Math.max(r.top + r.height / 2, MR); // la rueda siempre cabe en pantalla
+  let cx = Math.min(r.left + r.width / 2, innerWidth - 163), cy = Math.max(r.top + r.height / 2, MR); // la rueda siempre cabe en pantalla
+  if (pc) { cx = innerWidth / 2; cy = innerHeight / 2; }
+  opsRueda.forEach((o, i) => { o.a = (pc ? ANG_PC : ANG_R)[i]; });
+  hCentroR.textContent = pc ? 'MUEVE EL MOUSE · SUELTA TAB' : 'ARRASTRA Y SUELTA';
   hRueda.style.setProperty('--cx', cx + 'px'); hRueda.style.setProperty('--cy', cy + 'px');
   const actual = MODOS.indexOf(poder.modo);
   opsRueda.forEach((o, i) => {
@@ -105,7 +111,7 @@ function abreRueda() {
     o.el.style.setProperty('--dx', -dx + 'px'); o.el.style.setProperty('--dy', -dy + 'px'); o.el.style.animationDelay = (i * 35) + 'ms'; // salen del botón uno tras otro
     o.el.classList.toggle('actual', i === actual); o.el.classList.remove('on');
   });
-  hCentroR.style.left = (cx + 6) + 'px'; hCentroR.style.top = (cy + 30) + 'px';
+  hCentroR.style.left = (cx + (pc ? 0 : 6)) + 'px'; hCentroR.style.top = (cy + (pc ? -6 : 30)) + 'px';
   sonido.mira?.(true);
 }
 function cierraRueda(elegir) {
@@ -133,17 +139,24 @@ const sueltaRueda = (e, ok) => {
 };
 bCambia.addEventListener('pointerup', e => sueltaRueda(e, true));
 bCambia.addEventListener('pointercancel', e => sueltaRueda(e, false));
+const slotsPC = document.getElementById('slots'), hPunto = document.getElementById('punto'), hMiraG = document.getElementById('mira');
+slotsPC.innerHTML = MODOS.map((m, i) => `<div class="s" style="--c:${m.c}"><i>${i + 1}</i><b></b>${m.corto}</div>`).join('');
+const slotEls = [...slotsPC.children];
+function marcaSlot(M) { slotEls.forEach((el, i) => { const on = MODOS[i] === M; if (on && !el.classList.contains('on')) { el.classList.remove('nuevo'); void el.offsetWidth; el.classList.add('nuevo'); } el.classList.toggle('on', on); }); }
+marcaSlot(poder.modo); hPunto.style.setProperty('--c', poder.modo.c);
 function cambiaPoder(i, sinLista) {
   const M = i === null ? poder.siguiente() : poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
   bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/5</small>`; bMira.style.borderColor = M.c;
   bCambiaEl.style.setProperty('--c', M.c); // el botón ⟳ toma el color del poder elegido
+  hPunto.style.setProperty('--c', M.c);
+  marcaSlot(M);
   // celular: lista de poderes junto al botón, con el elegido resaltado (se esconde sola)
   selPoder.innerHTML = MODOS.map(m => `<b class="${m === M ? 'on' : ''}" style="${m === M ? 'color:' + m.c : ''}">${m.id}</b>`).join('');
   if (sinLista) { selPoder.classList.remove('ve'); return; } // elegido en la rueda: no hace falta la lista
   selPoder.classList.add('ve'); clearTimeout(selT); selT = setTimeout(() => selPoder.classList.remove('ve'), 1600);
   bPoder.style.borderColor = M.c; bPoder.innerHTML = `PODER<small>${MODOS.indexOf(M) + 1}/5</small>`;
-  if (!MOVIL) aviso(`PODER · ${M.id}`); // en celular ya lo dice la lista junto al botón
+  if (!MOVIL && !sinLista) aviso(`PODER · ${M.id}`); // en celular ya lo dice la lista junto al botón
 }
 // TELETRANSPORTE: te deshaces en luz aquí y apareces donde apuntaste
 function teletransportar(p) {
@@ -313,7 +326,7 @@ function actualizaNivel(t) {
   hNivelN.textContent = i ? `${i} · ${N.n}` : N.n; hNivelN.style.color = N.c;
   hNivelB.style.width = `${(carga / TOPE) * 100}%`; hNivelB.style.background = N.c;
   bBomba.style.borderColor = N.c; bBomba.style.background = i ? N.c + '40' : 'rgba(95,212,255,.12)';
-  bBomba.classList.toggle('atom', i === 5); bBomba.innerHTML = i === 5 ? '☢' : `BOMBA<small>${i ? 'NIVEL ' + i : 'SIN CARGA'}</small>`;
+  bBomba.classList.toggle('atom', i === 5); bBomba.innerHTML = i === 5 ? '☢' : `BOMBA<small>${i ? 'NIVEL ' + i : 'SIN CARGA'}</small>`; document.getElementById('bombaPC').textContent = i === 5 ? '☢ NUCLEAR' : i ? 'NIVEL ' + i : 'SIN CARGA';
 }
 function detonar() {
   if (!jugando) return;
@@ -370,8 +383,16 @@ addEventListener('resize', resize); resize();
 
 // ---------- controles ----------
 const K = {};
+const teclasPC = [...document.querySelectorAll('#teclasPC .t')];
+const luzTecla = (code, on) => { for (const el of teclasPC) if (el.dataset.k.split(' ').includes(code)) el.classList.toggle('on', on); };
+let quietoPCt = 0;
+const despiertaPC = () => { quietoPCt = performance.now(); document.body.classList.remove('quietoPC'); };
+setInterval(() => { if (!MOVIL && performance.now() - quietoPCt > 4000) document.body.classList.add('quietoPC'); }, 500);
 addEventListener('keydown', e => {
-  K[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  K[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+  luzTecla(e.code, true); despiertaPC();
+  if (e.code === 'Tab' && !e.repeat && jugando && !MOVIL && !ruedaAbierta) { ruedaPC = { x: 0, y: 0 }; abreRueda(true); }
+  if (e.code === 'KeyH' && !e.repeat) document.body.classList.toggle('ayudaOn');
   if (e.repeat || !jugando) return;
   if (e.code === 'KeyM') document.getElementById('sonido').textContent = sonido.alternar() ? 'SONIDO NO' : 'SONIDO SÍ';
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
@@ -380,8 +401,10 @@ addEventListener('keydown', e => {
   if (/^Digit[1-5]$/.test(e.code)) cambiaPoder(+e.code[5] - 1);
   if (e.code === 'KeyF') cambiaPoder(null);
 });
-addEventListener('keyup', e => { K[e.code] = false; });
-addEventListener('blur', () => { for (const k in K) K[k] = false; });
+addEventListener('keyup', e => { K[e.code] = false; luzTecla(e.code, false); if (e.code === 'Tab' && ruedaPC) { ruedaPC = null; cierraRueda(true); } });
+addEventListener('mousedown', e => { if (!MOVIL) { luzTecla('Mouse' + e.button, true); despiertaPC(); } });
+addEventListener('mouseup', e => { if (!MOVIL) luzTecla('Mouse' + e.button, false); });
+addEventListener('blur', () => { for (const k in K) K[k] = false; for (const el of teclasPC) el.classList.remove('on'); if (ruedaPC) { ruedaPC = null; cierraRueda(false); } });
 
 // cámara con el mouse SIN hacer clic: el mouse queda «atrapado» en el juego (como en los juegos de PC).
 // Esc lo suelta; un clic en la pantalla lo vuelve a atrapar.
@@ -395,7 +418,15 @@ cv.addEventListener('click', atrapar);
 addEventListener('mousemove', e => {
   // con el mouse atrapado se mira libre; si el navegador no deja atraparlo, se mira moviendo el mouse normal
   if (MOVIL || !jugando || (!sinCandado && document.pointerLockElement !== cv)) return;
-  raton = true;
+  raton = true; despiertaPC();
+  if (ruedaPC) {
+    ruedaPC.x += e.movementX; ruedaPC.y += e.movementY; const L = Math.hypot(ruedaPC.x, ruedaPC.y);
+    if (L > 90) { ruedaPC.x *= 90 / L; ruedaPC.y *= 90 / L; }
+    let sel = -1;
+    if (L > 18) { const a = Math.atan2(ruedaPC.y, ruedaPC.x); let mejor = 9; opsRueda.forEach((o, i) => { const d = Math.abs(Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a))); if (d < mejor) { mejor = d; sel = i; } }); }
+    if (sel !== ruedaSel) { ruedaSel = sel; opsRueda.forEach((o, i) => o.el.classList.toggle('on', i === sel)); }
+    return;
+  }
   camYaw -= e.movementX * .0028;
   camPitch = THREE.MathUtils.clamp(camPitch + e.movementY * .0022, -1.55, 1.55); // de mirar el cielo a mirar el piso
 });
@@ -499,7 +530,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (MOVIL || !jugando || (!sinCandado && document.pointerLockElement !== cv)) return; // el primer clic solo atrapa el mouse
   if (e.button === 2) { if (poder.modo.mira && !poder.activa) poder.boton(t); }
-  else if (e.button === 0) { if (!poder.modo.mira) poder.boton(t); else if (poder.activa) poder.boton(t); else { poder.boton(t); usarPoder(true); } }
+  else if (e.button === 0) { hPunto.classList.remove('dispara'); void hPunto.offsetWidth; hPunto.classList.add('dispara'); setTimeout(() => hPunto.classList.remove('dispara'), 140); if (!poder.modo.mira) poder.boton(t); else if (poder.activa) poder.boton(t); else { poder.boton(t); usarPoder(true); } }
 });
 cv.addEventListener('mouseup', e => { if (e.button === 2 && poder.activa && !MOVIL) poder.cancelar(); });
 document.getElementById('bHora').addEventListener('click', () => { hora = (hora + 1) % 24; });
@@ -819,7 +850,7 @@ function loop(now) {
   if (camBoom > 0) camBoom = (m > .05 || K.Space) ? Math.max(0, camBoom - camBoom * Math.min(1, dtR * 4) - dtR * 15) : Math.max(0, camBoom - dtR * (camBoom > 60 ? 4 : 9));
   const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom + (esc - 1) * 3.4;
   camY += (P.y - camY) * Math.min(1, dtR * 5);
-  mira.set(P.x, 1.5 * esc + camY + kb * 55, P.z);
+  mira.set(P.x, 1.5 * esc + camY + kb * 55 + (MOVIL ? 0 : 1.2 * esc * (1 - ka)), P.z);
   let dd = dist;
   for (let k = 1; k <= 12; k++) { const f = k / 12 * dist; const x = P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * f, z = P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * f; const y = 1.5 * esc + camY + Math.sin(pitch) * f;
     if (y < 80 && ciudad.cajas.some(c => !c.off && !(refVisto && c === refVisto.caja) && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < (ciudad.edificios.find(b => b.x === c.x && b.z === c.z)?.h || 0) + .5)) { dd = Math.max(1.6, f - .8); break; } }
@@ -849,6 +880,7 @@ function loop(now) {
   hZona.textContent = `SECTOR ${String.fromCharCode(65 + cx)}-${cz + 1} · ${NOMBRE_ZONA[ciudad.zonaEn(P.x, P.z)]}`;
   hHora.textContent = String(Math.floor(hora)).padStart(2, '0') + ':' + String(Math.floor(hora % 1 * 60)).padStart(2, '0');
   minimapa();
+  hPunto.classList.toggle('oculto', ruedaAbierta || hMiraG.classList.contains('ve')); // con la mira grande o la rueda, el punto se esconde
   comp.render();
   requestAnimationFrame(loop);
 }

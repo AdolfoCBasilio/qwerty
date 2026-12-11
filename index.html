@@ -160,17 +160,7 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
   #bCambia{position:fixed;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;right:calc(150px + env(safe-area-inset-right) * .5);bottom:calc(146px + env(safe-area-inset-bottom));border:2px solid var(--c);background:rgba(11,11,11,.7);color:var(--c);font:900 18px Montserrat;touch-action:none;padding:0;box-shadow:0 0 10px var(--c),inset 0 0 6px var(--c);animation:latC 1.6s ease-in-out infinite;--c:#ff4a4a}
   @keyframes latC{50%{box-shadow:0 0 18px var(--c),inset 0 0 9px var(--c)}}
   #bCambia:active{transform:scale(.9)}
-  #rueda{position:fixed;inset:0;display:none;pointer-events:none;z-index:30;background:radial-gradient(circle at var(--cx) var(--cy),rgba(3,6,11,.25) 0,rgba(3,6,11,.25) 150px,rgba(3,6,11,.82) 260px);-webkit-backdrop-filter:blur(7px) saturate(.6);backdrop-filter:blur(7px) saturate(.6)}
-  #rueda.ve{display:block;animation:ruedaFondo .18s ease-out}
-  @keyframes ruedaFondo{from{opacity:0}}
-  #rueda.ve .op{animation:ruedaSale .26s cubic-bezier(.2,1.4,.4,1) backwards}
-  @keyframes ruedaSale{from{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
   #bCambia.hub{z-index:31;transform:scale(1.25);background:rgba(11,11,11,.9);animation:none;box-shadow:0 0 20px var(--c)}
-  #rueda .op{position:absolute;width:94px;height:94px;margin:-47px 0 0 -47px;border-radius:50%;text-align:center;font-size:12px !important;letter-spacing:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 10px Montserrat;letter-spacing:.06em;color:#fff;background:rgba(11,11,11,.75);border:2px solid rgba(255,255,255,.35);transition:transform .12s,background .12s}
-  #rueda .op small{font:700 10px 'IBM Plex Mono';opacity:.75;margin-top:3px}
-  #rueda .op.on{transform:scale(1.15);background:rgba(11,11,11,.92);border-color:currentColor;box-shadow:0 0 14px currentColor}
-  #rueda .op.actual{border-style:dashed}
-  #rueda .centro{position:absolute;transform:translate(-50%,0);white-space:nowrap;font:700 8px 'IBM Plex Mono';letter-spacing:.12em;color:#bfe9ff;text-shadow:0 1px 3px #000}
   #selPoder{position:fixed;right:calc(196px + env(safe-area-inset-right) * .5);bottom:calc(140px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:3px;pointer-events:none;opacity:0;transition:opacity .3s}
   #selPoder.ve{opacity:1}
   #selPoder b{font:700 9px 'IBM Plex Mono';letter-spacing:.08em;color:rgba(255,255,255,.55);background:rgba(11,11,11,.6);padding:3px 8px;border-radius:9px;border:1px solid transparent;text-align:right}
@@ -224,6 +214,48 @@ body.lento::after{opacity:1}
 #aviso.ve{opacity:1;transform:translate(-50%,0)}
 #adios{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#03060b;font:900 28px Montserrat;letter-spacing:.2em}
 #adios span{font:500 14px Montserrat;letter-spacing:0;color:#9CA3AF}
+
+/* ===== COMPUTADORA: barra de poderes 1–5 y teclas visibles (estilo juego de PC) ===== */
+#rueda .op{background:rgba(11,11,11,.8);border:2px solid currentColor;color:#fff;font-weight:900}
+#barraPC{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:flex-end;gap:18px;pointer-events:none;transition:opacity .5s;z-index:5}
+body.jugando #barraPC{display:flex}
+body.quietoPC #barraPC{opacity:.55}
+#slots{display:flex;gap:6px}
+#slots .s{position:relative;width:62px;height:62px;border-radius:10px;border:2px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(8,10,14,.72);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 9px Montserrat;letter-spacing:.04em;transition:transform .15s,box-shadow .15s,background .15s}
+#slots .s i{position:absolute;top:-9px;left:-7px;width:20px;height:20px;border-radius:5px;background:#E7E8EA;color:#0B0B0B;font:900 11px 'IBM Plex Mono';font-style:normal;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #8a8d93}
+#slots .s b{width:14px;height:14px;border-radius:50%;background:var(--c);margin-bottom:6px;opacity:.7}
+#slots .s.on{transform:translateY(-6px) scale(1.12);border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(8,10,14,.85));box-shadow:0 0 16px var(--c)}
+#slots .s.on b{opacity:1;box-shadow:0 0 10px var(--c)}
+#slots .s.nuevo{animation:slotPulso .35s}
+@keyframes slotPulso{40%{transform:translateY(-10px) scale(1.25)}}
+#teclasPC{display:flex;gap:6px}
+#teclasPC .t{min-width:56px;padding:6px 8px 7px;border-radius:9px;border:1px solid #2A2A2F;background:rgba(8,10,14,.72);text-align:center;font:700 8px Montserrat;letter-spacing:.1em;color:#9CA3AF;transition:transform .08s,background .08s,color .08s}
+#teclasPC .t kbd{display:block;margin:0 auto 5px;width:max-content;min-width:22px;padding:3px 6px;border-radius:5px;background:#E7E8EA;color:#0B0B0B;font:900 10px 'IBM Plex Mono';box-shadow:0 2px 0 #8a8d93}
+#teclasPC .t.on{transform:translateY(2px);background:rgba(209,28,28,.35);color:#fff;border-color:#D11C1C}
+#teclasPC .t.on kbd{box-shadow:0 0 0 #8a8d93;transform:translateY(2px)}
+#teclasPC .t small{display:block;font:700 7px 'IBM Plex Mono';color:#ffb02e;margin-top:2px}
+body #embestida{bottom:104px}
+.ayuda{display:none!important}
+body.ayudaOn .ayuda{display:block!important;bottom:100px}
+@media (pointer:coarse){#barraPC{display:none!important}}
+@media (max-width:1000px){#barraPC{transform:translateX(-50%) scale(.82);transform-origin:bottom center}}
+  #rueda{position:fixed;inset:0;display:none;pointer-events:none;z-index:30;background:radial-gradient(circle at var(--cx) var(--cy),rgba(3,6,11,.25) 0,rgba(3,6,11,.25) 150px,rgba(3,6,11,.82) 260px);-webkit-backdrop-filter:blur(7px) saturate(.6);backdrop-filter:blur(7px) saturate(.6)}
+  #rueda.ve{display:block;animation:ruedaFondo .18s ease-out}
+  @keyframes ruedaFondo{from{opacity:0}}
+  #rueda.ve .op{animation:ruedaSale .26s cubic-bezier(.2,1.4,.4,1) backwards}
+  @keyframes ruedaSale{from{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  #rueda .op{position:absolute;width:94px;height:94px;margin:-47px 0 0 -47px;border-radius:50%;text-align:center;font-size:12px !important;letter-spacing:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 10px Montserrat;letter-spacing:.06em;color:#fff;background:rgba(11,11,11,.75);border:2px solid rgba(255,255,255,.35);transition:transform .12s,background .12s}
+  #rueda .op small{font:700 10px 'IBM Plex Mono';opacity:.75;margin-top:3px}
+  #rueda .op.on{transform:scale(1.15);background:rgba(11,11,11,.92);border-color:currentColor;box-shadow:0 0 14px currentColor}
+  #rueda .op.actual{border-style:dashed}
+  #rueda .centro{position:absolute;transform:translate(-50%,0);white-space:nowrap;font:700 8px 'IBM Plex Mono';letter-spacing:.12em;color:#bfe9ff;text-shadow:0 1px 3px #000}
+
+/* punto de mira (computadora): dónde cae el poder con un clic rápido */
+#punto{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 0 4px color-mix(in srgb,var(--c,#fff) 55%,transparent);pointer-events:none;display:none;z-index:4;transition:opacity .12s,transform .12s}
+body.jugando #punto{display:block}
+#punto.oculto{opacity:0}
+#punto.dispara{transform:scale(2.2);opacity:.4}
+@media (pointer:coarse){#punto{display:none!important}}
 </style></head>
 <body>
 <canvas id="gl"></canvas>
@@ -234,6 +266,16 @@ body.lento::after{opacity:1}
 <div id="estrellas"><b id="buscaTxt"></b><span id="buscaEst"></span></div>
 <div id="dano"></div>
 <canvas id="mapa" width="440" height="440"></canvas><div class="mapt" id="rumboTxt">VAS AL NORTE</div>
+<div id="punto"></div>
+<div id="barraPC"><div id="slots"></div><div id="teclasPC">
+<div class="t" data-k="Space"><kbd>ESPACIO</kbd>SALTAR</div>
+<div class="t" data-k="ShiftLeft ShiftRight"><kbd>SHIFT</kbd>CORRER</div>
+<div class="t" data-k="KeyQ"><kbd>Q</kbd>CAER</div>
+<div class="t" data-k="KeyR"><kbd>R</kbd>BOMBA<small id="bombaPC">SIN CARGA</small></div>
+<div class="t" data-k="Mouse0"><kbd>CLIC</kbd>PODER</div>
+<div class="t" data-k="Tab"><kbd>TAB</kbd>RUEDA</div>
+<div class="t" data-k="KeyH"><kbd>H</kbd>AYUDA</div>
+</div></div>
 <div class="ayuda"><b>WASD</b> caminar · <b>Shift</b> correr (mantén 2 s a tope = <b>EMBESTIDA</b>) · <b>Espacio</b> saltar / volar · <b>Q</b> caer en picada (más alto = más fuerza) · <b>Clic izq.</b> usar poder · <b>Clic der.</b> apuntar · <b>1–5</b> / <b>F</b> cambiar poder · <b>R</b> BOMBA · <b>Mouse</b> mirar · <b>Rueda</b> zoom · <b>Esc</b> soltar mouse · <b>T</b> hora · <b>M</b> sonido · 🚪 <b>puertas verdes</b> = refugio: métete al edificio y la policía no te ve · lo duro no se rompe: carga la embestida, cae de alto, hazte gigante o usa la bomba</div>
 <div id="mira"><i></i><b class="h"></b><b class="v"></b><b class="p"></b><div id="miraInfo"></div></div>
 <div id="flash"></div><div id="potencia"></div><div id="aviso"></div>
