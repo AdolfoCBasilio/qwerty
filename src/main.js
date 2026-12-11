@@ -11,6 +11,8 @@ import { crearExplosiones, ALTURA_NUCLEAR } from './explosion.js';
 import { crearPoder, MODOS } from './poder.js';
 import { crearHolograma } from './holograma.js';
 import { crearDrones } from './drones.js';
+import { crearJuego, DESBLOQUEO } from './juego.js';
+import { crearCalidad } from './calidad.js';
 
 const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
@@ -55,7 +57,13 @@ const poder = crearPoder(S, cam, ciudad, sonido, {
   extras: () => drones.lista.map(d => d.obj),
   derribar: d => drones.derribar(d),
   DUPLICAR: () => alternarClones(),
+  alReconstruir: n => juego.evento('reconst', n, P),
 });
+// capa de juego: puntos, combos, misiones, progreso, resultados, tutorial y pistas
+const juego = crearJuego({ S, cam, ciudad, sonido, aviso: txt => aviso(txt), MOVIL, MODOS, alDesbloquear: () => refrescaBloqueos() });
+const calidad = crearCalidad({ R, bloom, fx: ciudad.fx, MOVIL });
+let hitStop = 0, nPrev = 0, ePrev = 0; // hit-stop: el mundo se congela un instante al derribar o romper algo grande
+drones.alDerribar = d => { juego.evento('derriba', d, P); hitStop = Math.max(hitStop, .06); };
 let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
 
 // ---------- ciclo de día y noche (un día completo = 6 min; T adelanta una hora) ----------
@@ -143,9 +151,17 @@ const slotsPC = document.getElementById('slots'), hPunto = document.getElementBy
 slotsPC.innerHTML = MODOS.map((m, i) => `<div class="s" style="--c:${m.c}"><i>${i + 1}</i><b></b>${m.corto}</div>`).join('');
 const slotEls = [...slotsPC.children];
 function marcaSlot(M) { slotEls.forEach((el, i) => { const on = MODOS[i] === M; if (on && !el.classList.contains('on')) { el.classList.remove('nuevo'); void el.offsetWidth; el.classList.add('nuevo'); } el.classList.toggle('on', on); }); }
+// poderes que todavía no ganas: candado en la barra y en la rueda
+function refrescaBloqueos() {
+  slotEls.forEach((el, i) => el.classList.toggle('bloq', !juego.libre(i)));
+  opsRueda.forEach((o, i) => o.el.classList.toggle('bloq', !juego.libre(i)));
+}
+refrescaBloqueos();
 marcaSlot(poder.modo); hPunto.style.setProperty('--c', poder.modo.c);
 function cambiaPoder(i, sinLista) {
-  const M = i === null ? poder.siguiente() : poder.elegir(i);
+  if (i === null) { let k = MODOS.indexOf(poder.modo); for (let n = 0; n < MODOS.length; n++) { k = (k + 1) % MODOS.length; if (juego.libre(k)) break; } i = k; }
+  if (!juego.libre(i)) { aviso(`🔒 ${MODOS[i].id} · SE GANA CON ${DESBLOQUEO[i]} ${DESBLOQUEO[i] === 1 ? 'MISIÓN' : 'MISIONES'}`); sonido.efecto?.('bip'); return; }
+  const M = poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
   bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/5</small>`; bMira.style.borderColor = M.c;
   bCambiaEl.style.setProperty('--c', M.c); // el botón ⟳ toma el color del poder elegido
@@ -267,16 +283,26 @@ function actualizaClones(t, dt, corre, sal) {
 let energia = 100, tGasto = -9, vida = 100, tGolpe = -9;
 const hEnergia = document.getElementById('energiaB'), hVida = document.getElementById('vidaB'), hBusca = document.getElementById('buscaTxt'), hBuscaEst = document.getElementById('buscaEst'), hEstrellas = document.getElementById('estrellas'), hDano = document.getElementById('dano');
 function gastar(c) { if (energia < c) { aviso('⚡ SIN ENERGÍA'); return false; } energia -= c; tGasto = t; return true; }
-function golpe(d) {
+const fdEls = [...document.querySelectorAll('#danoDir i')]; let fdK = 0;
+function flechaDano(sx, sz) { // flecha roja en la orilla: de dónde vino el disparo (arriba = enfrente de la cámara)
+  const fx = Math.sin(camYaw + Math.PI), fz = Math.cos(camYaw + Math.PI), vx = sx - P.x, vz = sz - P.z;
+  const a = Math.atan2(vx * -fz + vz * fx, vx * fx + vz * fz);
+  const el = fdEls[fdK = (fdK + 1) % fdEls.length]; el.style.setProperty('--a', a + 'rad'); el.classList.remove('ve'); void el.offsetWidth; el.classList.add('ve');
+}
+function golpe(d, sx, sz) {
+  if (juego.pausa) return;
+  if (sx !== undefined) flechaDano(sx, sz);
   if (window.QW_INMORTAL) return; // solo para pruebas
   vida -= d * (esc > 2 ? .5 : 1); tGolpe = t; temblor = Math.max(temblor, .4); hDano.style.opacity = 1; sonido.efecto?.('golpe');
   if (vida <= 0) atrapado();
 }
-function atrapado() {
-  aviso('⚠ TE ATRAPARON · PIERDES LA CARGA'); carga = 0; vida = 100; drones.reiniciar();
+function atrapado() { juego.fin({ t }); } // pantalla de resultados; «Otra vez» llama a reaparecer()
+function reaparecer() {
+  carga = 0; vida = 100; energia = 100; drones.reiniciar();
   if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones();
   aparece = .001; // te vuelves a materializar
 }
+juego.alOtraVez = reaparecer;
 let estAnt = 0;
 function actualizaBarras() {
   hEnergia.style.width = energia + '%'; hEnergia.style.background = energia < 15 ? '#ff5a5a' : '#ffd23f';
@@ -329,8 +355,9 @@ function actualizaNivel(t) {
   bBomba.classList.toggle('atom', i === 5); bBomba.innerHTML = i === 5 ? '☢' : `BOMBA<small>${i ? 'NIVEL ' + i : 'SIN CARGA'}</small>`; document.getElementById('bombaPC').textContent = i === 5 ? '☢ NUCLEAR' : i ? 'NIVEL ' + i : 'SIN CARGA';
 }
 function detonar() {
-  if (!jugando) return;
+  if (!jugando || juego.pausa) return;
   const i = nivelDe(carga), N = NIVELES[i], y = ciudad.piso(P.x, P.z);
+  if (i) juego.evento('bomba', i, P);
   if (!i) { aviso('ROMPE COSAS PARA CARGAR LA BOMBA'); return; }
   if (i === 5) {
     const D = 3.4, r = ciudad.onda(P.x, P.z, y, 0, t, D, 0, .75);
@@ -391,9 +418,9 @@ setInterval(() => { if (!MOVIL && performance.now() - quietoPCt > 4000) document
 addEventListener('keydown', e => {
   K[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
   luzTecla(e.code, true); despiertaPC();
-  if (e.code === 'Tab' && !e.repeat && jugando && !MOVIL && !ruedaAbierta) { ruedaPC = { x: 0, y: 0 }; abreRueda(true); }
+  if (e.code === 'Tab' && !e.repeat && jugando && !juego.pausa && !MOVIL && !ruedaAbierta) { ruedaPC = { x: 0, y: 0 }; abreRueda(true); }
   if (e.code === 'KeyH' && !e.repeat) document.body.classList.toggle('ayudaOn');
-  if (e.repeat || !jugando) return;
+  if (e.repeat || !jugando || juego.pausa) return;
   if (e.code === 'KeyM') document.getElementById('sonido').textContent = sonido.alternar() ? 'SONIDO NO' : 'SONIDO SÍ';
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
   if (e.code === 'KeyE') poder.boton(t);
@@ -528,7 +555,7 @@ function usarPoder(recien) { if (recien) requestAnimationFrame(() => requestAnim
 // computadora: clic izquierdo = usar poder · clic derecho (mantener) = apuntar
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
-  if (MOVIL || !jugando || (!sinCandado && document.pointerLockElement !== cv)) return; // el primer clic solo atrapa el mouse
+  if (MOVIL || !jugando || juego.pausa || (!sinCandado && document.pointerLockElement !== cv)) return; // el primer clic solo atrapa el mouse
   if (e.button === 2) { if (poder.modo.mira && !poder.activa) poder.boton(t); }
   else if (e.button === 0) { hPunto.classList.remove('dispara'); void hPunto.offsetWidth; hPunto.classList.add('dispara'); setTimeout(() => hPunto.classList.remove('dispara'), 140); if (!poder.modo.mira) poder.boton(t); else if (poder.activa) poder.boton(t); else { poder.boton(t); usarPoder(true); } }
 });
@@ -680,10 +707,11 @@ function loop(now) {
   const dtR = Math.min(.05, (now - last) / 1000); last = now;
   lento += ((ruedaAbierta ? .08 : poder.activa ? .2 : 1) - lento) * Math.min(1, dtR * 8); // la rueda de poderes casi congela el mundo
   document.body.classList.toggle('lento', lento < .7);
-  const dt = dtR * lento; t += dt;
+  if (hitStop > 0) hitStop -= dtR;
+  const dt = (juego.pausa || hitStop > 0) ? 0 : dtR * lento; t += dt;
   // entrada
   let ix = 0, iz = 0;
-  if (jugando) {
+  if (jugando && !juego.pausa) {
     if (K.KeyW || K.ArrowUp) iz += 1; if (K.KeyS || K.ArrowDown) iz -= 1;
     if (K.KeyA || K.ArrowLeft) ix -= 1; if (K.KeyD || K.ArrowRight) ix += 1;
     if (joy.activo) { ix += joy.x; iz -= joy.y; }
@@ -732,7 +760,7 @@ function loop(now) {
       else if (duro && velAct > 12 && t > reboteT) {
         reboteT = t + .6; emb = false; embCarga = 0; // sin empujón ni frenazo: solo chispas leves (lo otro mareaba)
         for (let k = 0; k < 7; k++) ciudad.fx.lanzar(fx + (Math.random() - .5) * 1.5, P.y + .5 + Math.random() * 1.8, fz + (Math.random() - .5) * 1.5, 0, 0, 0, false, true);
-        const d = ciudad.dureza(duro), nec = d - (esc > 2 ? 2 : 0);
+        const d = ciudad.dureza(duro), nec = d - (esc > 2 ? 2 : 0); sonido.choque?.(d);
         if (performance.now() - avisoDuroT > 2500) { avisoDuroT = performance.now(); aviso(`🛡 ${duro.tipo} · DUREZA ${d} — ${nec <= 2 ? 'CORRE A TODA VELOCIDAD' : nec <= 3 ? 'CARGA LA EMBESTIDA' : nec <= 4 ? 'CAE DESDE MUY ALTO O HAZTE GIGANTE' : 'HAZTE GIGANTE O USA LA BOMBA'}`); }
       }
     }
@@ -787,6 +815,8 @@ function loop(now) {
   if (poder.activa) { let d = camYaw + Math.PI - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); rumbo += d * Math.min(1, dtR * 8); }
   // nivel de destrucción: lo que rompes carga la BOMBA (lo que rompe la propia bomba no cuenta)
   const dp = ciudad.stats.pts - ptsPrev; ptsPrev = ciudad.stats.pts;
+  const dn = ciudad.stats.n - nPrev, de = ciudad.stats.edif - ePrev; nPrev = ciudad.stats.n; ePrev = ciudad.stats.edif;
+  if (dp > 0 && jugando) { juego.evento('rompe', { pts: dp, n: dn, e: de }, P); if (de > 0 && bloqueo <= 0) hitStop = Math.max(hitStop, .05); }
   if (bloqueo > 0) bloqueo -= dt; else if (dp > 0 && jugando) carga = Math.min(TOPE, carga + dp);
   if (jugando) drones.calor(dp);
   // ¿estás en un refugio? (metido en el cuarto escondido de un edificio)
@@ -880,6 +910,10 @@ function loop(now) {
   hZona.textContent = `SECTOR ${String.fromCharCode(65 + cx)}-${cz + 1} · ${NOMBRE_ZONA[ciudad.zonaEn(P.x, P.z)]}`;
   hHora.textContent = String(Math.floor(hora)).padStart(2, '0') + ':' + String(Math.floor(hora % 1 * 60)).padStart(2, '0');
   minimapa();
+  juego.update(t, dtR, { P, t, jugando, estrellas: drones.estrellas, escondido, recorrido, vel: velAct, poder: MODOS.indexOf(poder.modo),
+    usoPoder: poder.activa || escMeta > 1 || !!clones[0].meta, nivel: nivelDe(carga), vida, energia, gigante: esc > 2 });
+  sonido.ritmo?.(jugando && !juego.pausa ? drones.estrellas : 0);
+  calidad.update(dtR);
   hPunto.classList.toggle('oculto', ruedaAbierta || hMiraG.classList.contains('ve')); // con la mira grande o la rueda, el punto se esconde
   comp.render();
   requestAnimationFrame(loop);
@@ -887,4 +921,4 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // para pruebas desde la consola
-window.QW = { P, ciudad, R, S, comp, cam, clones, drones, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
+window.QW = { P, ciudad, R, S, comp, cam, clones, drones, juego, calidad, poder, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };

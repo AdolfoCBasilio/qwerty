@@ -123,6 +123,31 @@ export function crearSonido() {
       for (let i = 0; i < 10; i++) tono(1800 + Math.random() * 4000, .25 + Math.random() * .6, .025, 'sine', 1200, Math.random() * .7);
       tono(55, 1 + f, .25, 'sine', 25);
     },
+    // choque contra algo que no rompiste: cada dureza suena distinto (más grave y metálico mientras más duro)
+    choque(dureza) {
+      if (!A || mudo) return; const ahora = A.currentTime; if (ahora - (this._uc || 0) < .15) return; this._uc = ahora;
+      const f = [0, 900, 620, 420, 280, 180][Math.min(5, dureza)] || 300;
+      tono(f, .35 + dureza * .08, .07, 'triangle', f * .7); tono(f * 2.76, .25, .025, 'sine', f * 2.6); golpeRuido(.12, .06, 800 + dureza * 300);
+    },
+    // puntos, combo y misiones
+    punto(combo) { tono(880 + Math.min(8, combo) * 90, .08, .035, 'square', 1300 + Math.min(8, combo) * 120); },
+    mision(ok) { (ok ? [523, 659, 784, 1047, 1319] : [440, 349, 262]).forEach((f, i) => tono(f, ok ? .2 : .32, .07, ok ? 'triangle' : 'sawtooth', f, i * (ok ? .08 : .14))); },
+    desbloquea() { [392, 523, 659, 784, 1047, 1568].forEach((f, i) => tono(f, .35, .07, 'triangle', f, i * .09)); golpeRuido(.6, .05, 5000); },
+    // música de persecución: sube de intensidad con las estrellas (0 = silencio, 1 bombo, 2 + platillos, 3 + bajo y más rápido)
+    ritmo(n) {
+      if (!A || mudo) return; const bpm = [0, 104, 120, 140][n] || 0;
+      if (!bpm) { this._rp = 0; return; }
+      const paso = 60 / bpm / 2, ahora = A.currentTime;
+      if (!this._rp || this._rp < ahora) this._rp = ahora + .05;
+      while (this._rp < ahora + .2) {
+        const t0 = this._rp - ahora, i = (this._ri = ((this._ri || 0) + 1) % 16);
+        if (i % 4 === 0) tono(110, .22, .16, 'sine', 42, t0);                               // bombo
+        if (n >= 2 && i % 2 === 1) tono(7000, .03, .012, 'square', 6000, t0);               // platillo
+        if (n >= 2 && i % 8 === 4) tono(220, .12, .04, 'square', 180, t0);                   // golpe de caja
+        if (n >= 3) tono([55, 55, 65.4, 55, 73.4, 55, 65.4, 49][i % 8] * 2, paso * .9, .05, 'sawtooth', [55, 55, 65.4, 55, 73.4, 55, 65.4, 49][i % 8] * 2, t0); // bajo
+        this._rp += paso;
+      }
+    },
     hum(nivel) { if (humG && A) humG.gain.setTargetAtTime(mudo ? 0 : nivel, A.currentTime, .5); },
   };
 }

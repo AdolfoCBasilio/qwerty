@@ -236,6 +236,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
     }
     luz.color.set('#4dffa0'); luz.position.copy(m.p).setY(m.p.y + 6); luz.distance = 40; luz.intensity = 80; apagar = 1;
     sonido.efecto?.('reconst');
+    acc.alReconstruir?.(n);
     acc.aviso?.(n ? `♻ ${n} RECONSTRUIDO${n > 1 ? 'S' : ''}` : 'AQUÍ NO HAY NADA DESCOMPUESTO');
   }
   const luz = new THREE.PointLight('#7fdcff', 0, 40, 1.5); S.add(luz);

@@ -23,6 +23,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://qwerty-three-topaz.vercel.app/assets/compartir.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
+<link rel="modulepreload" href="/src/main.js">
+<link rel="modulepreload" href="/src/ciudad.js">
+<link rel="modulepreload" href="/src/drones.js">
+<link rel="modulepreload" href="/src/poder.js">
+<link rel="modulepreload" href="/src/juego.js">
+<link rel="modulepreload" href="/src/sonido.js">
+<link rel="modulepreload" href="/src/materializar.js">
+<link rel="modulepreload" href="/src/holograma.js">
+<link rel="modulepreload" href="/src/explosion.js">
+<link rel="modulepreload" href="/src/calidad.js">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
@@ -256,6 +268,71 @@ body.jugando #punto{display:block}
 #punto.oculto{opacity:0}
 #punto.dispara{transform:scale(2.2);opacity:.4}
 @media (pointer:coarse){#punto{display:none!important}}
+
+/* ===== CAPA DE JUEGO: marcador, misión, combo, puntos flotantes, flechas de daño, pistas, tutorial y resultados ===== */
+#marcador{position:fixed;left:14px;top:236px;display:none;flex-direction:column;gap:6px;pointer-events:none;z-index:4;width:236px}
+body.jugando #marcador{display:flex}
+#puntos{font:900 26px Montserrat;color:#fff;letter-spacing:.02em;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#puntos::before{content:'PUNTOS';display:block;font:700 9px 'IBM Plex Mono';letter-spacing:.2em;color:#8C96A3}
+#puntos.sube{animation:ptsSube .25s}
+@keyframes ptsSube{40%{transform:scale(1.12);color:#ffe14d}}
+#mision{display:none;background:rgba(8,10,14,.78);border:1px solid #2A2A2F;border-left:3px solid #ffe14d;border-radius:8px;padding:8px 10px 9px}
+#mision.ve{display:block;animation:misEntra .35s}
+@keyframes misEntra{from{transform:translateX(-30px);opacity:0}}
+#mision .cab{display:flex;justify-content:space-between;font:700 8px 'IBM Plex Mono';letter-spacing:.18em;color:#ffe14d}
+#misR.poco{color:#ff5a5a;animation:poco .5s infinite alternate}
+@keyframes poco{to{opacity:.4}}
+#misT{font:800 13px Montserrat;color:#fff;margin:3px 0 2px;line-height:1.2}
+#misP{font:700 11px 'IBM Plex Mono';color:#7FDCFF}
+#mision .bar{height:3px;background:#1a2230;border-radius:2px;margin-top:5px;overflow:hidden}#misB{display:block;height:100%;background:#ffe14d;width:100%}
+#mision.ok{border-left-color:#4dffa0}#mision.ok .cab{color:#4dffa0}#mision.mal{border-left-color:#ff5a5a;opacity:.6}
+#combo{position:fixed;left:calc(50% + 74px);top:32%;display:none;pointer-events:none;z-index:4;text-align:center}
+#combo.ve{display:block}
+#comboN{font:900 40px Montserrat;line-height:1;text-shadow:0 0 18px currentColor,0 2px 6px #000;display:block}
+#combo small{font:700 8px 'IBM Plex Mono';letter-spacing:.25em;color:#fff;opacity:.8}
+#combo .bar{width:64px;height:3px;background:rgba(255,255,255,.15);margin:3px auto 0;border-radius:2px;overflow:hidden}#comboB{display:block;height:100%;background:#fff}
+#combo.salta #comboN{animation:comboSalta .3s}
+@keyframes comboSalta{40%{transform:scale(1.5) rotate(-6deg)}}
+#flotantes{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.flot{position:absolute;left:0;top:0;font:900 17px Montserrat;text-shadow:0 2px 6px #000,0 0 10px currentColor;opacity:0;white-space:nowrap;will-change:transform}
+#danoDir{position:fixed;inset:0;pointer-events:none;z-index:6}
+#danoDir i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-15px 0 0 -20px;border-left:20px solid transparent;border-right:20px solid transparent;border-bottom:30px solid #ff2a2a;opacity:0;filter:drop-shadow(0 0 8px #ff0000);transform:rotate(var(--a)) translateY(calc(-1 * min(36vh, 36vw)))}
+#danoDir i.ve{animation:danoVe 1.3s ease-out}
+@keyframes danoVe{0%{opacity:1}70%{opacity:.85}100%{opacity:0}}
+#pista{position:fixed;left:50%;top:63%;transform:translateX(-50%);display:none;pointer-events:none;z-index:5;background:rgba(8,10,14,.82);border:1px solid #2A2A2F;border-radius:20px;padding:7px 16px;font:800 11px Montserrat;letter-spacing:.08em;color:#fff;white-space:nowrap}
+#pista.ve{display:block;animation:misEntra .3s}
+#tuto{position:fixed;left:50%;top:100px;transform:translateX(-50%);display:none;z-index:7;background:rgba(8,10,14,.88);border:1px solid #23485e;border-radius:14px;padding:12px 18px 10px;text-align:center;min-width:280px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#tuto.ve{display:block}#tuto.salta{animation:tutoSalta .4s}
+@keyframes tutoSalta{from{transform:translateX(-50%) scale(.85);opacity:0}}
+#tutoI{font-size:26px;line-height:1}
+#tutoT{font:900 18px Montserrat;letter-spacing:.1em;color:#7FDCFF;margin-top:4px}
+#tutoS{font:600 12px Montserrat;color:#E7E8EA;margin-top:2px}
+#tutoP{display:flex;gap:6px;justify-content:center;margin-top:8px}#tutoP i{width:18px;height:4px;border-radius:2px;background:#2A2A2F}#tutoP i.on{background:#7FDCFF}#tutoP i.ok{background:#4dffa0}
+#tutoSaltar{margin-top:8px;background:none;border:0;color:#8C96A3;font:700 10px 'IBM Plex Mono';letter-spacing:.15em;cursor:pointer;padding:6px 10px;pointer-events:auto}
+#resultados{position:fixed;inset:0;display:none;z-index:40;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(20,8,10,.75),rgba(3,5,9,.94));backdrop-filter:blur(6px)}
+#resultados.ve{display:flex;animation:ruedaFondo .3s}
+#resultados .caja{text-align:center;padding:20px 28px;max-width:560px;width:calc(100vw - 32px)}
+#resultados h2{margin:0;font:900 30px Montserrat;letter-spacing:.14em;color:#ff4a4a}
+#resPts{font:900 56px Montserrat;color:#fff;line-height:1.1;margin-top:6px}
+#resRec{font:700 11px 'IBM Plex Mono';letter-spacing:.2em;color:#8C96A3}#resRec.nuevo{color:#ffe14d;animation:poco .5s infinite alternate}
+#resDatos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#resDatos div{background:rgba(15,23,34,.85);border:1px solid #1E2A38;border-radius:10px;padding:8px}
+#resDatos b{display:block;font:900 20px Montserrat;color:#7FDCFF}#resDatos span{font:700 8px 'IBM Plex Mono';letter-spacing:.12em;color:#8C96A3}
+#resSig{font:600 12px Montserrat;color:#E7E8EA;margin-bottom:14px}
+#otraVez{min-height:48px;padding:0 34px;border:0;border-radius:10px;background:#D11C1C;color:#fff;font:900 16px Montserrat;letter-spacing:.18em;cursor:pointer;box-shadow:0 0 24px rgba(209,28,28,.5)}
+#otraVez:hover{filter:brightness(1.15)}
+#fps{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);display:none;z-index:50;font:700 10px 'IBM Plex Mono';color:#4dffa0;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:4px;pointer-events:none}
+#slots .s.bloq{filter:grayscale(1) brightness(.6)}#slots .s.bloq b{opacity:0}#slots .s.bloq::after{content:'🔒';position:absolute;top:8px;font-size:13px}
+#rueda .op.bloq{filter:grayscale(1) brightness(.55)}#rueda .op.bloq::after{content:'🔒';font-size:14px;margin-top:2px}
+@media (pointer:coarse){
+  #marcador{left:max(8px, calc(env(safe-area-inset-left) - 40px));top:calc(106px + env(safe-area-inset-top));width:180px;transform:scale(.72);transform-origin:top left}
+  #puntos{font-size:20px}
+  #tuto{top:calc(84px + env(safe-area-inset-top));padding:5px 10px 4px;min-width:0;max-width:52vw;display:none;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;text-align:left}#tuto.ve{display:grid}
+  #tutoI{font-size:18px;grid-row:span 2}#tutoT{font-size:12px;margin:0}#tutoS{font-size:9.5px;grid-column:2;margin:0;line-height:1.2}#tutoP{grid-column:1 / -1;margin-top:4px}#tutoP i{width:12px;height:3px}#tutoSaltar{grid-row:1 / span 2;grid-column:3;margin:0;font-size:8px;padding:4px;letter-spacing:.05em;max-width:56px;line-height:1.2}
+  #combo{left:calc(50% + 50px);top:26%}#comboN{font-size:30px}
+  #pista{top:auto;bottom:calc(140px + env(safe-area-inset-bottom));font-size:10px}
+  #resPts{font-size:40px}#resultados h2{font-size:22px}#resultados .caja{padding:10px}#resDatos{margin:10px 0;gap:6px}#resDatos b{font-size:16px}
+}
 </style></head>
 <body>
 <canvas id="gl"></canvas>
@@ -266,6 +343,14 @@ body.jugando #punto{display:block}
 <div id="estrellas"><b id="buscaTxt"></b><span id="buscaEst"></span></div>
 <div id="dano"></div>
 <canvas id="mapa" width="440" height="440"></canvas><div class="mapt" id="rumboTxt">VAS AL NORTE</div>
+<div id="marcador"><div id="puntos">0</div><div id="mision"><div class="cab"><span>🎯 MISIÓN</span><span id="misR">0:00</span></div><div id="misT"></div><div id="misP"></div><div class="bar"><i id="misB"></i></div></div></div>
+<div id="combo"><span id="comboN">×2</span><small>COMBO</small><div class="bar"><i id="comboB"></i></div></div>
+<div id="flotantes"></div>
+<div id="danoDir"><i></i><i></i><i></i><i></i></div>
+<div id="pista"></div>
+<div id="tuto"><div id="tutoI"></div><div id="tutoT"></div><div id="tutoS"></div><div id="tutoP"></div><button id="tutoSaltar">SALTAR TUTORIAL</button></div>
+<div id="resultados"><div class="caja"><h2>TE ATRAPARON</h2><div id="resPts">0</div><div id="resRec"></div><div id="resDatos"></div><div id="resSig"></div><button id="otraVez">OTRA VEZ</button></div></div>
+<div id="fps"></div>
 <div id="punto"></div>
 <div id="barraPC"><div id="slots"></div><div id="teclasPC">
 <div class="t" data-k="Space"><kbd>ESPACIO</kbd>SALTAR</div>

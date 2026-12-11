@@ -20,6 +20,7 @@ export function crearParticulas(scene, MAX = 7000) {
 
   // modo 0: llega (de afuera hacia su lugar) · modo 1: se va (de su lugar hacia afuera)
   function lanzar(x, y, z, sx, sy, sz, rojo, sale) {
+    if (api.calidad < 1 && Math.random() > api.calidad) return; // calidad automática: menos partículas en equipos lentos
     const i = k; k = (k + 1) % MAX;
     const ang = Math.random() * 6.283, r = 5 + Math.random() * 14, up = (Math.random() - .3) * 10;
     const fx = x + Math.cos(ang) * r, fy = Math.max(.2, y + up), fz = z + Math.sin(ang) * r;
@@ -42,7 +43,8 @@ export function crearParticulas(scene, MAX = 7000) {
     }
     geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
   }
-  return { lanzar, update };
+  const api = { lanzar, update, calidad: 1 };
+  return api;
 }
 
 // Objeto que se materializa: crece de abajo hacia arriba. Primero el alambre (líneas), luego las caras,
