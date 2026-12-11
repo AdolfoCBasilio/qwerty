@@ -96,27 +96,71 @@ function alternarClones() {
   const on = !clones[0].meta;
   for (const c of clones) {
     c.meta = on ? 1 : 0;
-    if (on) { const s = Math.sin(rumbo), co = Math.cos(rumbo); c.x = P.x + c.ox * co + c.oz * s; c.z = P.z - c.ox * s + c.oz * co; c.rumbo = rumbo; c.h.raiz.visible = true; }
+    if (on) { const s = Math.sin(rumbo), co = Math.cos(rumbo); c.x = P.x + c.ox * co + c.oz * s; c.z = P.z - c.ox * s + c.oz * co; c.rumbo = rumbo; c.h.raiz.visible = true; c.modo = null; c.tFin = 0; }
   }
   sonido.efecto?.('duplicar'); aviso(on ? '✦ DUPLICADO ×3' : 'CLONES FUERA');
 }
+// Los clones tienen vida propia pero con «correa»: pasean, buscan algo cerca para romperlo y brincan;
+// si te alejas más de la correa, corren de regreso a tu lado.
+const CORREA = 18, CHICOS = new Set(['AUTO', 'PERSONA', 'POSTE', 'ÁRBOL']);
+function decide(c, t) {
+  const lim = CORREA * esc;
+  if (Math.random() < .6) { // buscar algo que romper cerca de ti (gigantes: también edificios)
+    let mejor = null, dm = 1e9;
+    for (const o of ciudad.objetos) {
+      if (o.roto || o.u < .6 || o.apartado || (esc < 2 && !CHICOS.has(o.tipo))) continue;
+      if (Math.hypot(o.x - P.x, o.z - P.z) > lim) continue;
+      const d = Math.hypot(o.x - c.x, o.z - c.z) + Math.random() * 6; if (d < dm) { dm = d; mejor = o; }
+    }
+    if (mejor) { c.modo = 'ataca'; c.obj = mejor; mejor.apartado = c; c.tFin = t + 7; return; }
+  }
+  // pasear a un punto libre cerca de ti
+  for (let k = 0; k < 8; k++) {
+    const a = Math.random() * 6.283, r = (.3 + Math.random() * .7) * lim, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
+    if (ciudad.pisoEn(x, z) <= ciudad.piso(x, z) + .3 && Math.abs(x) < ciudad.limite && Math.abs(z) < ciudad.limite) { c.modo = 'pasea'; c.tx = x; c.tz = z; c.tFin = t + 2 + Math.random() * 3; return; }
+  }
+  c.modo = 'vuelve'; c.tFin = t + 2;
+}
+function soltarObj(c) { if (c.obj && c.obj.apartado === c) c.obj.apartado = null; c.obj = null; }
 function actualizaClones(t, dt, corre, sal) {
-  const s = Math.sin(rumbo), co = Math.cos(rumbo);
+  const s = Math.sin(rumbo), co = Math.cos(rumbo), lim = CORREA * esc;
   for (const c of clones) {
-    if (!c.meta && c.u <= 0) { c.h.raiz.visible = false; continue; }
+    if (!c.meta && c.u <= 0) { c.h.raiz.visible = false; soltarObj(c); continue; }
     const antes = c.u; c.u = Math.max(0, Math.min(1, c.u + (c.meta ? 1 : -1) * dt / .9));
     if (c.meta && antes < 1) for (let k = 0; k < 4; k++) ciudad.fx.lanzar(c.x + (Math.random() - .5) * .6 * esc, c.y + Math.random() * 1.9 * esc, c.z + (Math.random() - .5) * .6 * esc, 0, 0, 0, false, false);
-    // va hacia su lugar en la formación (detrás y a los lados de ti)
-    const tx = P.x + (c.ox * co + c.oz * s) * esc, tz = P.z + (-c.ox * s + c.oz * co) * esc;
+    // ¿qué hace ahora?
+    const dP = Math.hypot(c.x - P.x, c.z - P.z);
+    if (dP > lim * 1.3 && c.modo !== 'vuelve') { soltarObj(c); c.modo = 'vuelve'; }
+    if (c.modo === 'vuelve' && dP < lim * .45) c.modo = null;
+    if (c.modo === 'ataca' && (!c.obj || c.obj.roto || t > c.tFin)) { soltarObj(c); c.modo = null; }
+    if (!c.modo || (c.modo === 'pasea' && t > c.tFin)) decide(c, t);
+    // hacia dónde va
+    let tx, tz, vMax;
+    if (c.modo === 'vuelve') { tx = P.x + (c.ox * co + c.oz * s) * esc; tz = P.z + (-c.ox * s + c.oz * co) * esc; vMax = 26; }
+    else if (c.modo === 'ataca') { tx = c.obj.x; tz = c.obj.z; vMax = 16; }
+    else { tx = c.tx; tz = c.tz; vMax = 4.2; }
+    vMax *= 1 + (esc - 1) * .25;
     const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
-    const v = Math.min(d * 5, 34 * Math.max(1, esc * .4)); c.vel += (v - c.vel) * Math.min(1, dt * 8);
+    const llega = c.modo === 'ataca' ? (Math.max(c.obj.w, c.obj.d) / 2 + .8 * esc) : .4;
+    const v = d > llega ? vMax : 0; c.vel += (v - c.vel) * Math.min(1, dt * 6);
     if (d > .05) { c.x += dx / d * Math.min(d, c.vel * dt); c.z += dz / d * Math.min(d, c.vel * dt); }
-    if (d > 40) { c.x = tx; c.z = tz; } // si te alejas mucho, te alcanza de un salto
-    let dr = (c.vel > .6 ? Math.atan2(dx, dz) : rumbo) - c.rumbo; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); c.rumbo += dr * Math.min(1, dt * 10);
-    c.y = ciudad.pisoEn(c.x, c.z) + sal.alto;
+    if (dP > 60 * esc) { c.x = P.x + (c.ox * co + c.oz * s) * esc; c.z = P.z + (-c.ox * s + c.oz * co) * esc; } // te alcanza de un salto si te teletransportas
+    let dr = (c.vel > .4 ? Math.atan2(dx, dz) : c.modo === 'ataca' ? Math.atan2(dx, dz) : c.rumbo) - c.rumbo; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); c.rumbo += dr * Math.min(1, dt * 8);
+    // llegó a su objetivo: lo golpea y lo rompe
+    if (c.modo === 'ataca' && d <= llega + .3 && c.u > .9) {
+      if (ciudad.romper(c.obj.x, c.obj.z, c.y, Math.max(c.obj.w, c.obj.d) / 2 + .3, t, 1.8 * esc + c.obj.h)) { sonido.destruye(.35); temblor = Math.max(temblor, .2); }
+      c.vyC = 5; soltarObj(c); c.modo = null;
+    }
+    // brincos: a veces solos, y siempre al romper algo
+    if (!c.vyC && c.alto <= 0 && c.vel > 3 && Math.random() < dt * .25) c.vyC = 6.5;
+    if (c.vyC || c.alto > 0) { c.alto = Math.max(0, c.alto + c.vyC * dt); c.vyC -= 22 * dt; if (c.alto <= 0) { c.alto = 0; c.vyC = 0; } }
+    // si tú vas volando, ellos vuelan contigo
+    const alto = sal.alto > 3 ? sal.alto : c.alto * esc;
+    c.y = ciudad.pisoEn(c.x, c.z) + alto;
     c.h.raiz.position.set(c.x, c.y, c.z); c.h.raiz.rotation.y = c.rumbo; c.h.raiz.scale.setScalar(esc);
-    c.h.aparecer(c.u); c.h.update(t, dt, c.vel, corre, sal);
-    // también rompen lo que tocan al correr
+    c.h.aparecer(c.u);
+    c.h.update(t, dt, c.vel / esc, c.vel > 8, { turbo: c.vel > 14, aire: alto > .05, vy: c.vyC, alto, aterriza: 0, planea: false });
+    // corriendo rápido también rompen lo que se atraviesa
     if (c.u > .9 && c.vel > 12 && ciudad.romper(c.x + Math.sin(c.rumbo) * .9 * esc, c.z + Math.cos(c.rumbo) * .9 * esc, c.y, 1.1 * esc, t, 1.8 * esc)) sonido.destruye(.3);
   }
 }
@@ -200,7 +244,7 @@ const yo = crearHolograma(S);
 // DUPLICAR: tres clones del holograma (sin luz propia) que te siguen en formación
 const clones = [[-2.4, -1.6], [2.4, -1.6], [0, -3.4]].map(([ox, oz]) => {
   const h = crearHolograma(S, { sinLuz: true }); h.raiz.visible = false; h.aparecer(0);
-  return { h, ox, oz, x: 0, z: 0, y: 0, rumbo: 0, u: 0, meta: 0, vel: 0 };
+  return { h, ox, oz, x: 0, z: 0, y: 0, rumbo: 0, u: 0, meta: 0, vel: 0, modo: null, obj: null, tx: 0, tz: 0, tFin: 0, alto: 0, vyC: 0 };
 });
 // arranca en un cruce de calles cerca del centro
 const P = new THREE.Vector3(-MITAD + 4 * PASO, 0, -MITAD + 4 * PASO);
@@ -583,4 +627,4 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // para pruebas desde la consola
-window.QW = { P, ciudad, R, S, comp, cam, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
+window.QW = { P, ciudad, R, S, comp, cam, clones, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
