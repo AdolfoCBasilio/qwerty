@@ -148,30 +148,22 @@ for (const [id, tecla] of [['caer', 'KeyQ']]) {
   b.addEventListener('pointerdown', e => { e.preventDefault(); K[tecla] = true; b.classList.add('on'); (() => { try { b.setPointerCapture(e.pointerId); } catch (_) {} })(); });
   for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { K[tecla] = false; b.classList.remove('on'); });
 }
-// botón MIRA en celular: tocar = mostrar la mira (y otro toque dispara).
-// Mantener presionado: aparece la mira, arrastrar el dedo sobre el botón la mueve, y al soltar se dispara.
+// botón MIRA: cada toque hace lo mismo que la tecla E (poner la mira / disparar).
+// Si dejas el dedo presionado y lo deslizas, la cámara se mueve igual que arrastrando en la pantalla.
 const bMira = document.getElementById('bMira');
 let miraDedo = null;
 bMira.addEventListener('pointerdown', e => {
-  e.preventDefault(); if (!jugando || miraDedo) return;
-  miraDedo = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), movido: 0, yaActiva: poder.activa };
-  if (!poder.activa) poder.boton(t);
-  bMira.classList.add('on'); try { bMira.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault(); if (!jugando) return;
+  poder.boton(t);
+  miraDedo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  try { bMira.setPointerCapture(e.pointerId); } catch (_) {}
 });
 bMira.addEventListener('pointermove', e => {
   if (!miraDedo || e.pointerId !== miraDedo.id) return;
-  const dx = e.clientX - miraDedo.x, dy = e.clientY - miraDedo.y;
-  camYaw -= dx * .0045; camPitch = THREE.MathUtils.clamp(camPitch + dy * .0036, -1.55, 1.55);
-  miraDedo.movido += Math.abs(dx) + Math.abs(dy); miraDedo.x = e.clientX; miraDedo.y = e.clientY;
+  camYaw -= (e.clientX - miraDedo.x) * .005; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - miraDedo.y) * .004, -1.55, 1.55);
+  miraDedo.x = e.clientX; miraDedo.y = e.clientY;
 });
-const sueltaMira = (e, disparar) => {
-  if (!miraDedo || e.pointerId !== miraDedo.id) return;
-  const sostenido = performance.now() - miraDedo.t0 > 280 || miraDedo.movido > 10;
-  if (disparar && poder.activa && (sostenido || miraDedo.yaActiva)) poder.boton(t);
-  miraDedo = null; bMira.classList.remove('on');
-};
-bMira.addEventListener('pointerup', e => sueltaMira(e, true));
-bMira.addEventListener('pointercancel', e => sueltaMira(e, false));
+for (const ev of ['pointerup', 'pointercancel']) bMira.addEventListener(ev, e => { if (miraDedo && e.pointerId === miraDedo.id) miraDedo = null; });
 document.getElementById('bHora').addEventListener('click', () => { hora = (hora + 1) % 24; });
 document.getElementById('bSonido').addEventListener('click', e => { e.currentTarget.textContent = sonido.alternar() ? '🔇' : '🔊'; });
 
@@ -330,7 +322,7 @@ function loop(now) {
     recorrido += Math.hypot(dx, dz);
   }
   // la cámara se va colocando detrás del holograma cuando caminas
-  if (m > .05 && !arr && !raton) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
+  if (m > .05 && !arr && !miraDedo && !raton) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
   if (!jugando) camYaw += dt * .15;
 
   const suelo = ciudad.pisoEn(P.x, P.z);
