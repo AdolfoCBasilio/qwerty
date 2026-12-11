@@ -56,6 +56,10 @@ export function crearSonido() {
       else if (n === 'gigante') { tono(70, .9, .16, 'sawtooth', 160); tono(140, .7, .08, 'square', 60, .1); golpeRuido(.5, .1, 300); }
       else if (n === 'chico') { tono(160, .5, .1, 'sawtooth', 600); }
       else if (n === 'duplicar') { [700, 880, 1050].forEach((f, i) => tono(f, .12, .07, 'square', f * 1.5, i * .09)); }
+      else if (n === 'laser') { tono(1400, .16, .06, 'sawtooth', 220); golpeRuido(.08, .04, 5000); }
+      else if (n === 'sirena') { for (let i = 0; i < 4; i++) tono(i % 2 ? 960 : 720, .22, .05, 'square', i % 2 ? 720 : 960, i * .22); }
+      else if (n === 'dron') { golpeRuido(.4, .12, 900); tono(500, .3, .06, 'square', 80); }
+      else if (n === 'golpe') { tono(180, .2, .1, 'sawtooth', 60); golpeRuido(.12, .08, 1200); }
       else if (n === 'pisada') { tono(55, .35, .2, 'sine', 35); golpeRuido(.25, .12, 220); }
     },
     alternar() { mudo = !mudo; if (master) master.gain.value = mudo ? 0 : .8; return mudo; },

@@ -10,6 +10,7 @@ import { crearSonido } from './sonido.js';
 import { crearExplosiones, ALTURA_NUCLEAR } from './explosion.js';
 import { crearPoder, MODOS } from './poder.js';
 import { crearHolograma } from './holograma.js';
+import { crearDrones } from './drones.js';
 
 const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
@@ -40,12 +41,16 @@ comp.addPass(new OutputPass());
 
 const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
+const drones = crearDrones(S, sonido, ciudad.fx);
 const boom = crearExplosiones(S, ciudad.fx);
 const poder = crearPoder(S, cam, ciudad, sonido, {
   aviso: txt => aviso(txt),
   estorba: o => Math.abs(P.x - o.x) < o.w / 2 + .6 && Math.abs(P.z - o.z) < o.d / 2 + .6,
   TELETRANSPORTE: (p, t) => teletransportar(p, t),
   GIGANTE: () => alternarGigante(),
+  gasta: c => gastar(c),
+  extras: () => drones.lista.map(d => d.obj),
+  derribar: d => drones.derribar(d),
   DUPLICAR: () => alternarClones(),
 });
 let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
@@ -79,21 +84,25 @@ function cambiaPoder(i) {
 }
 // TELETRANSPORTE: te deshaces en luz aquí y apareces donde apuntaste
 function teletransportar(p) {
+  const ox = P.x, oz = P.z, dist = Math.hypot(p.x - P.x, p.z - P.z);
   for (let k = 0; k < 60; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5), P.y + Math.random() * 1.9 * esc, P.z + (Math.random() - .5), 0, 0, 0, false, false); }
   P.copy(p); vy = 0; altMax = P.y; enPiso = P.y <= ciudad.pisoEn(P.x, P.z) + .05;
   for (let k = 0; k < 80; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5) * 1.4, P.y + Math.random() * 2 * esc, P.z + (Math.random() - .5) * 1.4, 0, 0, 0, false, false); }
   aparece = .25; temblor = Math.max(temblor, .3);
+  if (drones.despistar(ox, oz, dist)) aviso('👁 TE PERDIERON LA PISTA');
   for (const c of clones) if (c.meta) { c.x = P.x + c.ox; c.z = P.z + c.oz; }
 }
 // GIGANTE: creces 7 veces; pisas y rompes todo, caminas más rápido y la cámara se aleja
 let esc = 1, escMeta = 1;
 function alternarGigante() {
+  if (escMeta === 1 && energia < 15) { aviso('⚡ SIN ENERGÍA'); return; }
   escMeta = escMeta > 1 ? 1 : 7; sonido.efecto?.(escMeta > 1 ? 'gigante' : 'chico');
   temblor = Math.max(temblor, 1); aviso(escMeta > 1 ? '▲ MODO GIGANTE' : '▼ TAMAÑO NORMAL');
 }
 // DUPLICAR: aparecen (o se van) tres clones
 function alternarClones() {
   const on = !clones[0].meta;
+  if (on && energia < 15) { aviso('⚡ SIN ENERGÍA'); return; }
   for (const c of clones) {
     c.meta = on ? 1 : 0;
     if (on) { const s = Math.sin(rumbo), co = Math.cos(rumbo); c.x = P.x + c.ox * co + c.oz * s; c.z = P.z - c.ox * s + c.oz * co; c.rumbo = rumbo; c.h.raiz.visible = true; c.modo = null; c.tFin = 0; }
@@ -105,6 +114,11 @@ function alternarClones() {
 const CORREA = 18, CHICOS = new Set(['AUTO', 'PERSONA', 'POSTE', 'ÁRBOL']);
 function decide(c, t) {
   const lim = CORREA * esc;
+  if (drones.lista.length && Math.random() < .6) { // hay drones: van por el más cercano
+    let mejor = null, dm = 1e9;
+    for (const d of drones.lista) { const k = Math.hypot(d.x - c.x, d.z - c.z); if (k < dm && Math.hypot(d.x - P.x, d.z - P.z) < lim * 1.2) { dm = k; mejor = d; } }
+    if (mejor) { c.modo = 'dron'; c.dron = mejor; c.tFin = t + 8; return; }
+  }
   if (Math.random() < .6) { // buscar algo que romper cerca de ti (gigantes: también edificios)
     let mejor = null, dm = 1e9;
     for (const o of ciudad.objetos) {
@@ -133,11 +147,13 @@ function actualizaClones(t, dt, corre, sal) {
     if (dP > lim * 1.3 && c.modo !== 'vuelve') { soltarObj(c); c.modo = 'vuelve'; }
     if (c.modo === 'vuelve' && dP < lim * .45) c.modo = null;
     if (c.modo === 'ataca' && (!c.obj || c.obj.roto || t > c.tFin)) { soltarObj(c); c.modo = null; }
+    if (c.modo === 'dron' && (!c.dron.vivo || t > c.tFin)) c.modo = null;
     if (!c.modo || (c.modo === 'pasea' && t > c.tFin)) decide(c, t);
     // hacia dónde va
     let tx, tz, vMax;
     if (c.modo === 'vuelve') { tx = P.x + (c.ox * co + c.oz * s) * esc; tz = P.z + (-c.ox * s + c.oz * co) * esc; vMax = 26; }
     else if (c.modo === 'ataca') { tx = c.obj.x; tz = c.obj.z; vMax = 16; }
+    else if (c.modo === 'dron') { tx = c.dron.x; tz = c.dron.z; vMax = 18; }
     else { tx = c.tx; tz = c.tz; vMax = 4.2; }
     vMax *= 1 + (esc - 1) * .25;
     const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
@@ -151,6 +167,12 @@ function actualizaClones(t, dt, corre, sal) {
       if (ciudad.romper(c.obj.x, c.obj.z, c.y, Math.max(c.obj.w, c.obj.d) / 2 + .3, t, 1.8 * esc + c.obj.h)) { sonido.destruye(.35); temblor = Math.max(temblor, .2); }
       c.vyC = 5; soltarObj(c); c.modo = null;
     }
+    // contra un dron: se para debajo, brinca alto y lo derriba de un golpe
+    if (c.modo === 'dron' && c.u > .9) {
+      const hd = Math.hypot(c.dron.x - c.x, c.dron.z - c.z);
+      if (hd < 2.2 * esc && c.alto <= 0) c.vyC = 11;
+      if (hd < 2 * esc && Math.abs(c.dron.y - (c.y + 1.6 * esc)) < 2.2 * esc) { drones.derribar(c.dron); c.modo = null; }
+    }
     // brincos: a veces solos, y siempre al romper algo
     if (!c.vyC && c.alto <= 0 && c.vel > 3 && Math.random() < dt * .25) c.vyC = 6.5;
     if (c.vyC || c.alto > 0) { c.alto = Math.max(0, c.alto + c.vyC * dt); c.vyC -= 22 * dt; if (c.alto <= 0) { c.alto = 0; c.vyC = 0; } }
@@ -163,6 +185,29 @@ function actualizaClones(t, dt, corre, sal) {
     // corriendo rápido también rompen lo que se atraviesa
     if (c.u > .9 && c.vel > 12 && ciudad.romper(c.x + Math.sin(c.rumbo) * .9 * esc, c.z + Math.cos(c.rumbo) * .9 * esc, c.y, 1.1 * esc, t, 1.8 * esc)) sonido.destruye(.3);
   }
+}
+
+// ---------- energía, vida y búsqueda ----------
+let energia = 100, tGasto = -9, vida = 100, tGolpe = -9;
+const hEnergia = document.getElementById('energiaB'), hVida = document.getElementById('vidaB'), hBusca = document.getElementById('buscaTxt'), hDano = document.getElementById('dano');
+function gastar(c) { if (energia < c) { aviso('⚡ SIN ENERGÍA'); return false; } energia -= c; tGasto = t; return true; }
+function golpe(d) {
+  vida -= d * (esc > 2 ? .5 : 1); tGolpe = t; temblor = Math.max(temblor, .4); hDano.style.opacity = 1; sonido.efecto?.('golpe');
+  if (vida <= 0) atrapado();
+}
+function atrapado() {
+  aviso('⚠ TE ATRAPARON · PIERDES LA CARGA'); carga = 0; vida = 100; drones.reiniciar();
+  if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones();
+  aparece = .001; // te vuelves a materializar
+}
+let estAnt = 0;
+function actualizaBarras() {
+  hEnergia.style.width = energia + '%'; hEnergia.style.background = energia < 15 ? '#ff5a5a' : '#ffd23f';
+  hVida.style.width = vida + '%'; hVida.style.background = vida < 30 ? '#ff2a2a' : '#4dffa0';
+  const e = drones.estrellas;
+  hBusca.textContent = drones.perdido ? 'TE PERDIERON' : '★'.repeat(e) + '☆'.repeat(3 - e);
+  hBusca.style.color = e ? '#ff5a5a' : '#6b7280';
+  if (e > estAnt) aviso(`🚨 BÚSQUEDA ${'★'.repeat(e)}`); estAnt = e;
 }
 
 // ---------- sin zoom en el celular ----------
@@ -207,11 +252,11 @@ function detonar() {
   if (!i) { aviso('ROMPE COSAS PARA CARGAR LA BOMBA'); return; }
   if (i === 5) {
     const D = 3.4, r = ciudad.onda(P.x, P.z, y, 0, t, D, 0, .75);
-    boom.nuclear(P.x, y, P.z, r.R, D); sonido.nuclear(); temblor = 2.6; camBoom = 150; bloqueo = D + 2;
+    boom.nuclear(P.x, y, P.z, r.R, D); sonido.nuclear(); drones.onda(P.x, P.z, 1e9); temblor = 2.6; camBoom = 150; bloqueo = D + 2;
     aviso(`☢ EXPLOSIÓN ATÓMICA · ${r.n} DESTRUIDOS`);
   } else {
     const r = ciudad.onda(P.x, P.z, Math.min(P.y, y + 2) - 1.5, N.R, t, N.D, 6 + i * 6);
-    boom.explotar(P.x, y, P.z, N.R, N.D, N.f); sonido.explosion(N.f); temblor = Math.max(temblor, .5 + N.f * 1.2);
+    boom.explotar(P.x, y, P.z, N.R, N.D, N.f); sonido.explosion(N.f); drones.onda(P.x, P.z, N.R * 1.3); temblor = Math.max(temblor, .5 + N.f * 1.2);
     camBoom = Math.max(camBoom, N.f * N.f * 40); bloqueo = N.D + 1;
     aviso(`💥 ${N.n} · ${r.n} DESTRUIDO${r.n === 1 ? '' : 'S'}`);
   }
@@ -557,6 +602,15 @@ function loop(now) {
   // nivel de destrucción: lo que rompes carga la BOMBA (lo que rompe la propia bomba no cuenta)
   const dp = ciudad.stats.pts - ptsPrev; ptsPrev = ciudad.stats.pts;
   if (bloqueo > 0) bloqueo -= dt; else if (dp > 0 && jugando) carga = Math.min(TOPE, carga + dp);
+  if (jugando) drones.calor(dp);
+  drones.update(t, dt, { P, esc, jugando: jugando && aparece >= 1, alGolpe: golpe });
+  // energía: gigante y clones la gastan; se recarga sola cuando no usas ninguno
+  const gasto = (escMeta > 1 ? 8 : 0) + (clones[0].meta ? 6 : 0);
+  if (gasto) { energia -= gasto * dt; tGasto = t; if (energia <= 0) { energia = 0; if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones(); aviso('⚡ SIN ENERGÍA'); } }
+  else if (t - tGasto > 1.5) energia = Math.min(100, energia + 7 * dt);
+  if (t - tGolpe > 5) vida = Math.min(100, vida + 4 * dt);
+  hDano.style.opacity = Math.max(0, +hDano.style.opacity - dtR * 2.5);
+  actualizaBarras();
   actualizaNivel(t);
   if (avisoT > 0 && (avisoT -= dtR) <= 0) hAviso.classList.remove('ve');
   // pasos digitales (al ritmo de las piernas del holograma) y viento al correr
@@ -627,4 +681,4 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // para pruebas desde la consola
-window.QW = { P, ciudad, R, S, comp, cam, clones, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
+window.QW = { P, ciudad, R, S, comp, cam, clones, drones, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };

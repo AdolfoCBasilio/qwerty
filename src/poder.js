@@ -243,7 +243,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
   function buscar() {
     cam.getWorldDirection(dir); ray.set(cam.position, dir);
     let mejor = null, dm = 220;
-    for (const o of ciudad.objetos) {
+    for (const o of acc.extras ? [...ciudad.objetos, ...acc.extras()] : ciudad.objetos) {
       if (o.roto || o.u < .6 || !o.tipo) continue;
       cmin.set(o.x - o.w / 2, o.base, o.z - o.d / 2); cmax.set(o.x + o.w / 2, o.base + o.h, o.z + o.d / 2);
       box.set(cmin, cmax);
@@ -260,8 +260,11 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
     const M = MODOS[modo];
     if (!M.mira) { acc[M.id]?.(t); return; }
     if (!activa) { activa = true; hMira.classList.add('ve'); sonido.mira?.(true); return; }
-    if (M.id === 'RECONSTRUIR') { if (meta) reconstruir(meta, t); }
-    else if (M.id === 'TELETRANSPORTE') { if (meta) { acc.TELETRANSPORTE?.(meta.p.clone(), t); sonido.efecto?.('tele'); } }
+    if (M.id === 'RECONSTRUIR') { if (meta && (acc.gasta ? acc.gasta(15) : true)) reconstruir(meta, t); }
+    else if (M.id === 'TELETRANSPORTE') { if (meta && (acc.gasta ? acc.gasta(20) : true)) { acc.TELETRANSPORTE?.(meta.p.clone(), t); sonido.efecto?.('tele'); } }
+    else if (blanco && blanco.o.dron) { // un dron: se descompone al instante
+      const o = blanco.o; soltar(o, 220); explotar(o, 'DRON', t); acc.derribar?.(o.dron); sonido.descompone?.(.3);
+    }
     else if (blanco) {
       carga = { o: blanco.o, t0: t, tipo: blanco.o.tipo };
       blanco.o.congelado = true; sonido.carga?.(Math.min(1, blanco.o.h / 40));
