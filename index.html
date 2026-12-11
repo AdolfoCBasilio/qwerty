@@ -1,14 +1,21 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03060b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QWERTY">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icono-192.png">
 <title>QWERTY · El Ingeniero Basilio</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
-*{margin:0;box-sizing:border-box;-webkit-user-select:none;user-select:none}
-html,body{height:100%;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
-#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+*{margin:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inset:0;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;left:18px;top:16px;pointer-events:none}
 .hud img{height:30px;display:block;margin-bottom:10px}
 .hud .juego{font:900 26px Montserrat;letter-spacing:.32em;padding-left:12px;border-left:4px solid #D11C1C}
@@ -18,11 +25,31 @@ html,body{height:100%;background:#03060b;color:#E7E8EA;font-family:Montserrat,sa
 .mapt{position:fixed;right:16px;top:190px;width:170px;font:600 10px 'IBM Plex Mono';letter-spacing:.2em;color:#FF5A5A;text-align:right}
 .ayuda{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 260px);white-space:normal!important;text-align:center;line-height:1.6;font:500 12px Montserrat;color:#9CA3AF;background:rgba(11,11,11,.7);border:1px solid #2A2A2F;padding:7px 12px;white-space:nowrap}
 .ayuda b{color:#E7E8EA}
-#joy{position:fixed;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(56,189,248,.5);background:rgba(5,8,13,.45);display:none;touch-action:none}
-#brinco{position:fixed;right:28px;bottom:76px;width:96px;height:96px;border-radius:50%;border:2px solid rgba(209,28,28,.8);background:rgba(209,28,28,.25);color:#fff;font:900 12px Montserrat;letter-spacing:.15em;display:none;touch-action:none}
+#joy{position:fixed;left:calc(28px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;border:2px solid rgba(56,189,248,.5);background:rgba(5,8,13,.45);display:none;touch-action:none}
+#brinco{position:fixed;right:calc(24px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid rgba(209,28,28,.8);background:rgba(209,28,28,.25);color:#fff;font:900 12px Montserrat;letter-spacing:.15em;display:none;touch-action:none}
 #raton{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font:700 15px Montserrat;background:rgba(11,11,11,.85);border:1px solid #D11C1C;padding:10px 16px;opacity:0;transition:opacity .3s;pointer-events:none}
 #joyk{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(209,28,28,.85);transform:translate(-50%,-50%)}
-@media (pointer:coarse){#joy{display:block}#brinco{display:block}.ayuda{display:none}}
+/* botones táctiles */
+.tb{position:fixed;width:70px;height:70px;border-radius:50%;color:#fff;font:900 10px Montserrat;letter-spacing:.12em;display:none;touch-action:none;border:2px solid rgba(56,189,248,.7);background:rgba(56,189,248,.18)}
+.tb.on{background:rgba(255,255,255,.35)}
+#correr{right:calc(136px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom))}
+#caer{right:calc(40px + env(safe-area-inset-right));bottom:calc(172px + env(safe-area-inset-bottom));border-color:rgba(255,90,90,.8);background:rgba(209,28,28,.2)}
+.mini{position:fixed;top:calc(8px + env(safe-area-inset-top));height:34px;min-width:34px;padding:0 8px;border:1px solid #2A2A2F;background:rgba(11,11,11,.75);color:#E7E8EA;font:700 11px Montserrat;letter-spacing:.1em;display:none;border-radius:6px}
+#bPantalla{right:calc(132px + env(safe-area-inset-right))}#bHora{right:calc(176px + env(safe-area-inset-right))}#bSonido{right:calc(236px + env(safe-area-inset-right))}
+#girar{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,6,11,.94);font:900 20px Montserrat;letter-spacing:.12em;text-align:center;padding:30px;z-index:20}
+#girar span{font:500 13px Montserrat;letter-spacing:0;color:#9CA3AF}
+#girar .tel{width:46px;height:78px;border:3px solid #E7E8EA;border-radius:9px;animation:gira 1.6s ease-in-out infinite}
+@keyframes gira{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (pointer:coarse){
+  #joy{display:block}#brinco{display:block}.ayuda{display:none}
+  body.jugando .tb, body.jugando .mini{display:block}
+  #salir{display:none!important}
+  .hud{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));transform:scale(.72);transform-origin:top left}
+  #mapa{width:110px;height:110px;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
+  .mapt{display:none}
+  #inicio h1{font-size:clamp(40px,11vw,90px)}
+}
+@media (pointer:coarse) and (orientation:portrait){ body.jugando #girar{display:flex} }
 #inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,rgba(3,6,11,.35),rgba(3,6,11,.92));transition:opacity .6s}
 #inicio.fuera{opacity:0;pointer-events:none}
 #inicio img{height:46px}
@@ -45,6 +72,10 @@ html,body{height:100%;background:#03060b;color:#E7E8EA;font-family:Montserrat,sa
 <div id="raton">Haz clic en la pantalla para mirar con el mouse</div>
 <div id="joy"><div id="joyk"></div></div>
 <button id="brinco">SALTAR</button>
+<button id="correr" class="tb">CORRER</button>
+<button id="caer" class="tb">CAER</button>
+<button id="bSonido" class="mini">🔊</button><button id="bHora" class="mini">HORA</button><button id="bPantalla" class="mini">⛶</button>
+<div id="girar"><div class="tel"></div>GIRA TU CELULAR<span>QWERTY se juega en horizontal.<br>En iPhone, para pantalla completa: Compartir → «Agregar a pantalla de inicio».</span></div>
 <div id="inicio"><img src="assets/logo-basilio.png" alt=""><h1>QWERTY</h1><div class="sub">Ciudad digital</div><div class="ver">PROTOTIPO 0.1</div><button id="jugar">JUGAR</button></div>
 <button id="salir">SALIR</button>
 <div id="adios">QWERTY CERRADO<span>Ya puedes cerrar esta pestaña.</span></div>

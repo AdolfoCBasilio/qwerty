@@ -54,7 +54,7 @@ export function zonaDe(i, j) {
 }
 export const NOMBRE_ZONA = { parque: 'PARQUE DIGITAL', industrial: 'ZONA INDUSTRIAL', obra: 'EN CONSTRUCCIÓN', centro: 'RASCACIELOS', distrito: 'DISTRITO DIGITAL' };
 
-export function crearCiudad(scene) {
+export function crearCiudad(scene, { ligero = false } = {}) {
   const r = rnd(42);
   const grupo = new THREE.Group(); scene.add(grupo);
   const edificios = []; const cajas = [];
@@ -178,16 +178,16 @@ export function crearCiudad(scene) {
   }
 
   extras({ scene, grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques, gruas });
-  const trafico = crearTrafico(grupo, objetos, r);
+  const trafico = crearTrafico(grupo, objetos, r, ligero);
 
   // partículas de datos que suben
-  const NP = 1400; const pg = new THREE.BufferGeometry(); const pos = new Float32Array(NP * 3); const sp = [];
+  const NP = ligero ? 600 : 1400; const pg = new THREE.BufferGeometry(); const pos = new Float32Array(NP * 3); const sp = [];
   for (let i = 0; i < NP; i++) { pos[i * 3] = (r() - .5) * N * PASO; pos[i * 3 + 1] = r() * 60; pos[i * 3 + 2] = (r() - .5) * N * PASO; sp.push(.6 + r() * 1.8); }
   pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const puntos = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#7fdcff', size: .18, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
   grupo.add(puntos);
 
-  const RADIO = 90; // a esta distancia los edificios se materializan
+  const RADIO = ligero ? 70 : 90; // a esta distancia los edificios se materializan
   function update(t, dt, jugador, alConstruir) {
     LUZ.t = t;
     trafico.update(t, dt);
@@ -310,7 +310,7 @@ function extras({ grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques
 }
 
 // ---------------- tráfico digital: autos de luz y personas holográficas ----------------
-function crearTrafico(grupo, objetos, r) {
+function crearTrafico(grupo, objetos, r, ligero) {
   const calles = []; for (let k = 1; k < N; k++) calles.push(-MITAD + k * PASO);
   const LIM = MITAD - 3;
   const lucesF = new THREE.MeshBasicMaterial({ color: '#ffffff' }), lucesT = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
@@ -320,7 +320,7 @@ function crearTrafico(grupo, objetos, r) {
   const movil = [];
 
   // autos: avanzan sobre su carril y dan la vuelta a la ciudad
-  for (let n = 0; n < 44; n++) {
+  for (let n = 0; n < (ligero ? 24 : 44); n++) {
     const eje = n % 2 ? 'x' : 'z', calle = calles[Math.floor(r() * calles.length)], dir = r() < .5 ? 1 : -1;
     const g = new THREE.Group(); grupo.add(g);
     const mm = disolvente(carro, n % 3 ? '#7fdcff' : '#6ff5b8', .25);
@@ -345,7 +345,7 @@ function crearTrafico(grupo, objetos, r) {
   // personas holográficas que caminan por la orilla de las calles
   const geoT = new THREE.CapsuleGeometry(.17, .5, 3, 8), geoC = new THREE.SphereGeometry(.12, 10, 8), geoP = new THREE.CapsuleGeometry(.07, .62, 3, 6), geoB = new THREE.CapsuleGeometry(.05, .5, 3, 6);
   const tonos = ['#5fd4ff', '#6ff5b8', '#bfe9ff', '#7fdcff'];
-  for (let n = 0; n < 70; n++) {
+  for (let n = 0; n < (ligero ? 30 : 70); n++) {
     const eje = n % 2 ? 'x' : 'z', calle = calles[Math.floor(r() * calles.length)], dir = r() < .5 ? 1 : -1, lado = r() < .5 ? -1 : 1;
     const col = tonos[n % tonos.length];
     const mm = disolvente(new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, transparent: true, opacity: .5, roughness: .3, depthWrite: false }), '#ffffff', .1);

@@ -10,8 +10,10 @@ import { crearSonido } from './sonido.js';
 import { crearHolograma } from './holograma.js';
 
 const cv = document.getElementById('gl');
+// celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
+const MOVIL = matchMedia('(pointer: coarse)').matches;
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.setPixelRatio(Math.min(devicePixelRatio, MOVIL ? 1.25 : 2));
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 const S = new THREE.Scene();
 S.background = new THREE.Color('#03060b');
@@ -31,10 +33,10 @@ S.add(estrellas);
 const cam = new THREE.PerspectiveCamera(58, 1, .1, 600);
 const comp = new EffectComposer(R);
 comp.addPass(new RenderPass(S, cam));
-const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), .75, .5, .72); comp.addPass(bloom);
+const bloom = new UnrealBloomPass(new THREE.Vector2(MOVIL ? 256 : 512, MOVIL ? 256 : 512), .75, .5, .72); comp.addPass(bloom);
 comp.addPass(new OutputPass());
 
-const ciudad = crearCiudad(S);
+const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
 
 // ---------- ciclo de día y noche (un día completo = 6 min; T adelanta una hora) ----------
@@ -96,14 +98,14 @@ addEventListener('blur', () => { for (const k in K) K[k] = false; });
 // Esc lo suelta; un clic en la pantalla lo vuelve a atrapar.
 let raton = false, sinCandado = !cv.requestPointerLock;
 const atrapar = () => {
-  if (!jugando || sinCandado || document.pointerLockElement === cv) return;
+  if (MOVIL || !jugando || sinCandado || document.pointerLockElement === cv) return;
   try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { sinCandado = true; }); } catch (e) { sinCandado = true; }
 };
 document.addEventListener('pointerlockerror', () => { sinCandado = true; });
 cv.addEventListener('click', atrapar);
 addEventListener('mousemove', e => {
   // con el mouse atrapado se mira libre; si el navegador no deja atraparlo, se mira moviendo el mouse normal
-  if (!jugando || (!sinCandado && document.pointerLockElement !== cv)) return;
+  if (MOVIL || !jugando || (!sinCandado && document.pointerLockElement !== cv)) return;
   raton = true;
   camYaw -= e.movementX * .0028;
   camPitch = THREE.MathUtils.clamp(camPitch + e.movementY * .0022, -1.55, 1.55); // de mirar el cielo a mirar el piso
@@ -121,15 +123,32 @@ cv.addEventListener('wheel', e => { camDist = THREE.MathUtils.clamp(camDist + e.
 // joystick táctil
 const joy = { activo: false, x: 0, y: 0, id: null };
 const jb = document.getElementById('joy'), jk = document.getElementById('joyk');
-jb.addEventListener('pointerdown', e => { joy.activo = true; joy.id = e.pointerId; jb.setPointerCapture(e.pointerId); mueveJoy(e); });
+jb.addEventListener('pointerdown', e => { joy.activo = true; joy.id = e.pointerId; (() => { try { jb.setPointerCapture(e.pointerId); } catch (_) {} })(); mueveJoy(e); });
 jb.addEventListener('pointermove', e => { if (joy.activo && e.pointerId === joy.id) mueveJoy(e); });
 const sueltaJoy = () => { joy.activo = false; joy.x = joy.y = 0; jk.style.transform = 'translate(-50%,-50%)'; };
 jb.addEventListener('pointerup', sueltaJoy); jb.addEventListener('pointercancel', sueltaJoy);
 function mueveJoy(e) { const r = jb.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } joy.x = x; joy.y = y; jk.style.transform = `translate(calc(-50% + ${x * 38}px), calc(-50% + ${y * 38}px))`; }
 
+// botones táctiles que funcionan como teclas mientras los mantienes presionados
+for (const [id, tecla] of [['correr', 'ShiftLeft'], ['caer', 'KeyQ']]) {
+  const b = document.getElementById(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); K[tecla] = true; b.classList.add('on'); (() => { try { b.setPointerCapture(e.pointerId); } catch (_) {} })(); });
+  for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { K[tecla] = false; b.classList.remove('on'); });
+}
+document.getElementById('bHora').addEventListener('click', () => { hora = (hora + 1) % 24; });
+document.getElementById('bSonido').addEventListener('click', e => { e.currentTarget.textContent = sonido.alternar() ? '🔇' : '🔊'; });
+
+// pantalla completa y horizontal (Android y tabletas; en iPhone: «Agregar a pantalla de inicio»)
+function pantallaCompleta() {
+  const d = document.documentElement, pide = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!pide || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try { const p = pide.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
+}
+document.getElementById('bPantalla').addEventListener('click', pantallaCompleta);
+
 // botón SALTAR en celular (dejarlo presionado = salto más alto)
 const bb = document.getElementById('brinco');
-bb.addEventListener('pointerdown', e => { e.preventDefault(); K.Space = true; bb.setPointerCapture(e.pointerId); });
+bb.addEventListener('pointerdown', e => { e.preventDefault(); K.Space = true; (() => { try { bb.setPointerCapture(e.pointerId); } catch (_) {} })(); });
 for (const ev of ['pointerup', 'pointercancel']) bb.addEventListener(ev, () => { K.Space = false; });
 
 // ---------- colisiones ----------
@@ -209,7 +228,7 @@ function onda(x, y, z, fuerza) {
 const hSalto = document.getElementById('salto');
 const camPos = new THREE.Vector3(), mira = new THREE.Vector3(); let camY = 0;
 let aparece = 0; // el holograma también se materializa con partículas al empezar
-document.getElementById('jugar').onclick = () => { document.getElementById('inicio').classList.add('fuera'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); };
+document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta(); document.getElementById('inicio').classList.add('fuera'); document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); };
 
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
