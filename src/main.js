@@ -148,7 +148,30 @@ for (const [id, tecla] of [['caer', 'KeyQ']]) {
   b.addEventListener('pointerdown', e => { e.preventDefault(); K[tecla] = true; b.classList.add('on'); (() => { try { b.setPointerCapture(e.pointerId); } catch (_) {} })(); });
   for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { K[tecla] = false; b.classList.remove('on'); });
 }
-document.getElementById('bMira').addEventListener('pointerdown', e => { e.preventDefault(); if (jugando) poder.boton(t); });
+// botón MIRA en celular: tocar = mostrar la mira (y otro toque dispara).
+// Mantener presionado: aparece la mira, arrastrar el dedo sobre el botón la mueve, y al soltar se dispara.
+const bMira = document.getElementById('bMira');
+let miraDedo = null;
+bMira.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (!jugando || miraDedo) return;
+  miraDedo = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), movido: 0, yaActiva: poder.activa };
+  if (!poder.activa) poder.boton(t);
+  bMira.classList.add('on'); try { bMira.setPointerCapture(e.pointerId); } catch (_) {}
+});
+bMira.addEventListener('pointermove', e => {
+  if (!miraDedo || e.pointerId !== miraDedo.id) return;
+  const dx = e.clientX - miraDedo.x, dy = e.clientY - miraDedo.y;
+  camYaw -= dx * .0045; camPitch = THREE.MathUtils.clamp(camPitch + dy * .0036, -1.55, 1.55);
+  miraDedo.movido += Math.abs(dx) + Math.abs(dy); miraDedo.x = e.clientX; miraDedo.y = e.clientY;
+});
+const sueltaMira = (e, disparar) => {
+  if (!miraDedo || e.pointerId !== miraDedo.id) return;
+  const sostenido = performance.now() - miraDedo.t0 > 280 || miraDedo.movido > 10;
+  if (disparar && poder.activa && (sostenido || miraDedo.yaActiva)) poder.boton(t);
+  miraDedo = null; bMira.classList.remove('on');
+};
+bMira.addEventListener('pointerup', e => sueltaMira(e, true));
+bMira.addEventListener('pointercancel', e => sueltaMira(e, false));
 document.getElementById('bHora').addEventListener('click', () => { hora = (hora + 1) % 24; });
 document.getElementById('bSonido').addEventListener('click', e => { e.currentTarget.textContent = sonido.alternar() ? '🔇' : '🔊'; });
 
