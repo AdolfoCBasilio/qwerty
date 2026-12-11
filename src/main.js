@@ -62,6 +62,14 @@ for (const m of MOM) for (const k of ['bg', 'hs', 'hg', 'sc']) m[k] = new THREE.
 let hora = 21, densBase = .0115;
 const hFlash = document.getElementById('flash'), hPot = document.getElementById('potencia'), hAviso = document.getElementById('aviso');
 let avisoT = 0;
+// ---------- sin zoom en el celular ----------
+// Safari de iPhone ignora user-scalable=no: se bloquea el pellizco y el doble toque a mano
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || e.scale > 1) e.preventDefault(); }, { passive: false });
+let ultToque = 0;
+document.addEventListener('touchend', e => { const ahora = performance.now(); if (ahora - ultToque < 350 && !e.target.closest('#jugar')) e.preventDefault(); ultToque = ahora; }, { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
 // ---------- nivel de destrucción y BOMBA ----------
 // Rompe cosas para subir de nivel; con el botón BOMBA (o la tecla R) explotas según tu nivel. El nivel 5 es ATÓMICO.
 const NIVELES = [

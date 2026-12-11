@@ -28,7 +28,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
 *{margin:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inset:0;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inset:0;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;left:18px;top:16px;pointer-events:none}
 .hud .dat{background:rgba(5,8,13,.62);border-left:3px solid #D11C1C;padding:10px 16px 10px 14px;border-radius:0 8px 8px 0}
@@ -55,7 +55,8 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 #bBomba small{display:block;font:700 7px 'IBM Plex Mono';letter-spacing:.08em;margin-top:3px;opacity:.85}
 #bBomba.atom{font-size:34px;border-width:3px;animation:atom .45s infinite alternate;box-shadow:0 0 18px #c6ff1a}
 @keyframes atom{to{transform:scale(1.1);box-shadow:0 0 34px #c6ff1a}}
-.nivel{margin-top:8px;background:rgba(5,8,13,.62);border-left:3px solid #D11C1C;padding:6px 16px 8px 14px;border-radius:0 8px 8px 0;font:600 15px 'IBM Plex Mono';color:#C9CED6;letter-spacing:.08em;width:300px}
+.nivel{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;display:none;background:rgba(5,8,13,.62);border:1px solid #2A2A2F;padding:6px 14px 8px;border-radius:8px;font:600 13px 'IBM Plex Mono';color:#C9CED6;letter-spacing:.08em;width:280px;text-align:center}
+body.jugando .nivel{display:block}
 .nivel b{font-weight:800}
 .nivel .barra{height:8px;margin-top:6px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
 .nivel .barra i{display:block;height:100%;width:0;transition:width .3s,background .3s}
@@ -70,6 +71,14 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
 @media (pointer:coarse){
   #joy{display:block}#zonaJoy{display:block}#brinco{display:block}.ayuda{display:none}
   body.jugando .tb, body.jugando .mini{display:block}
+  .nivel{top:calc(48px + env(safe-area-inset-top));width:200px;font-size:10px;padding:4px 10px 6px}.nivel .barra{height:5px;margin-top:4px}
+  #brinco{width:80px;height:80px;right:calc(12px + env(safe-area-inset-right) * .5);bottom:calc(46px + env(safe-area-inset-bottom));font-size:11px}
+  .tb{width:60px;height:60px;font-size:9px}
+  #bMira{right:calc(100px + env(safe-area-inset-right) * .5);bottom:calc(100px + env(safe-area-inset-bottom))}
+  #caer{right:calc(104px + env(safe-area-inset-right) * .5);bottom:calc(20px + env(safe-area-inset-bottom))}
+  #bBomba{width:64px;height:64px;right:calc(176px + env(safe-area-inset-right) * .5);bottom:calc(56px + env(safe-area-inset-bottom))}
+  #bBomba.atom{font-size:28px}
+  #joy{width:116px;height:116px;bottom:calc(16px + env(safe-area-inset-bottom))}
   #salir{display:none!important}
   .hud{left:max(8px, calc(env(safe-area-inset-left) - 40px));top:calc(8px + env(safe-area-inset-top));transform:scale(.62);transform-origin:top left}
   #mapa{width:136px;height:136px;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
@@ -126,8 +135,8 @@ body.lento::after{opacity:1}
 <body>
 <canvas id="gl"></canvas>
 <div class="hud"><img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"><div class="juego">QWERTY</div>
-  <div class="dat"><span id="zona">SECTOR A-1</span><br>RECORRIDO <b id="dist">0000 m</b><br>VELOCIDAD <b id="vel">00 km/h</b><br>ALTURA <b id="salto">0.0 m</b><br>HORA <b id="hora">21:00</b> · <b id="sonido">SONIDO SÍ</b></div>
-<div class="nivel">DESTRUCCIÓN · <b id="nivelN">SIN CARGA</b><div class="barra"><i id="nivelB"></i></div></div></div>
+  <div class="dat"><span id="zona">SECTOR A-1</span><br>RECORRIDO <b id="dist">0000 m</b><br>VELOCIDAD <b id="vel">00 km/h</b><br>ALTURA <b id="salto">0.0 m</b><br>HORA <b id="hora">21:00</b> · <b id="sonido">SONIDO SÍ</b></div></div>
+<div class="nivel">DESTRUCCIÓN · <b id="nivelN">SIN CARGA</b><div class="barra"><i id="nivelB"></i></div></div>
 <canvas id="mapa" width="440" height="440"></canvas><div class="mapt" id="rumboTxt">VAS AL NORTE</div>
 <div class="ayuda"><b>WASD / flechas</b> caminar · <b>Shift</b> correr (rompe todo) · <b>Espacio</b> saltar / subir (suelta = planear) · <b>Q</b> caer rápido · <b>R</b> BOMBA (rompe cosas para subir de nivel · nivel 5 = atómica) · <b>Mouse</b> mirar · <b>Esc</b> soltar mouse · <b>Rueda</b> zoom · <b>E</b> mira / descomponer · <b>T</b> hora · <b>M</b> sonido</div>
 <div id="mira"><i></i><b class="h"></b><b class="v"></b><b class="p"></b><div id="miraInfo"></div></div>
