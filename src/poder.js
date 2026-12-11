@@ -4,7 +4,8 @@
 // El objeto se reconstruye solo más tarde.
 import * as THREE from 'three';
 
-const CARGA = .6; // segundos de carga antes de descomponer
+const CARGA = .6;
+const TACTIL = matchMedia('(pointer: coarse)').matches; // segundos de carga antes de descomponer
 
 export function crearPoder(S, cam, ciudad, sonido) {
   // ---------- polvo de luz propio (más denso que las partículas de construcción) ----------
@@ -188,7 +189,7 @@ export function crearPoder(S, cam, ciudad, sonido) {
     if (activa) {
       const b = buscar(); blanco = b;
       hMira.classList.toggle('fijo', !!b);
-      hInfo.innerHTML = b ? `${b.o.tipo} · ${b.d.toFixed(0)} m<br><span>E = DESCOMPONER</span>` : '<span>APUNTA A ALGO</span>';
+      hInfo.innerHTML = b ? `${b.o.tipo} · ${b.d.toFixed(0)} m<br><span>${TACTIL ? 'MIRA' : 'E'} = DESCOMPONER</span>` : '<span>APUNTA A ALGO</span>';
     } else blanco = null;
 
     // caja roja alrededor del objetivo (o del objeto que se está cargando)
