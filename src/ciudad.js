@@ -216,13 +216,14 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function pisoEn(x, z) { for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3) return c.techo; return piso(x, z); }
   // ---------- destrucción ----------
   // rompe lo que toque un círculo (x, z, radio) a la altura y: se deshace en cubitos y estalla en partículas
-  function romper(x, z, y, radio, t, alto = 1.8) {
-    let n = 0;
+  function romper(x, z, y, radio, t, alto = 1.8, fuerza = 9) {
+    let n = 0; romper.duro = null;
     for (const o of objetos) {
       if (o.roto || o.u < .3) continue;
       const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2);
       if (ex * ex + ez * ez > radio * radio) continue;
       if (y > o.base + o.h - .05 || y + alto < o.base) continue;
+      if (dureza(o) > fuerza) { if (!romper.duro || dureza(o) > dureza(romper.duro)) romper.duro = o; continue; }
       if (destruye(o, t, 420, 20)) n++;
     }
     return n;
@@ -238,6 +239,13 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   // puntos de destrucción: cada cosa rota suma (edificio 4, lo demás 1); main.js los convierte en el nivel de la BOMBA
   const stats = { pts: 0 };
   const suma = o => { stats.pts += o.tipo === 'EDIFICIO' ? 4 : 1; };
+  // DUREZA: qué tanta fuerza se necesita para romper cada cosa (1 = cualquier golpe … 5 = rascacielos)
+  const DUREZA = { PERSONA: 1, POSTE: 1, 'ÁRBOL': 1, AUTO: 2, CHIMENEA: 2, TANQUE: 2, 'GRÚA': 3 };
+  function dureza(o) {
+    if (o.dureza) return o.dureza;
+    return (o.dureza = o.tipo === 'EDIFICIO' ? (o.h < 14 ? 3 : o.h < 35 ? 4 : 5) : (DUREZA[o.tipo] || 1));
+  }
+  romper.duro = null; // lo último que no pudiste romper (para rebotar)
   function desintegrar(o, t) {
     if (o.roto) return false;
     o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; suma(o); return true;
@@ -254,10 +262,10 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   // onda expansiva: rompe todo en el radio R conforme llega el frente (dura D s y frena al final)
   // cuota > 0 (nuclear): rompe esa fracción de TODA la ciudad, lo más cercano primero, y el radio sale de ahí
   const cola = [];
-  function onda(x, z, y, R, t, D, alto = 3, cuota = 0) {
+  function onda(x, z, y, R, t, D, alto = 3, cuota = 0, fuerza = 9) {
     let lista = [];
     for (const o of objetos) {
-      if (o.roto || (!cuota && o.u < .3)) continue;
+      if (o.roto || (!cuota && o.u < .3) || dureza(o) > fuerza) continue;
       const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2), d = Math.hypot(ex, ez);
       if (!cuota && (d > R || y > o.base + o.h - .05 || y + alto < o.base)) continue;
       lista.push([o, d]);
@@ -269,7 +277,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
-  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, desintegrar, objetos, fx, stats, vida, asustar, limite: MITAD - 2 };
+  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, fx, stats, vida, asustar, limite: MITAD - 2 };
 }
 
 

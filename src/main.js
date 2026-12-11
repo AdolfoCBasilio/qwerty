@@ -42,7 +42,8 @@ comp.addPass(new OutputPass());
 const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
 const drones = crearDrones(S, sonido, ciudad);
-let ultPita = 0, lentoT = 0;
+let ultPita = 0, lentoT = 0, emb = false, embCarga = 0, reboteT = 0, avisoDuroT = 0;
+const hEmb = document.getElementById('embestida'), hEmbB = document.getElementById('embB'), hEmbT = document.getElementById('embT');
 ciudad.vida.pitar = (x, z) => { const ahora = performance.now(); if (ahora - ultPita > 700 && Math.hypot(x - P.x, z - P.z) < 30) { ultPita = ahora; sonido.efecto?.('claxon'); } };
 const boom = crearExplosiones(S, ciudad.fx);
 const poder = crearPoder(S, cam, ciudad, sonido, {
@@ -80,7 +81,7 @@ const hPoder = document.getElementById('poderTxt'), bPoder = document.getElement
 function cambiaPoder(i) {
   const M = i === null ? poder.siguiente() : poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
-  bMira.textContent = M.corto; bMira.style.borderColor = M.c;
+  bMira.innerHTML = `${M.corto}<small>↕ CAMBIAR</small>`; bMira.style.borderColor = M.c;
   bPoder.style.borderColor = M.c; bPoder.innerHTML = `PODER<small>${MODOS.indexOf(M) + 1}/5</small>`;
   aviso(`PODER · ${M.id}`);
 }
@@ -166,7 +167,7 @@ function actualizaClones(t, dt, corre, sal) {
     let dr = (c.vel > .4 ? Math.atan2(dx, dz) : c.modo === 'ataca' ? Math.atan2(dx, dz) : c.rumbo) - c.rumbo; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); c.rumbo += dr * Math.min(1, dt * 8);
     // llegó a su objetivo: lo golpea y lo rompe
     if (c.modo === 'ataca' && d <= llega + .3 && c.u > .9) {
-      if (ciudad.romper(c.obj.x, c.obj.z, c.y, Math.max(c.obj.w, c.obj.d) / 2 + .3, t, 1.8 * esc + c.obj.h)) { sonido.destruye(.35); temblor = Math.max(temblor, .2); }
+      if (ciudad.romper(c.obj.x, c.obj.z, c.y, Math.max(c.obj.w, c.obj.d) / 2 + .3, t, 1.8 * esc + c.obj.h, esc > 2 ? 4 : 2)) { sonido.destruye(.35); temblor = Math.max(temblor, .2); }
       c.vyC = 5; soltarObj(c); c.modo = null;
     }
     // contra un dron: se para debajo, brinca alto y lo derriba de un golpe
@@ -185,7 +186,7 @@ function actualizaClones(t, dt, corre, sal) {
     c.h.aparecer(c.u);
     c.h.update(t, dt, c.vel / esc, c.vel > 8, { turbo: c.vel > 14, aire: alto > .05, vy: c.vyC, alto, aterriza: 0, planea: false });
     // corriendo rápido también rompen lo que se atraviesa
-    if (c.u > .9 && c.vel > 12 && ciudad.romper(c.x + Math.sin(c.rumbo) * .9 * esc, c.z + Math.cos(c.rumbo) * .9 * esc, c.y, 1.1 * esc, t, 1.8 * esc)) sonido.destruye(.3);
+    if (c.u > .9 && c.vel > 12 && ciudad.romper(c.x + Math.sin(c.rumbo) * .9 * esc, c.z + Math.cos(c.rumbo) * .9 * esc, c.y, 1.1 * esc, t, 1.8 * esc, esc > 2 ? 3 : 1)) sonido.destruye(.3);
   }
 }
 
@@ -262,7 +263,7 @@ function detonar() {
     boom.nuclear(P.x, y, P.z, r.R, D); sonido.nuclear(); drones.onda(P.x, P.z, 1e9); ciudad.asustar(P.x, P.z, 1e9, t); temblor = 2.6; camBoom = 150; bloqueo = D + 2;
     aviso(`☢ EXPLOSIÓN ATÓMICA · ${r.n} DESTRUIDOS`);
   } else {
-    const r = ciudad.onda(P.x, P.z, Math.min(P.y, y + 2) - 1.5, N.R, t, N.D, 6 + i * 6);
+    const r = ciudad.onda(P.x, P.z, Math.min(P.y, y + 2) - 1.5, N.R, t, N.D, 6 + i * 6, 0, [9, 2, 3, 4, 5, 9][i]); // cada nivel rompe cosas más duras
     boom.explotar(P.x, y, P.z, N.R, N.D, N.f); sonido.explosion(N.f); drones.onda(P.x, P.z, N.R * 1.3); ciudad.asustar(P.x, P.z, N.R * 2.2, t); temblor = Math.max(temblor, .5 + N.f * 1.2);
     camBoom = Math.max(camBoom, N.f * N.f * 40); bloqueo = N.D + 1;
     aviso(`💥 ${N.n} · ${r.n} DESTRUIDO${r.n === 1 ? '' : 'S'}`);
@@ -382,18 +383,41 @@ for (const [id, tecla] of [['caer', 'KeyQ']]) {
 // Si dejas el dedo presionado y lo deslizas, la cámara se mueve igual que arrastrando en la pantalla.
 const bMira = document.getElementById('bMira');
 let miraDedo = null;
+// botón PODER (celular): tocar = usar · mantener = apuntar (arrastra para mover la cámara y suelta para usar)
+// · deslizar rápido hacia arriba o abajo = cambiar de poder
 bMira.addEventListener('pointerdown', e => {
   e.preventDefault(); if (!jugando) return;
-  poder.boton(t);
-  miraDedo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  miraDedo = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), cambio: false };
+  if (poder.modo.mira && !poder.activa) poder.boton(t); // pone la mira
   try { bMira.setPointerCapture(e.pointerId); } catch (_) {}
 });
 bMira.addEventListener('pointermove', e => {
   if (!miraDedo || e.pointerId !== miraDedo.id) return;
+  const dy = e.clientY - miraDedo.y0;
+  if (!miraDedo.cambio && performance.now() - miraDedo.t0 < 350 && Math.abs(dy) > 38 && Math.abs(dy) > Math.abs(e.clientX - miraDedo.x0) * 1.5) {
+    miraDedo.cambio = true; poder.cancelar(); cambiaPoder(dy < 0 ? null : (MODOS.indexOf(poder.modo) + MODOS.length - 1) % MODOS.length); return;
+  }
+  if (miraDedo.cambio) return;
   camYaw -= (e.clientX - miraDedo.x) * .005; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - miraDedo.y) * .004, -1.55, 1.55);
   miraDedo.x = e.clientX; miraDedo.y = e.clientY;
 });
-for (const ev of ['pointerup', 'pointercancel']) bMira.addEventListener(ev, e => { if (miraDedo && e.pointerId === miraDedo.id) miraDedo = null; });
+bMira.addEventListener('pointerup', e => {
+  if (!miraDedo || e.pointerId !== miraDedo.id) return;
+  const d = miraDedo; miraDedo = null; if (!jugando || d.cambio) return;
+  if (!poder.modo.mira) { poder.boton(t); return; } // gigante / duplicar: al instante
+  if (poder.activa) usarPoder(performance.now() - d.t0 < 250); // toque rápido: usa lo que esté al centro
+});
+bMira.addEventListener('pointercancel', e => { if (miraDedo && e.pointerId === miraDedo.id) { miraDedo = null; poder.cancelar(); } });
+// usar el poder con mira: si la acabas de poner, espera un cuadro para que encuentre el objetivo
+function usarPoder(recien) { if (recien) requestAnimationFrame(() => requestAnimationFrame(() => { if (poder.activa) poder.boton(t); })); else poder.boton(t); }
+// computadora: clic izquierdo = usar poder · clic derecho (mantener) = apuntar
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  if (MOVIL || !jugando || (!sinCandado && document.pointerLockElement !== cv)) return; // el primer clic solo atrapa el mouse
+  if (e.button === 2) { if (poder.modo.mira && !poder.activa) poder.boton(t); }
+  else if (e.button === 0) { if (!poder.modo.mira) poder.boton(t); else if (poder.activa) poder.boton(t); else { poder.boton(t); usarPoder(true); } }
+});
+cv.addEventListener('mouseup', e => { if (e.button === 2 && poder.activa && !MOVIL) poder.cancelar(); });
 document.getElementById('bHora').addEventListener('click', () => { hora = (hora + 1) % 24; });
 document.getElementById('bSonido').addEventListener('click', e => { e.currentTarget.textContent = sonido.alternar() ? '🔇' : '🔊'; });
 
@@ -422,7 +446,9 @@ for (const ev of ['pointerup', 'pointercancel']) bb.addEventListener(ev, () => {
 // ---------- colisiones ----------
 function choca(x, z) {
   // un edificio solo estorba si vas más abajo que su azotea
-  if (esc < 2) for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && Math.abs(x - c.x) < c.hw + .45 && Math.abs(z - c.z) < c.hd + .45) return true;
+  // gigante también choca con lo que no pudo romper (antes se subía a las azoteas)
+  const m = .45 + (esc > 1.2 ? esc * .3 : 0);
+  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m) return true;
   return Math.abs(x) > ciudad.limite || Math.abs(z) > ciudad.limite;
 }
 
@@ -553,6 +579,15 @@ function loop(now) {
   const freno = 1 - .65 * Math.min(1, Math.max(0, lentoT) / .9);
   const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * freno; // gigante: pasos más largos
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
+  // EMBESTIDA: corre 2 s a toda velocidad sin parar y se carga (fuerza 3); se pierde si te detienes o chocas con algo más duro
+  if (jugando && corre && velAct > 18 && enPiso) {
+    if (!emb) { embCarga = Math.min(1, embCarga + dtR / 2); if (embCarga >= 1) { emb = true; aviso('⚡ EMBESTIDA'); sonido.efecto?.('gigante'); temblor = Math.max(temblor, .3); } }
+  } else if (!(emb && !enPiso)) { emb = false; embCarga = Math.max(0, embCarga - dtR * 1.5); }
+  // barra grande y explicada: aparece en cuanto corres
+  hEmb.classList.toggle('ve', jugando && (embCarga > .02 || (corre && velAct > 8))); hEmb.classList.toggle('lista', emb); hEmbB.style.width = (embCarga * 100).toFixed(0) + '%';
+  const txtEmb = MOVIL ? (emb ? '⚡ EMBESTIDA LISTA' : embCarga > .02 ? 'NO PARES · ' + Math.round(embCarga * 100) + ' %' : 'CORRE SIN PARAR = EMBESTIDA')
+    : emb ? '⚡ EMBESTIDA LISTA · ROMPE EDIFICIOS BAJOS' : embCarga > .02 ? 'NO PARES… CARGANDO EMBESTIDA ' + Math.round(embCarga * 100) + ' %' : 'CORRE SIN PARAR PARA CARGAR LA EMBESTIDA';
+  if (hEmbT.textContent !== txtEmb) hEmbT.textContent = txtEmb;
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
   ka += ((poder.activa ? 1 : 0) - ka) * Math.min(1, dtR * 7);
@@ -565,10 +600,26 @@ function loop(now) {
   }
   if (velAct > .01) {
     const dx = Math.sin(rumbo) * velAct * dt, dz = Math.cos(rumbo) * velAct * dt;
-    // corriendo rápido destrozas todo lo que tengas enfrente
-    if (esc > 2 && ciudad.romper(P.x + Math.sin(rumbo) * esc * .35, P.z + Math.cos(rumbo) * esc * .35, P.y, esc * .5, t, esc * 1.9)) { sonido.destruye(.6); temblor = Math.max(temblor, .5); }
-    if (corre && velAct > 12 && ciudad.romper(P.x + Math.sin(rumbo) * .9, P.z + Math.cos(rumbo) * .9, P.y, 1.1, t)) { sonido.destruye(.45); temblor = Math.max(temblor, .35); }
-    if (!choca(P.x + dx, P.z)) P.x += dx; if (!choca(P.x, P.z + dz)) P.z += dz;
+    // DUREZA vs IMPACTO: solo rompes lo que tu fuerza supera
+    //   correr 1 · correr a tope 2 · EMBESTIDA 3 · gigante +2
+    const fuerza = (emb ? 3 : corre && velAct > 12 ? (velAct > 18 ? 2 : 1) : 0) + (esc > 2 ? 2 : 0);
+    if (fuerza > 0 && (velAct > 12 || esc > 2)) {
+      const g = esc > 2, fx = P.x + Math.sin(rumbo) * (g ? esc * .35 : .9), fz = P.z + Math.cos(rumbo) * (g ? esc * .35 : .9);
+      if (ciudad.romper(fx, fz, P.y, g ? esc * .5 : 1.1, t, g ? esc * 1.9 : 1.8, fuerza)) { sonido.destruye(g || emb ? .6 : .45); temblor = Math.max(temblor, g || emb ? .5 : .35); }
+      const duro = ciudad.romper.duro;
+      // chocaste con algo demasiado duro: rebotas
+      // algo apenas más duro (un auto sin ir a tope): solo te frena, sin rebote
+      if (duro && velAct > 12 && ciudad.dureza(duro) <= 2) { velAct += (6 - velAct) * Math.min(1, dt * 3); } // un auto: te frena suave
+      else if (duro && velAct > 12 && t > reboteT) {
+        reboteT = t + .6; emb = false; embCarga = 0; // sin empujón ni frenazo: solo chispas leves (lo otro mareaba)
+        for (let k = 0; k < 7; k++) ciudad.fx.lanzar(fx + (Math.random() - .5) * 1.5, P.y + .5 + Math.random() * 1.8, fz + (Math.random() - .5) * 1.5, 0, 0, 0, false, true);
+        const d = ciudad.dureza(duro), nec = d - (esc > 2 ? 2 : 0);
+        if (performance.now() - avisoDuroT > 2500) { avisoDuroT = performance.now(); aviso(`🛡 ${duro.tipo} · DUREZA ${d} — ${nec <= 2 ? 'CORRE A TODA VELOCIDAD' : nec <= 3 ? 'CARGA LA EMBESTIDA' : nec <= 4 ? 'CAE DESDE MUY ALTO O HAZTE GIGANTE' : 'HAZTE GIGANTE O USA LA BOMBA'}`); }
+      }
+    }
+    const bx = choca(P.x + dx, P.z), bz = choca(P.x, P.z + dz);
+    if (!bx) P.x += dx; if (!bz) P.z += dz;
+    if (bx && bz) velAct += (0 - velAct) * Math.min(1, dt * 3); // contra una pared: frena suave, sin saltos
     recorrido += Math.hypot(dx, dz);
   }
   // la cámara se va colocando detrás del holograma cuando caminas
@@ -598,7 +649,9 @@ function loop(now) {
       if (caida > 2.5 && rapido) {
         // caída con Q: un golpe al aterrizar, siempre pequeño (la destrucción grande ahora es la BOMBA)
         const f = Math.min(.2, caida / 120), R = Math.min(10, 4 + caida * .3), D = .5;
-        const r = ciudad.onda(P.x, P.z, suelo - 1.5, R, t, D, 3);
+        const fC = (caida < 15 ? 2 : caida < 40 ? 3 : 4) + (esc > 2 ? 2 : 0); // más alto = más fuerza
+        const r = ciudad.onda(P.x, P.z, suelo - 1.5, R, t, D, 3, 0, fC);
+        if (caida >= 40) { temblor = Math.max(temblor, .9); }
         boom.explotar(P.x, suelo, P.z, R, D, f); sonido.explosion(f); temblor = Math.max(temblor, .45 + f);
         if (r.n) aviso(`💥 ${r.n} DESTRUIDO${r.n > 1 ? 'S' : ''}`);
       } else if (caida > 2.5) { boom.impacto(P.x, suelo, P.z, fuerza); sonido.aterriza(fuerza); temblor = Math.max(temblor, fuerza * .9); }
