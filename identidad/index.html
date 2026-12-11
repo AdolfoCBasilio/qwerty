@@ -47,6 +47,18 @@ html{scroll-padding-top:64px}
 .facts div{background:var(--bg);padding:16px}
 .facts b{display:block;font:600 22px 'IBM Plex Mono',monospace;color:var(--cian)}
 .facts span{font-size:14px;color:var(--mut)}
+.vers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:24px}
+.ver{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ver .pv{border-radius:12px;display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;padding:18px}
+.ver .pv.os{background:#070A10;border:1px solid var(--line)}
+.ver .pv.cl{background:#F5F8FB}
+.ver .pv.tr{background-color:#cfd6de;background-image:linear-gradient(45deg,#b9c2cc 25%,transparent 25%,transparent 75%,#b9c2cc 75%),linear-gradient(45deg,#b9c2cc 25%,transparent 25%,transparent 75%,#b9c2cc 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+.ver canvas{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.ver h3{font-size:16px;margin:0}
+.ver .bt{display:flex;gap:8px;flex-wrap:wrap}
+.ver button{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:#132131;color:var(--ink);font:700 14px Montserrat,sans-serif;cursor:pointer}
+.ver button:hover,.ver button:focus-visible{border-color:var(--cian);outline:none}
+.ver button.p{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px;margin-top:24px}
 .ic{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .ic.rec{border-color:var(--cian)}
@@ -89,7 +101,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <nav class="scroll" aria-label="Secciones">
-<a href="#que-es">Qué es</a><a href="#iconos">10 íconos</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
+<a href="#que-es">Qué es</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
 </nav>
 
 <header class="band hero">
@@ -135,24 +147,14 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </div>
 </div></section>
 
-<section class="band" id="iconos" style="background:#0A0F17"><div class="in">
-<h2>Diez íconos con estilo de estudio de Silicon Valley</h2>
-<p class="mut">Formas geométricas, trazo uniforme, máximo tres colores y legibles a 20 px, el tamaño de una pestaña. Al lado de cada uno va su prueba en chico. Recomendado: el 2.</p>
-<div class="icons" id="icons"></div>
-</div></section>
-
-<section class="band" id="logo"><div class="in">
-<h2>El logo: ícono Q-bit más la palabra QWERTY</h2>
-<p class="mut">El anillo es la Q; el cuadro rojo es un bit, la pieza mínima de la que está hecho todo el mundo del juego. El respaldo «Un juego de El Ingeniero Basilio» acompaña al logo en portadas, tiendas y videos.</p>
-<div class="lock" style="margin-top:20px">
-<div class="card"><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 120 120" width="76" class="mk" data-f="#F5F8FB"></svg><div><div style="font-weight:900;font-size:40px;letter-spacing:.06em;line-height:1">QWERTY</div><div style="width:40px;height:5px;background:var(--rojo);margin-top:8px"></div></div></div></div>
-<div class="card light"><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 120 120" width="76" class="mk" data-f="#0B0B0B"></svg><div><div style="font-weight:900;font-size:40px;letter-spacing:.06em;line-height:1">QWERTY</div><div style="width:40px;height:5px;background:var(--rojo);margin-top:8px"></div></div></div></div>
-<div class="card" style="flex-direction:column;gap:10px"><svg viewBox="0 0 120 120" width="88" class="mk" data-f="#F5F8FB"></svg><div style="font-weight:900;font-size:30px;letter-spacing:.08em">QWERTY</div><div class="mut" style="font-size:13px;font-weight:700">Un juego de El Ingeniero Basilio</div></div>
-</div>
-<div class="cols" style="margin-top:16px">
+<section class="band" id="logo" style="background:#0A0F17"><div class="in">
+<h2>El logo Q-bit en todas sus versiones</h2>
+<p class="mut">El anillo es la Q y el cuadro rojo es un bit, la pieza mínima de la que está hecho todo el mundo del juego. Descarga la versión que necesites: el PNG sale en alta resolución y el SVG del ícono se puede agrandar sin perder calidad.</p>
+<div class="vers" id="vers"><p class="mut">Cargando las versiones del logo…</p></div>
+<div class="cols" style="margin-top:24px">
 <div class="card"><h3>Espacio libre</h3><p class="mut" style="margin:0">Alrededor del logo deja libre la altura del cuadro rojo. Nada entra en esa zona.</p></div>
-<div class="card"><h3>Tamaño mínimo</h3><p class="mut" style="margin:0">Ícono: 20 px en pantalla. Logo con palabra: 120 px de ancho.</p></div>
-<div class="card"><h3>Ícono de app</h3><p class="mut" style="margin:0">Fondo noche #070A10, anillo blanco, bit rojo. Esquinas al 22 %.</p></div>
+<div class="card"><h3>Tamaño mínimo</h3><p class="mut" style="margin:0">Ícono: 20 px en pantalla. Logo horizontal: 120 px de ancho.</p></div>
+<div class="card"><h3>Con respaldo</h3><p class="mut" style="margin:0">En portadas, tiendas y videos va «Un juego de El Ingeniero Basilio».</p></div>
 </div>
 </div></section>
 
@@ -205,21 +207,51 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 {
 const B='#070A10',W='#F5F8FB',C='#7FDCFF',R='#D11C1C';
 const qbit=(f=W,a=R)=>`<path d="M84.3 67.6 A28 28 0 1 0 67.6 84.3" fill="none" stroke="${f}" stroke-width="13" stroke-linecap="butt"/><rect x="73" y="73" width="20" height="20" rx="3" fill="${a}"/>`;
-const ICONS=[
-['Tecla','Una tecla con la Q; la colita roja es la acción.',`<rect x="20" y="20" width="80" height="80" rx="22" fill="none" stroke="${W}" stroke-width="6"/><circle cx="60" cy="58" r="17" fill="none" stroke="${W}" stroke-width="9"/><line x1="68" y1="66" x2="81" y2="79" stroke="${R}" stroke-width="9" stroke-linecap="round"/>`],
-['Q-bit','Anillo más un bit rojo: la pieza mínima del mundo.',qbit()],
-['Cursor','La colita es un puntero: tú dentro de la ciudad.',`<circle cx="56" cy="56" r="28" fill="none" stroke="${W}" stroke-width="11"/><path d="M66 64 L94 74 L82 79 L92 92 L86 97 L76 84 L68 92 Z" fill="${R}"/>`],
-['QW','Monograma en rejilla: Q arriba, W abajo.',`<circle cx="60" cy="40" r="16" fill="none" stroke="${W}" stroke-width="9"/><rect x="69" y="49" width="10" height="10" fill="${R}"/><polyline points="30,70 42,96 54,78 66,96 78,78 90,96" fill="none" stroke="${C}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`],
-['Vóxel','Un cubo isométrico: el bloque con que se arma todo.',`<path d="M60 22 L92 40 L60 58 L28 40 Z" fill="${C}"/><path d="M28 40 L60 58 L60 96 L28 78 Z" fill="${W}"/><path d="M92 40 L60 58 L60 96 L92 78 Z" fill="#5d7183"/><rect x="82" y="84" width="14" height="14" fill="${R}"/>`],
-['Q partida','La Q separada en dos: el poder de descomponer.',`<path d="M56 30 A28 28 0 0 0 56 86" fill="none" stroke="${W}" stroke-width="12"/><path d="M64 24 A28 28 0 0 1 64 80" fill="none" stroke="${C}" stroke-width="12"/><line x1="74" y1="74" x2="90" y2="90" stroke="${R}" stroke-width="12" stroke-linecap="round"/>`],
-['Píxel','Una Q de 5×5 cuadros, lista para un favicon.',(()=>{const P=['.XXX.','X...X','X...X','X..R.','.XX.R'];let s='';P.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')s+=`<rect x="${25+x*14}" y="${25+y*14}" width="14" height="14" fill="${c==='R'?R:W}"/>`}));return s})()],
-['Órbita','El bit gira alrededor de la Q, como el radar.',`<circle cx="60" cy="60" r="40" fill="none" stroke="${C}" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="60" r="24" fill="none" stroke="${W}" stroke-width="10"/><circle cx="88.3" cy="88.3" r="8" fill="${R}"/>`],
-['Cursor de texto','La colita parpadea como al escribir en el teclado.',`<circle cx="54" cy="56" r="26" fill="none" stroke="${W}" stroke-width="11"/><rect x="80" y="70" width="8" height="32" rx="2" fill="${R}"/>`],
-['Capas','Tres capas que se materializan una sobre otra.',`<rect x="40" y="18" width="62" height="62" rx="16" fill="none" stroke="${C}" stroke-opacity=".35" stroke-width="4"/><rect x="30" y="28" width="62" height="62" rx="16" fill="none" stroke="${C}" stroke-opacity=".7" stroke-width="4"/><rect x="20" y="38" width="62" height="62" rx="16" fill="${W}"/><circle cx="51" cy="67" r="14" fill="none" stroke="${B}" stroke-width="7"/><line x1="58" y1="74" x2="68" y2="84" stroke="${R}" stroke-width="7" stroke-linecap="round"/>`]];
 const tile=(inner,cls='')=>`<svg ${cls} viewBox="0 0 120 120" style="background:${B}" aria-hidden="true">${inner}</svg>`;
-document.getElementById('icons').innerHTML=ICONS.map(([n,d,s],i)=>`<div class="ic${i===1?' rec':''}">${tile(s,'class="big"')}<div class="row">${tile(s)}${tile(s,'class="s"')}<h3>${i+1} · ${n}${i===1?' <span class="tag" style="margin:0 0 0 4px">recomendado</span>':''}</h3></div><p>${d}</p></div>`).join('');
 document.getElementById('heroMark').innerHTML=`<rect x="4" y="4" width="112" height="112" rx="26" fill="${B}" stroke="#1E2A38"/>`+qbit();
 document.querySelectorAll('svg.mk').forEach(s=>s.innerHTML=qbit(s.dataset.f));
+const VERS=[
+{n:'Ícono de app',d:'Para el celular, la tienda y las redes',t:'icono',fondo:B,tile:true,tinta:W,pv:'os',arch:'qwerty-icono-app'},
+{n:'Ícono sin fondo · para fondos oscuros',d:'Blanco y rojo, fondo transparente',t:'icono',tinta:W,pv:'os',arch:'qwerty-icono-blanco'},
+{n:'Ícono sin fondo · para fondos claros',d:'Negro y rojo, fondo transparente',t:'icono',tinta:'#0B0B0B',pv:'cl',arch:'qwerty-icono-negro'},
+{n:'Horizontal · fondo oscuro',d:'Ícono y palabra en una línea',t:'h',fondo:B,tinta:W,pv:'os',arch:'qwerty-horizontal-fondo-oscuro'},
+{n:'Horizontal · para fondos claros',d:'Negro y rojo, fondo transparente',t:'h',tinta:'#0B0B0B',pv:'cl',arch:'qwerty-horizontal-negro'},
+{n:'Horizontal con respaldo · fondo oscuro',d:'Con «Un juego de El Ingeniero Basilio»',t:'h',resp:true,fondo:B,tinta:W,pv:'os',arch:'qwerty-horizontal-respaldo'},
+{n:'Vertical con respaldo · fondo oscuro',d:'Para portadas, carteles y la pantalla de carga',t:'v',resp:true,fondo:B,tinta:W,pv:'os',arch:'qwerty-vertical-fondo-oscuro'},
+{n:'Vertical con respaldo · para fondos claros',d:'Negro y rojo, fondo transparente',t:'v',resp:true,tinta:'#0B0B0B',pv:'cl',arch:'qwerty-vertical-negro'},
+{n:'Vertical sin fondo · para poner sobre video',d:'Blanco y rojo, fondo transparente',t:'v',tinta:W,pv:'tr',arch:'qwerty-vertical-blanco'}];
+const logoB=new Image(),logoN=new Image();logoB.src='/identidad/logo-basilio.png';logoN.src='/identidad/logo-basilio-negro.png';
+const rr=(c,x,y,w,h,r)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);};
+function icono(c,x,y,s,tinta){const k=s/120;c.lineWidth=13*k;c.strokeStyle=tinta;c.lineCap='butt';c.beginPath();c.arc(x+58*k,y+58*k,28*k,20*Math.PI/180,70*Math.PI/180,true);c.stroke();c.fillStyle=R;rr(c,x+73*k,y+73*k,20*k,20*k,3*k);c.fill();}
+const fuente=t=>`900 ${t}px Montserrat, "Arial Black", sans-serif`;
+function anchoPal(c,txt,tam,esp){c.font=fuente(tam);let w=0;for(const ch of txt)w+=c.measureText(ch).width+esp;return w-esp;}
+function palabra(c,txt,x,y,tam,esp,tinta,centro){const w=anchoPal(c,txt,tam,esp);c.font=fuente(tam);c.fillStyle=tinta;c.textBaseline='alphabetic';let px=centro?x-w/2:x;for(const ch of txt){c.fillText(ch,px,y);px+=c.measureText(ch).width+esp;}}
+function respaldo(c,v,x,y,centro){const lg=v.tinta===W?logoB:logoN,rel=lg.naturalWidth?lg.naturalHeight/lg.naturalWidth:.27,lw=320,t='Un juego de';c.font='700 56px Montserrat, sans-serif';c.fillStyle=v.tinta===W?'#8C96A3':'#4a5260';c.textBaseline='middle';const a=c.measureText(t).width,tot=a+28+lw,x0=centro?x-tot/2:x;c.fillText(t,x0,y);if(lg.naturalWidth)c.drawImage(lg,x0+a+28,y-lw*rel/2,lw,lw*rel);c.textBaseline='alphabetic';}
+function dibujar(v){
+  const cv=document.createElement('canvas'),c=cv.getContext('2d');
+  if(v.t==='icono'){cv.width=cv.height=1024;if(v.tile){c.fillStyle=v.fondo;rr(c,0,0,1024,1024,225);c.fill();icono(c,0,0,1024,v.tinta);}else icono(c,112,112,800,v.tinta);return cv;}
+  if(v.t==='h'){const pad=120,ic=520,tam=230,esp=26,gap=70,tw=anchoPal(c,'QWERTY',tam,esp);cv.width=Math.ceil(pad*2+ic+gap+tw);cv.height=v.resp?860:760;
+    if(v.fondo){c.fillStyle=v.fondo;c.fillRect(0,0,cv.width,cv.height);}
+    icono(c,pad,(cv.height-ic)/2,ic,v.tinta);const tx=pad+ic+gap,base=v.resp?cv.height/2+10:cv.height/2+70;
+    palabra(c,'QWERTY',tx,base,tam,esp,v.tinta);c.fillStyle=R;c.fillRect(tx+6,base+38,150,20);
+    if(v.resp)respaldo(c,v,tx+6,base+150,false);return cv;}
+  const W2=1500,ic=720,tam=200,esp=24;cv.width=W2;cv.height=v.resp?1700:1480;if(v.fondo){c.fillStyle=v.fondo;c.fillRect(0,0,cv.width,cv.height);}
+  icono(c,(W2-ic)/2+20,120,ic,v.tinta);const base=120+ic+250;palabra(c,'QWERTY',W2/2,base,tam,esp,v.tinta,true);c.fillStyle=R;c.fillRect(W2/2-80,base+42,160,20);
+  if(v.resp)respaldo(c,v,W2/2,base+190,true);return cv;}
+function svgIcono(v){const fondo=v.tile?`<rect width="120" height="120" rx="26" fill="${v.fondo}"/>`:'';const g=v.tile?qbit(v.tinta):`<g transform="translate(13 13) scale(.78)">${qbit(v.tinta)}</g>`;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024">${fondo}${g}</svg>`;}
+function bajar(url,nombre){const a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
+async function armar(){
+  try{await Promise.all([document.fonts.load(fuente(100)),document.fonts.load('700 40px Montserrat')]);}catch(e){}
+  await Promise.all([logoB,logoN].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
+  const cont=document.getElementById('vers');
+  cont.innerHTML=VERS.map((v,i)=>`<div class="ver"><div class="pv ${v.pv}" id="pv${i}"></div><div><h3>${v.n}</h3><p class="mut" style="margin:2px 0 0;font-size:14px">${v.d}</p></div><div class="bt"><button class="p" data-i="${i}" data-f="png">Descargar PNG</button>${v.t==='icono'?`<button data-i="${i}" data-f="svg">Descargar SVG</button>`:''}</div></div>`).join('');
+  VERS.forEach((v,i)=>{v.cv=dibujar(v);document.getElementById('pv'+i).appendChild(v.cv);});
+  cont.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=VERS[b.dataset.i];
+    if(b.dataset.f==='svg')bajar(URL.createObjectURL(new Blob([svgIcono(v)],{type:'image/svg+xml'})),v.arch+'.svg');
+    else v.cv.toBlob(bl=>bajar(URL.createObjectURL(bl),v.arch+'.png'),'image/png');});
+}
+armar();
+
 const SW=[['Noche','#070A10','Fondo principal'],['Panel','#0F1722','Tarjetas y HUD'],['Holograma','#7FDCFF','Jugador, mira, datos'],['Blanco','#F5F8FB','Logo y texto'],['Rojo Basilio','#D11C1C','Acción y bit'],['Gris','#8C96A3','Texto secundario']];
 document.getElementById('sw').innerHTML=SW.map(([n,h,u])=>`<div><i style="background:${h}"></i><p><b>${n}</b><span class="mono">${h}</span><br><span class="mut">${u}</span></p></div>`).join('');
 const apps=['','','','','','','','','','','',''];
