@@ -550,8 +550,8 @@ function loop(now) {
   const turbo = corre;
   if (lentoT > 0) lentoT -= dtR;
   // láser dorado: te frena de golpe al 35 % y en ~2 s se te pasa poco a poco
-  const lento = 1 - .65 * Math.min(1, Math.max(0, lentoT) / .9);
-  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * lento; // gigante: pasos más largos
+  const freno = 1 - .65 * Math.min(1, Math.max(0, lentoT) / .9);
+  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * freno; // gigante: pasos más largos
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
