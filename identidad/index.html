@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Identidad QWERTY</title>
+<meta name="claude:search" content="Manual de identidad del videojuego QWERTY, un juego de El Ingeniero Basilio. Explica qué es el juego, muestra diez propuestas de ícono de estilo minimalista tecnológico y define logo, colores, tipografía, voz y aplicaciones. Fondo oscuro de noche digital con cian holográfico y rojo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: brand book of a game studio, confident and clean
+   IDEA   a Silicon Valley game studio's press kit: dark product page, big mark, exact grid of icon tiles
+   PICTURE the Q-bit mark huge on a holographic grid, then ten icon tiles at app-icon size
+   COLOUR night #070A10, hologram cyan #7FDCFF, Basilio red #D11C1C, white
+   TYPE   Montserrat 800/900 display + Montserrat text, IBM Plex Mono for HUD figures
+   LAYOUT hero mark band full width; sections as full-width bands; phone stacks */
+:root{color-scheme:dark;--bg:#070A10;--panel:#0F1722;--line:#1E2A38;--ink:#F5F8FB;--mut:#8C96A3;--cian:#7FDCFF;--rojo:#D11C1C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,44px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.mut{color:var(--mut)}
+.mono{font-family:'IBM Plex Mono',monospace}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;padding:8px 12px;border-radius:8px}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--ink);background:var(--panel);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:64px}
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 70% 40%,#0d2233 0%,var(--bg) 60%)}
+.hero .grid{position:absolute;inset:0;opacity:.35;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(70% 70% at 70% 50%,#000,transparent)}
+.hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.mark{width:min(100%,420px);aspect-ratio:1;justify-self:center}
+.word{font-weight:900;font-size:clamp(56px,10vw,128px);letter-spacing:.06em;line-height:.95}
+.bar{width:84px;height:8px;background:var(--rojo);margin:18px 0}
+.endorse{display:flex;align-items:center;gap:12px;color:var(--mut);font-weight:700}
+.endorse img{height:30px;width:auto}
+.pitch{font-size:clamp(18px,2vw,21px);margin-top:20px;max-width:34ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tag{display:inline-block;font:600 12px 'IBM Plex Mono',monospace;color:var(--cian);border:1px solid #23485e;border-radius:6px;padding:2px 8px;margin-bottom:10px}
+.tag.prop{color:#ffb4b4;border-color:#5a2222}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:20px}
+.facts div{background:var(--bg);padding:16px}
+.facts b{display:block;font:600 22px 'IBM Plex Mono',monospace;color:var(--cian)}
+.facts span{font-size:14px;color:var(--mut)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px;margin-top:24px}
+.ic{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ic.rec{border-color:var(--cian)}
+.ic .big{width:100%;aspect-ratio:1;border-radius:22%;display:block}
+.ic .row{display:flex;align-items:center;gap:10px}
+.ic .row svg{width:32px;height:32px;border-radius:8px;flex:none}
+.ic .row svg.s{width:20px;height:20px;border-radius:5px}
+.ic h3{font-size:16px;margin:0}
+.ic p{font-size:14px;color:var(--mut);margin:0}
+.lock{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.lock .card{display:flex;align-items:center;justify-content:center;min-height:200px}
+.light{background:#F5F8FB;color:#0B0B0B}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.sw div{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.sw i{display:block;height:96px}
+.sw p{margin:0;padding:10px 12px;font-size:14px}
+.sw p b{display:block}
+.ty{display:grid;gap:14px}
+.ty div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:12px}
+.do{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.do ul{margin:0;padding-left:18px}
+.do li{margin-bottom:6px}
+.apps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px}
+.phone{background:#000;border-radius:36px;padding:16px;border:6px solid #1b2430;max-width:300px;margin:0 auto;width:100%}
+.home{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 8px}
+.home div{text-align:center;font-size:11px;color:#cfd6de}
+.home svg,.home i{width:100%;aspect-ratio:1;border-radius:22%;display:block;margin-bottom:4px}
+.home i{background:#1b2430}
+.splash{aspect-ratio:16/9;border-radius:14px;overflow:hidden;position:relative;background:radial-gradient(90% 90% at 50% 45%,#0e2436,#050709);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line)}
+.splash .w{font-weight:900;font-size:clamp(28px,5vw,52px);letter-spacing:.08em}
+.load{width:46%;height:6px;background:#132131;border-radius:3px;overflow:hidden}
+.load i{display:block;height:100%;width:64%;background:var(--cian)}
+.hud{font:600 13px 'IBM Plex Mono',monospace;color:var(--mut);line-height:1.7;background:rgba(5,8,13,.7);border-left:3px solid var(--rojo);padding:10px 14px;display:inline-block}
+.hud b{color:var(--cian)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:10px;font-weight:800;letter-spacing:.06em;border:0;font-family:inherit;font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:760px){.hgrid,.apps{grid-template-columns:minmax(0,1fr)}.mark{width:min(80%,320px);order:-1}.ty div{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.45}}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Secciones">
+<a href="#que-es">Qué es</a><a href="#iconos">10 íconos</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
+</nav>
+
+<header class="band hero">
+<div class="grid"></div>
+<div class="in hgrid">
+<div>
+<div class="word">QWERTY</div>
+<div class="bar"></div>
+<div class="endorse"><span>Un juego de</span><img src="/identidad/logo-basilio.png" alt="El Ingeniero Basilio"></div>
+<p class="pitch">Eres un holograma dentro de una ciudad digital que se arma a tu paso. Explórala, destrúyela y desármala pieza por pieza.</p>
+</div>
+<svg class="mark" id="heroMark" viewBox="0 0 120 120" role="img" aria-label="Ícono Q-bit de QWERTY"></svg>
+</div>
+</header>
+
+<section class="band" id="que-es"><div class="in">
+<h2>QWERTY es un juego de mundo abierto para el navegador</h2>
+<p class="mut">Se juega en computadora y en celular, sin instalar nada. Estado actual: prototipo v0.4. Lo marcado como <span class="tag prop" style="margin:0">propuesta</span> todavía está por decidir.</p>
+<div class="facts">
+<div><b>v0.4</b><span>prototipo jugable</span></div>
+<div><b>5</b><span>barrios en la ciudad</span></div>
+<div><b>120 m</b><span>altura para la explosión nuclear</span></div>
+<div><b>Q · E</b><span>las teclas de los poderes</span></div>
+</div>
+<div class="cols" style="margin-top:24px">
+<div class="card"><span class="tag">El nombre</span><h3>Las primeras seis letras del teclado</h3><p class="mut">El mundo se controla con el teclado y dos de esas letras son tus poderes: Q para la caída que explota y E para la mira que descompone.</p></div>
+<div class="card"><span class="tag">Tú</span><h3>Un holograma</h3><p class="mut">Corres a 86 km/h, saltas, planeas y dejas una estela roja de luz. Al correr rompes lo que tienes enfrente.</p></div>
+<div class="card"><span class="tag">El mundo</span><h3>Una ciudad digital viva</h3><p class="mut">Rascacielos, distrito, zona industrial, parque digital y una obra roja con grúas. Autos y personas holográficas, ciclo de día y noche.</p></div>
+<div class="card"><span class="tag prop">Historia · propuesta</span><h3>La ciudad aprende de ti</h3><p class="mut">Despiertas en una simulación que se construye cuando te acercas. Para salir hay que entender cómo está hecha: desarmarla es la forma de aprenderla.</p></div>
+</div>
+<h3 style="margin-top:32px">Los cinco pilares</h3>
+<div class="cols" style="margin-top:12px">
+<div class="card"><span class="tag">Explorar</span><p class="mut" style="margin:0">Ciudad abierta con radar que gira contigo y te dice hacia dónde vas.</p></div>
+<div class="card"><span class="tag">Materializar</span><p class="mut" style="margin:0">Todo se arma con cubitos digitales cuando te acercas.</p></div>
+<div class="card"><span class="tag">Destruir</span><p class="mut" style="margin:0">Mientras más alto caes con Q, más grande la explosión.</p></div>
+<div class="card"><span class="tag">Descomponer</span><p class="mut" style="margin:0">Con E desarmas cualquier cosa en sus piezas, como una vista explotada de ingeniería.</p></div>
+<div class="card"><span class="tag prop">Aprender · propuesta</span><p class="mut" style="margin:0">Cada pieza con su nombre real: losa, columna, chasis, pluma.</p></div>
+</div>
+<div class="cols" style="margin-top:16px">
+<div class="card"><span class="tag prop">Público · propuesta</span><p class="mut" style="margin:0">De 12 a 30 años: jugadores casuales, seguidores de El Ingeniero Basilio y curiosos de cómo se construyen las cosas.</p></div>
+<div class="card"><span class="tag">Plataformas</span><p class="mut" style="margin:0">Navegador en computadora y celular, publicado desde GitHub.</p></div>
+<div class="card"><span class="tag prop">Siguiente · propuesta</span><p class="mut" style="margin:0">Bits para recoger, retos contra reloj, BIT como guía, modo constructor y ranking.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="iconos" style="background:#0A0F17"><div class="in">
+<h2>Diez íconos con estilo de estudio de Silicon Valley</h2>
+<p class="mut">Formas geométricas, trazo uniforme, máximo tres colores y legibles a 20 px, el tamaño de una pestaña. Al lado de cada uno va su prueba en chico. Recomendado: el 2.</p>
+<div class="icons" id="icons"></div>
+</div></section>
+
+<section class="band" id="logo"><div class="in">
+<h2>El logo: ícono Q-bit más la palabra QWERTY</h2>
+<p class="mut">El anillo es la Q; el cuadro rojo es un bit, la pieza mínima de la que está hecho todo el mundo del juego. El respaldo «Un juego de El Ingeniero Basilio» acompaña al logo en portadas, tiendas y videos.</p>
+<div class="lock" style="margin-top:20px">
+<div class="card"><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 120 120" width="76" class="mk" data-f="#F5F8FB"></svg><div><div style="font-weight:900;font-size:40px;letter-spacing:.06em;line-height:1">QWERTY</div><div style="width:40px;height:5px;background:var(--rojo);margin-top:8px"></div></div></div></div>
+<div class="card light"><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 120 120" width="76" class="mk" data-f="#0B0B0B"></svg><div><div style="font-weight:900;font-size:40px;letter-spacing:.06em;line-height:1">QWERTY</div><div style="width:40px;height:5px;background:var(--rojo);margin-top:8px"></div></div></div></div>
+<div class="card" style="flex-direction:column;gap:10px"><svg viewBox="0 0 120 120" width="88" class="mk" data-f="#F5F8FB"></svg><div style="font-weight:900;font-size:30px;letter-spacing:.08em">QWERTY</div><div class="mut" style="font-size:13px;font-weight:700">Un juego de El Ingeniero Basilio</div></div>
+</div>
+<div class="cols" style="margin-top:16px">
+<div class="card"><h3>Espacio libre</h3><p class="mut" style="margin:0">Alrededor del logo deja libre la altura del cuadro rojo. Nada entra en esa zona.</p></div>
+<div class="card"><h3>Tamaño mínimo</h3><p class="mut" style="margin:0">Ícono: 20 px en pantalla. Logo con palabra: 120 px de ancho.</p></div>
+<div class="card"><h3>Ícono de app</h3><p class="mut" style="margin:0">Fondo noche #070A10, anillo blanco, bit rojo. Esquinas al 22 %.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="color" style="background:#0A0F17"><div class="in">
+<h2>Color: noche, holograma y el rojo de Basilio</h2>
+<p class="mut">El rojo es el mismo de El Ingeniero Basilio y une al juego con la marca. Se usa poco: marca lo importante.</p>
+<div class="sw" style="margin-top:20px" id="sw"></div>
+</div></section>
+
+<section class="band" id="tipografia"><div class="in">
+<h2>Tipografía: las mismas letras de la marca Basilio</h2>
+<div class="ty" style="margin-top:16px">
+<div><span class="mut mono">Montserrat 900</span><span style="font-weight:900;font-size:44px;letter-spacing:.06em;line-height:1">QWERTY</span></div>
+<div><span class="mut mono">Montserrat 800</span><span style="font-weight:800;font-size:30px;line-height:1.1">Títulos y botones</span></div>
+<div><span class="mut mono">Montserrat 500</span><span style="font-weight:500;font-size:17px">Texto corrido, ayudas y descripciones del juego.</span></div>
+<div><span class="mut mono">IBM Plex Mono</span><span class="mono" style="font-size:16px;color:var(--cian)">VELOCIDAD 86 km/h · ALTURA 120.0 m</span></div>
+</div>
+</div></section>
+
+<section class="band" id="voz" style="background:#0A0F17"><div class="in">
+<h2>Voz: clara, técnica y con humor</h2>
+<div class="do" style="margin-top:16px">
+<div class="card"><span class="tag">Sí</span><ul class="mut"><li>Frases cortas en español: «Apunta. Descompón.»</li><li>Datos reales de ingeniería: losa, columna, chasis.</li><li>Números exactos en el HUD: 86 km/h, 120 m.</li><li>Tutear al jugador.</li></ul></div>
+<div class="card"><span class="tag prop">No</span><ul class="mut"><li>Violencia contra personas reales o marcas reales.</li><li>Tecnicismos sin explicar.</li><li>Textos largos en pantalla mientras juegas.</li><li>Mezclar logos de otras marcas.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="aplicaciones"><div class="in">
+<h2>Aplicaciones</h2>
+<div class="apps" style="margin-top:20px">
+<div class="phone"><div class="home" id="home"></div></div>
+<div style="display:grid;gap:16px">
+<div class="splash"><svg viewBox="0 0 120 120" width="72" class="mk" data-f="#F5F8FB"></svg><div class="w">QWERTY</div><div class="load"><i class="pulse"></i></div><div class="mono mut" style="font-size:13px">Materializando ciudad · 64 %</div></div>
+<div class="cols">
+<div class="card"><div class="hud">SECTOR E-5 · RASCACIELOS<br>VELOCIDAD <b>86 km/h</b><br>ALTURA <b>42.0 m</b></div><p class="mut" style="margin:10px 0 0;font-size:14px">HUD del juego</p></div>
+<div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><button class="btn" style="background:var(--rojo);color:#fff">JUGAR</button><button class="btn" style="background:transparent;color:var(--cian);border:2px solid var(--cian)">DESCOMPONER</button><p class="mut" style="margin:0;font-size:14px">Botones: rojo para la acción principal</p></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="reglas" style="background:#0A0F17"><div class="in">
+<h2>Reglas del logo</h2>
+<div class="cols" style="margin-top:16px" id="malos"></div>
+</div></section>
+
+<footer class="band"><div class="in">QWERTY · Un juego de El Ingeniero Basilio · Manual de identidad v1, diciembre 2026. Las partes marcadas como propuesta están por decidir.</div></footer>
+
+<script>
+{
+const B='#070A10',W='#F5F8FB',C='#7FDCFF',R='#D11C1C';
+const qbit=(f=W,a=R)=>`<path d="M84.3 67.6 A28 28 0 1 0 67.6 84.3" fill="none" stroke="${f}" stroke-width="13" stroke-linecap="butt"/><rect x="73" y="73" width="20" height="20" rx="3" fill="${a}"/>`;
+const ICONS=[
+['Tecla','Una tecla con la Q; la colita roja es la acción.',`<rect x="20" y="20" width="80" height="80" rx="22" fill="none" stroke="${W}" stroke-width="6"/><circle cx="60" cy="58" r="17" fill="none" stroke="${W}" stroke-width="9"/><line x1="68" y1="66" x2="81" y2="79" stroke="${R}" stroke-width="9" stroke-linecap="round"/>`],
+['Q-bit','Anillo más un bit rojo: la pieza mínima del mundo.',qbit()],
+['Cursor','La colita es un puntero: tú dentro de la ciudad.',`<circle cx="56" cy="56" r="28" fill="none" stroke="${W}" stroke-width="11"/><path d="M66 64 L94 74 L82 79 L92 92 L86 97 L76 84 L68 92 Z" fill="${R}"/>`],
+['QW','Monograma en rejilla: Q arriba, W abajo.',`<circle cx="60" cy="40" r="16" fill="none" stroke="${W}" stroke-width="9"/><rect x="69" y="49" width="10" height="10" fill="${R}"/><polyline points="30,70 42,96 54,78 66,96 78,78 90,96" fill="none" stroke="${C}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`],
+['Vóxel','Un cubo isométrico: el bloque con que se arma todo.',`<path d="M60 22 L92 40 L60 58 L28 40 Z" fill="${C}"/><path d="M28 40 L60 58 L60 96 L28 78 Z" fill="${W}"/><path d="M92 40 L60 58 L60 96 L92 78 Z" fill="#5d7183"/><rect x="82" y="84" width="14" height="14" fill="${R}"/>`],
+['Q partida','La Q separada en dos: el poder de descomponer.',`<path d="M56 30 A28 28 0 0 0 56 86" fill="none" stroke="${W}" stroke-width="12"/><path d="M64 24 A28 28 0 0 1 64 80" fill="none" stroke="${C}" stroke-width="12"/><line x1="74" y1="74" x2="90" y2="90" stroke="${R}" stroke-width="12" stroke-linecap="round"/>`],
+['Píxel','Una Q de 5×5 cuadros, lista para un favicon.',(()=>{const P=['.XXX.','X...X','X...X','X..R.','.XX.R'];let s='';P.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')s+=`<rect x="${25+x*14}" y="${25+y*14}" width="14" height="14" fill="${c==='R'?R:W}"/>`}));return s})()],
+['Órbita','El bit gira alrededor de la Q, como el radar.',`<circle cx="60" cy="60" r="40" fill="none" stroke="${C}" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="60" r="24" fill="none" stroke="${W}" stroke-width="10"/><circle cx="88.3" cy="88.3" r="8" fill="${R}"/>`],
+['Cursor de texto','La colita parpadea como al escribir en el teclado.',`<circle cx="54" cy="56" r="26" fill="none" stroke="${W}" stroke-width="11"/><rect x="80" y="70" width="8" height="32" rx="2" fill="${R}"/>`],
+['Capas','Tres capas que se materializan una sobre otra.',`<rect x="40" y="18" width="62" height="62" rx="16" fill="none" stroke="${C}" stroke-opacity=".35" stroke-width="4"/><rect x="30" y="28" width="62" height="62" rx="16" fill="none" stroke="${C}" stroke-opacity=".7" stroke-width="4"/><rect x="20" y="38" width="62" height="62" rx="16" fill="${W}"/><circle cx="51" cy="67" r="14" fill="none" stroke="${B}" stroke-width="7"/><line x1="58" y1="74" x2="68" y2="84" stroke="${R}" stroke-width="7" stroke-linecap="round"/>`]];
+const tile=(inner,cls='')=>`<svg ${cls} viewBox="0 0 120 120" style="background:${B}" aria-hidden="true">${inner}</svg>`;
+document.getElementById('icons').innerHTML=ICONS.map(([n,d,s],i)=>`<div class="ic${i===1?' rec':''}">${tile(s,'class="big"')}<div class="row">${tile(s)}${tile(s,'class="s"')}<h3>${i+1} · ${n}${i===1?' <span class="tag" style="margin:0 0 0 4px">recomendado</span>':''}</h3></div><p>${d}</p></div>`).join('');
+document.getElementById('heroMark').innerHTML=`<rect x="4" y="4" width="112" height="112" rx="26" fill="${B}" stroke="#1E2A38"/>`+qbit();
+document.querySelectorAll('svg.mk').forEach(s=>s.innerHTML=qbit(s.dataset.f));
+const SW=[['Noche','#070A10','Fondo principal'],['Panel','#0F1722','Tarjetas y HUD'],['Holograma','#7FDCFF','Jugador, mira, datos'],['Blanco','#F5F8FB','Logo y texto'],['Rojo Basilio','#D11C1C','Acción y bit'],['Gris','#8C96A3','Texto secundario']];
+document.getElementById('sw').innerHTML=SW.map(([n,h,u])=>`<div><i style="background:${h}"></i><p><b>${n}</b><span class="mono">${h}</span><br><span class="mut">${u}</span></p></div>`).join('');
+const apps=['','','','','','','','','','','',''];
+document.getElementById('home').innerHTML=apps.map((_,i)=>i===5?`<div>${tile(qbit())}QWERTY</div>`:'<div><i></i>&nbsp;</div>').join('');
+const MAL=[['No estirar ni deformar','scale(1.5,1)'],['No cambiar el rojo del bit','hue'],['No quitar el bit rojo','sin'],['No ponerlo sobre fotos sin fondo','foto']];
+document.getElementById('malos').innerHTML=MAL.map(([t,k])=>{let s=qbit();if(k==='hue')s=qbit(W,'#2ecc71');if(k==='sin')s=`<path d="M84.3 67.6 A28 28 0 1 0 67.6 84.3" fill="none" stroke="${W}" stroke-width="13"/>`;const tr=k.startsWith('scale')?`transform="translate(-30 0) ${k}"`:'';const bg=k==='foto'?'background:repeating-linear-gradient(45deg,#d9a25a 0 14px,#3d6b8a 14px 28px)':'background:'+B;return `<div class="card" style="text-align:center"><svg viewBox="0 0 120 120" width="96" style="${bg};border-radius:20px"><g ${tr}>${s}</g><line x1="10" y1="110" x2="110" y2="10" stroke="${R}" stroke-width="4"/></svg><p class="mut" style="margin:10px auto 0">${t}</p></div>`}).join('');
+}
+</script>
+</body>
+</html>
