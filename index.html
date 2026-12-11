@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>QWERTY · El Ingeniero Basilio</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+*{margin:0;box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.hud{position:fixed;left:18px;top:16px;pointer-events:none}
+.hud img{height:30px;display:block;margin-bottom:10px}
+.hud .juego{font:900 26px Montserrat;letter-spacing:.32em;padding-left:12px;border-left:4px solid #D11C1C}
+.hud .dat{margin-top:10px;font:600 13px 'IBM Plex Mono';color:#9CA3AF;line-height:1.7}
+.hud .dat b{color:#7fdcff;font-weight:600}
+#mapa{position:fixed;right:16px;top:16px;width:170px;height:170px;border:1px solid rgba(56,189,248,.5);background:#05080d}
+.mapt{position:fixed;right:16px;top:190px;width:170px;font:600 10px 'IBM Plex Mono';letter-spacing:.2em;color:#FF5A5A;text-align:right}
+.ayuda{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 260px);white-space:normal!important;text-align:center;line-height:1.6;font:500 12px Montserrat;color:#9CA3AF;background:rgba(11,11,11,.7);border:1px solid #2A2A2F;padding:7px 12px;white-space:nowrap}
+.ayuda b{color:#E7E8EA}
+#joy{position:fixed;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(56,189,248,.5);background:rgba(5,8,13,.45);display:none;touch-action:none}
+#brinco{position:fixed;right:28px;bottom:76px;width:96px;height:96px;border-radius:50%;border:2px solid rgba(209,28,28,.8);background:rgba(209,28,28,.25);color:#fff;font:900 12px Montserrat;letter-spacing:.15em;display:none;touch-action:none}
+#raton{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font:700 15px Montserrat;background:rgba(11,11,11,.85);border:1px solid #D11C1C;padding:10px 16px;opacity:0;transition:opacity .3s;pointer-events:none}
+#joyk{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(209,28,28,.85);transform:translate(-50%,-50%)}
+@media (pointer:coarse){#joy{display:block}#brinco{display:block}.ayuda{display:none}}
+#inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,rgba(3,6,11,.35),rgba(3,6,11,.92));transition:opacity .6s}
+#inicio.fuera{opacity:0;pointer-events:none}
+#inicio img{height:46px}
+#inicio h1{font:900 clamp(56px,12vw,120px) Montserrat;letter-spacing:.28em;margin-right:-.28em;line-height:1}
+#inicio .sub{font:300 14px Montserrat;letter-spacing:.45em;color:#cfd6df;text-transform:uppercase}
+#inicio .ver{font:600 11px 'IBM Plex Mono';letter-spacing:.25em;color:#FF5A5A}
+#jugar{margin-top:14px;font:900 16px Montserrat;letter-spacing:.3em;color:#fff;background:#D11C1C;border:0;padding:16px 46px;cursor:pointer}
+#jugar:hover{background:#ef2a2a}
+#salir{position:fixed;right:16px;bottom:16px;font:700 12px Montserrat;letter-spacing:.2em;color:#E7E8EA;background:rgba(11,11,11,.8);border:1px solid #2A2A2F;padding:9px 14px;cursor:pointer}
+#salir:hover{border-color:#D11C1C}
+#adios{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#03060b;font:900 28px Montserrat;letter-spacing:.2em}
+#adios span{font:500 14px Montserrat;letter-spacing:0;color:#9CA3AF}
+</style></head>
+<body>
+<canvas id="gl"></canvas>
+<div class="hud"><img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"><div class="juego">QWERTY</div>
+  <div class="dat"><span id="zona">SECTOR A-1</span><br>RECORRIDO <b id="dist">0000 m</b><br>VELOCIDAD <b id="vel">00 km/h</b><br>ALTURA <b id="salto">0.0 m</b><br>HORA <b id="hora">21:00</b> · <b id="sonido">SONIDO SÍ</b></div></div>
+<canvas id="mapa" width="340" height="340"></canvas><div class="mapt">MAPA · AQUÍ ESTÁS</div>
+<div class="ayuda"><b>WASD / flechas</b> caminar · <b>Shift</b> correr (rompe todo) · <b>Espacio</b> saltar / subir (suelta = planear) · <b>Q</b> caída que destruye · <b>Mouse</b> mirar · <b>Esc</b> soltar mouse · <b>Rueda</b> zoom · <b>T</b> hora · <b>M</b> sonido</div>
+<div id="raton">Haz clic en la pantalla para mirar con el mouse</div>
+<div id="joy"><div id="joyk"></div></div>
+<button id="brinco">SALTAR</button>
+<div id="inicio"><img src="assets/logo-basilio.png" alt=""><h1>QWERTY</h1><div class="sub">Ciudad digital</div><div class="ver">PROTOTIPO 0.1</div><button id="jugar">JUGAR</button></div>
+<button id="salir">SALIR</button>
+<div id="adios">QWERTY CERRADO<span>Ya puedes cerrar esta pestaña.</span></div>
+<script>
+  // mantiene vivo el servidor local mientras la pestaña esté abierta
+  // y se recarga solo cuando cambia un archivo del juego
+  // solo en tu Mac (servidor.py): en línea no hay latido ni botón SALIR
+  const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  if (!local) document.getElementById('salir').style.display = 'none';
+  let verIni = null;
+  const latido = () => fetch('/latido', { cache: 'no-store' }).then(r => r.text()).then(v => {
+    if (verIni === null) verIni = v; else if (v !== verIni) location.reload();
+  }).catch(() => {});
+  if (local) { latido(); setInterval(latido, 1000); }
+  document.getElementById('salir').onclick = () => {
+    fetch('/salir').catch(() => {}); document.getElementById('adios').style.display = 'flex';
+    setTimeout(() => window.close(), 300);
+  };
+</script>
+<script type="module" src="src/main.js"></script>
+</body></html>
