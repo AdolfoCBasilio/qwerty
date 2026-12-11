@@ -102,6 +102,8 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 #miraInfo{position:absolute;left:50%;top:84px;transform:translateX(-50%);white-space:nowrap;font:800 15px Montserrat;letter-spacing:.14em;color:#fff;text-align:center;text-shadow:0 1px 4px #000}
 #miraInfo span{font:600 11px 'IBM Plex Mono';color:#7fdcff;letter-spacing:.2em}
 #mira.fijo #miraInfo span{color:#FF8A8A}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,transparent 55%,rgba(56,189,248,.28) 100%);box-shadow:inset 0 0 0 2px rgba(127,220,255,.25)}
+body.lento::after{opacity:1}
 #flash{position:fixed;inset:0;background:#fff8e6;opacity:0;pointer-events:none;z-index:15}
 #potencia{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:700 14px 'IBM Plex Mono';letter-spacing:.2em;color:#E7E8EA;background:rgba(11,11,11,.7);border:1px solid #D11C1C;padding:8px 14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #potencia.ve{opacity:1}#potencia b{color:#FF5A5A}

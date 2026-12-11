@@ -300,11 +300,15 @@ function actualizaEstela(corriendo) {
 }
 const hSalto = document.getElementById('salto');
 const camPos = new THREE.Vector3(), mira = new THREE.Vector3(), apunta = new THREE.Vector3(); let camY = 0, inclina = 0, ddS = 7.5;
-let aparece = 0; // el holograma también se materializa con partículas al empezar
+let aparece = 0, lento = 1; // lento: velocidad del mundo (1 = normal) // el holograma también se materializa con partículas al empezar
 document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta(); document.getElementById('inicio').classList.add('fuera'); document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); };
 
 function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+  // con la mira puesta todo va en cámara lenta (20 %) hasta que disparas; la cámara y la mira siguen a velocidad normal
+  const dtR = Math.min(.05, (now - last) / 1000); last = now;
+  lento += ((poder.activa ? .2 : 1) - lento) * Math.min(1, dtR * 8);
+  document.body.classList.toggle('lento', lento < .7);
+  const dt = dtR * lento; t += dt;
   // entrada
   let ix = 0, iz = 0;
   if (jugando) {
@@ -321,9 +325,9 @@ function loop(now) {
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
-  ka += ((poder.activa ? 1 : 0) - ka) * Math.min(1, dt * 7);
+  ka += ((poder.activa ? 1 : 0) - ka) * Math.min(1, dtR * 7);
   const fovMeta2 = fovMeta - 14 * ka;
-  if (Math.abs(cam.fov - fovMeta2) > .05) { cam.fov += (fovMeta2 - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
+  if (Math.abs(cam.fov - fovMeta2) > .05) { cam.fov += (fovMeta2 - cam.fov) * Math.min(1, dtR * 6); cam.updateProjectionMatrix(); }
   if (m > .05) {
     // dirección relativa a la cámara
     const ang = Math.atan2(-ix, iz) + camYaw + Math.PI;
@@ -377,15 +381,15 @@ function loop(now) {
   } else P.y += (suelo - P.y) * Math.min(1, dt * 14);
   S.fog.density = densBase / (1 + P.y / 35); // desde arriba se ve más lejos
   boom.update(dt);
-  poder.update(t, dt);
+  poder.update(t, dtR);
   // apuntando: el holograma voltea hacia donde apunta la mira
-  if (poder.activa) { let d = camYaw + Math.PI - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); rumbo += d * Math.min(1, dt * 8); }
+  if (poder.activa) { let d = camYaw + Math.PI - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); rumbo += d * Math.min(1, dtR * 8); }
   // medidor de potencia mientras caes con Q
   if (!enPiso && rapido) {
     const c = Math.max(0, altMax - suelo), nuc = c >= ALTURA_NUCLEAR;
     hPot.className = nuc ? 've nuc' : 've'; hPot.innerHTML = nuc ? '☢ NUCLEAR' : `POTENCIA <b>${Math.round(c / ALTURA_NUCLEAR * 100)} %</b>`;
   } else hPot.className = '';
-  if (avisoT > 0 && (avisoT -= dt) <= 0) hAviso.classList.remove('ve');
+  if (avisoT > 0 && (avisoT -= dtR) <= 0) hAviso.classList.remove('ve');
   // pasos digitales (al ritmo de las piernas del holograma) y viento al correr
   if (enPiso && velAct > .6) { const antes = Math.floor(pasoF / Math.PI); pasoF += dt * (corre ? 17 : 7.5); if (Math.floor(pasoF / Math.PI) !== antes) sonido.paso(corre); }
   actualizaEstela(corre && velAct > 8);
@@ -406,24 +410,24 @@ function loop(now) {
   // desde arriba la cámara se inclina hacia abajo. Antes se prendía de golpe al cruzar el horizonte (salto);
   // ahora entra poco a poco según hacia dónde miras y se suaviza en el tiempo
   const mezcla = THREE.MathUtils.smoothstep(camPitch, -.35, .45);
-  inclina += (Math.min(.75, altCam / 70) * mezcla - inclina) * Math.min(1, dt * 3);
+  inclina += (Math.min(.75, altCam / 70) * mezcla - inclina) * Math.min(1, dtR * 3);
   const pitchTot = Math.min(1.55, camPitch + inclina);
   // si miras hacia arriba, la cámara no se mete bajo el piso: se queda a ras y levanta la vista
   const kb = Math.min(1, camBoom / 60); // tras la nuclear la cámara se aleja y mira el hongo
   const pitch = THREE.MathUtils.lerp(Math.max(-.08, pitchTot), .1, kb), alzar = Math.max(0, -.08 - pitchTot);
   // tras una explosión grande la cámara se aleja; en cuanto te mueves (flechas, WASD o joystick) regresa rápido a la vista normal
-  if (camBoom > 0) camBoom = (m > .05 || K.Space) ? Math.max(0, camBoom - camBoom * Math.min(1, dt * 4) - dt * 15) : Math.max(0, camBoom - dt * (camBoom > 60 ? 4 : 9));
+  if (camBoom > 0) camBoom = (m > .05 || K.Space) ? Math.max(0, camBoom - camBoom * Math.min(1, dtR * 4) - dtR * 15) : Math.max(0, camBoom - dtR * (camBoom > 60 ? 4 : 9));
   const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom;
-  camY += (P.y - camY) * Math.min(1, dt * 5);
+  camY += (P.y - camY) * Math.min(1, dtR * 5);
   mira.set(P.x, 1.5 + camY + kb * 55, P.z);
   let dd = dist;
   for (let k = 1; k <= 12; k++) { const f = k / 12 * dist; const x = P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * f, z = P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * f; const y = 1.5 + camY + Math.sin(pitch) * f;
     if (y < 80 && ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < (ciudad.edificios.find(b => b.x === c.x && b.z === c.z)?.h || 0) + .5)) { dd = Math.max(1.6, f - .8); break; } }
-  ddS += (dd - ddS) * Math.min(1, dt * (dd < ddS ? 10 : 2.5)); dd = ddS;
+  ddS += (dd - ddS) * Math.min(1, dtR * (dd < ddS ? 10 : 2.5)); dd = ddS;
   const objetivo = new THREE.Vector3(P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * dd, 1.5 + camY + Math.sin(pitch) * dd, P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * dd);
   objetivo.y = Math.max(objetivo.y, ciudad.piso(objetivo.x, objetivo.z) + .35);
   if (ka > .001) { objetivo.x += Math.cos(camYaw + Math.PI) * 1.5 * ka; objetivo.z -= Math.sin(camYaw + Math.PI) * 1.5 * ka; } // sobre el hombro derecho
-  camPos.lerp(objetivo, t < .1 ? 1 : Math.min(1, dt * 6)); cam.position.copy(camPos);
+  camPos.lerp(objetivo, t < .1 ? 1 : Math.min(1, dtR * 6)); cam.position.copy(camPos);
   if (alzar > 0) {
     const dx = mira.x - camPos.x, dz = mira.z - camPos.z, h = Math.hypot(dx, dz) || 1;
     const el = Math.min(1.55, Math.atan2(mira.y - camPos.y, h) + alzar);
@@ -435,7 +439,7 @@ function loop(now) {
     apunta.set(camPos.x + Math.sin(f) * Math.cos(el) * 60, camPos.y + Math.sin(el) * 60, camPos.z + Math.cos(f) * Math.cos(el) * 60);
     cam.lookAt(mira.clone().lerp(apunta, ka));
   }
-  if (temblor > .001) { const a = Math.min(1, temblor) ** 2 * .9; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.rotation.z += (Math.random() - .5) * a * .05; temblor = Math.max(0, temblor - dt * (temblor > 1 ? .55 : 1.6)); }
+  if (temblor > .001) { const a = Math.min(1, temblor) ** 2 * .9; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.rotation.z += (Math.random() - .5) * a * .05; temblor = Math.max(0, temblor - dtR * (temblor > 1 ? .55 : 1.6)); }
 
   // HUD
   hDist.textContent = recorrido.toFixed(0).padStart(4, '0') + ' m';
