@@ -121,7 +121,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </head>
 <body>
 <nav class="scroll" aria-label="Secciones">
-<a href="#que-es">Qué es</a><a href="#personajes">Personajes</a><a href="#poderes">Poderes</a><a href="#policia">Policía</a><a href="#controles">Controles</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
+<a href="#que-es">Qué es</a><a href="#personajes">Personajes</a><a href="#bit">BIT</a><a href="#jugar">Cómo se juega</a><a href="#poderes">Poderes</a><a href="#policia">Policía</a><a href="#controles">Controles</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#aplicaciones">Aplicaciones</a><a href="#reglas">Reglas</a><a href="/" style="color:#fff;background:#D11C1C">JUGAR</a>
 </nav>
 
 <header class="band hero">
@@ -139,9 +139,10 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 
 <section class="band" id="que-es"><div class="in">
 <h2>QWERTY es un juego de mundo abierto para el navegador</h2>
-<p class="mut">Se juega en computadora y en celular, sin instalar nada. Estado actual: prototipo v0.9 (diciembre 2026). Lo marcado como <span class="tag prop" style="margin:0">propuesta</span> todavía está por decidir.</p>
+<p class="mut">Se juega en computadora y en celular, sin instalar nada. Estado actual: prototipo v1.0 (diciembre 2026). Lo marcado como <span class="tag prop" style="margin:0">propuesta</span> todavía está por decidir.</p>
 <div class="facts">
-<div><b>v0.9</b><span>prototipo jugable</span></div>
+<div><b>v1.0</b><span>prototipo con misiones y progreso</span></div>
+<div><b>10</b><span>misiones de 35 s a 3 min</span></div>
 <div><b>5</b><span>poderes y 5 barrios</span></div>
 <div><b>3</b><span>unidades de policía (★ a ★★★)</span></div>
 <div><b>45</b><span>refugios para esconderte</span></div>
@@ -159,12 +160,12 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <div class="card"><span class="tag">Materializar</span><p class="mut" style="margin:0">Todo se arma con cubitos digitales cuando te acercas.</p></div>
 <div class="card"><span class="tag">Destruir</span><p class="mut" style="margin:0">Dureza contra impacto: lo duro no se rompe corriendo. Carga la embestida, cae desde alto, hazte gigante o usa la bomba.</p></div>
 <div class="card"><span class="tag">Escapar</span><p class="mut" style="margin:0">Si destruyes mucho llega la policía. Rómpela, piérdela o métete a un refugio.</p></div>
-<div class="card"><span class="tag prop">Aprender · propuesta</span><p class="mut" style="margin:0">Cada pieza con su nombre real: losa, columna, chasis, pluma.</p></div>
+<div class="card"><span class="tag">Aprender</span><p class="mut" style="margin:0">Cuando descompones algo, BIT te dice qué era con su nombre real: columna, losa, chasis, pluma, contrapeso.</p></div>
 </div>
 <div class="cols" style="margin-top:16px">
 <div class="card"><span class="tag prop">Público · propuesta</span><p class="mut" style="margin:0">De 12 a 30 años: jugadores casuales, seguidores de El Ingeniero Basilio y curiosos de cómo se construyen las cosas.</p></div>
 <div class="card"><span class="tag">Plataformas</span><p class="mut" style="margin:0">Navegador en computadora y celular, publicado desde GitHub.</p></div>
-<div class="card"><span class="tag prop">Siguiente · propuesta</span><p class="mut" style="margin:0">Semáforos, gente que graba, noticias en pantallas, misiones y puntaje, modo héroe o villano y manejar autos.</p></div>
+<div class="card"><span class="tag prop">Siguiente · propuesta</span><p class="mut" style="margin:0">Semáforos, gente que graba, noticias en pantallas, modo héroe o villano y manejar autos.</p></div>
 </div>
 </div></section>
 
@@ -173,6 +174,80 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <h2>Personajes y elementos del mundo</h2>
 <p class="mut">Todo es original del juego: hologramas cian, máquinas grafito con luz en las orillas y el rojo de Basilio para lo que importa.</p>
 <div class="chars" id="chars"></div>
+</div></section>
+
+<section class="band" id="bit"><div class="in">
+<h2>BIT, tu guía dentro del juego</h2>
+<p class="mut">BIT · Basilio Edition es la mascota oficial de El Ingeniero Basilio. En QWERTY flota a tu lado en 3D, con el mismo modelo oficial v2 de los videos: casco blanco con franja roja, carcasa grafito, ojos blancos, manos flotantes y núcleo iB. No se rediseña.</p>
+<div class="apps" style="margin-top:20px">
+<div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(70% 70% at 50% 45%,#10243a,#05080d)"><img src="/identidad/bit-guia.png" alt="BIT en 3D, emoción curioso" style="width:min(100%,300px);height:auto"><span class="mono" style="color:#38bdf8;font-size:12px;letter-spacing:.2em;margin-top:8px">ASISTENTE OFICIAL · CURIOSO</span></div>
+<div class="card"><span class="tag">En el juego</span>
+<ul class="mut" style="margin:0;padding-left:18px;font-size:15px;line-height:1.6">
+<li><b style="color:var(--ink)">Dónde:</b> a tu derecha, a la altura del hombro. Cuando apuntas se pasa a la izquierda para no tapar la mira.</li>
+<li><b style="color:var(--ink)">Hacia dónde mira:</b> al frente, igual que tu personaje.</li>
+<li><b style="color:var(--ink)">Brillo:</b> el casco y la carcasa son mate; solo brillan su núcleo y sus aros, por dentro, porque es un ser digital.</li>
+<li><b style="color:var(--ink)">Cómo habla:</b> globo de texto sobre su cabeza y bips de robot. Sin voz generada.</li>
+<li><b style="color:var(--ink)">Globo:</b> borde <span style="color:#ff5252">rojo</span> = urgente · <span style="color:#4ade80">verde</span> = misión o tutorial · <span style="color:#38bdf8">azul</span> = comentario.</li>
+<li><b style="color:var(--ink)">Modo callado:</b> tecla B o el botón en la pantalla de resultados. Así solo da misiones y avisos importantes.</li>
+<li><b style="color:var(--ink)">Sin estorbar:</b> lo urgente va primero, los comentarios esperan 9 s entre sí y nunca repite la misma frase dos veces seguidas.</li>
+</ul></div>
+</div>
+<h3 style="margin-top:32px">Su emoción cambia con lo que pasa</h3>
+<div class="facts">
+<div><b style="color:#38bdf8">Curioso</b><span>paseando o con ★</span></div>
+<div><b style="color:#b78aff">Emocionado</b><span>corriendo, combos, poderes</span></div>
+<div><b style="color:#fbbf24">Preocupado</b><span>con ★★★ o si fallas una misión</span></div>
+<div><b style="color:#ff3030">Pánico</b><span>vigilante, poca vida, bomba atómica</span></div>
+<div><b style="color:#4ade80">Feliz</b><span>derribas un dron o reconstruyes</span></div>
+<div><b style="color:#fbbf24">Celebrando</b><span>misión cumplida, poder nuevo</span></div>
+<div><b style="color:#64748b">Durmiendo</b><span>escondido en un refugio</span></div>
+</div>
+<img src="/identidad/bit-emociones.png" alt="Lámina oficial de emociones de BIT en 3D" style="width:min(100%,640px);height:auto;display:block;margin:20px auto 0;border-radius:14px">
+<h3 style="margin-top:32px">Lo que dice</h3>
+<p class="mut">Frases de menos de 8 palabras, tuteando, con humor y siempre con datos reales. Unas 100 en 50 situaciones.</p>
+<div class="cols" style="margin-top:12px">
+<div class="card"><span class="tag">Misión</span><p style="margin:0">«Tres drones nos vigilan. ¿Los bajamos?» · «Reto nuevo: derriba 2 edificios.»</p></div>
+<div class="card"><span class="tag" style="color:#ff5252;border-color:#5a2222">Policía</span><p style="margin:0">«¡El vigilante! ¡Escóndete!» · «Viene de la flecha roja.»</p></div>
+<div class="card"><span class="tag" style="color:#b78aff;border-color:#3f2f5e">Combos</span><p style="margin:0">«¡×4! Imparable.» · «¡×6! Esto ya es demolición profesional.»</p></div>
+<div class="card"><span class="tag" style="color:#4dffa0;border-color:#1e5a3e">Aprender</span><p style="margin:0">«Columnas: cargan el peso de cada piso.» · «Torre, pluma y contrapeso: equilibrio puro.»</p></div>
+<div class="card"><span class="tag">Refugio</span><p style="margin:0">«Shhh… aquí no nos ven.»</p></div>
+<div class="card"><span class="tag">Dureza</span><p style="margin:0">«Dureza 5: hazte gigante o usa la bomba.»</p></div>
+</div>
+</div></section>
+
+<section class="band" id="jugar" style="background:#0A0F17"><div class="in">
+<h2>Cómo se juega: misiones, puntos y progreso</h2>
+<p class="mut">Cada partida tiene una meta clara, todo lo que rompes suma y tu avance se guarda en el navegador.</p>
+<h3 style="margin-top:24px">10 misiones cortas</h3>
+<p class="mut">Una a la vez, con tarjeta, contador y reloj a la izquierda. Primero salen las que nunca has cumplido. La azotea se marca con un haz de luz amarillo.</p>
+<div class="facts" id="misiones"></div>
+<h3 style="margin-top:32px">Puntos y combos</h3>
+<div class="cols" style="margin-top:12px">
+<div class="card"><span class="tag">Números flotantes</span><p class="mut" style="margin:0">Cada cosa rota suelta su «+puntos» en el lugar donde la rompiste, con el color de tu multiplicador.</p></div>
+<div class="card"><span class="tag">Combo</span><p class="mut" style="margin:0">Si rompes algo antes de 2.6 s, el combo sigue. Cada 3 golpes sube el multiplicador: ×2, ×3… hasta ×6, con un sonido que sube de tono.</p><div style="display:flex;gap:6px;margin-top:10px;font:800 16px Montserrat"><span style="color:#7FDCFF">×2</span><span style="color:#4dffa0">×3</span><span style="color:#ffe14d">×4</span><span style="color:#ff8a2b">×5</span><span style="color:#ff3a3a">×6</span></div></div>
+<div class="card"><span class="tag">Récord</span><p class="mut" style="margin:0">Se guarda tu mejor puntaje, las misiones cumplidas y tu mejor tiempo con ★★★.</p></div>
+</div>
+<h3 style="margin-top:32px">Poderes que se ganan</h3>
+<p class="mut">Los bloqueados salen con candado en la barra y en la rueda. Al ganar uno, BIT lo celebra.</p>
+<div class="facts">
+<div><b style="color:#ff4a4a">DESCOMPONER</b><span>desde el inicio</span></div>
+<div><b style="color:#ffb02e">GIGANTE</b><span>desde el inicio</span></div>
+<div><b style="color:#4dffa0">RECONSTRUIR</b><span>con 1 misión</span></div>
+<div><b style="color:#b98cff">TELETRANSPORTE</b><span>con 3 misiones</span></div>
+<div><b style="color:#5fd4ff">DUPLICAR</b><span>con 5 misiones</span></div>
+</div>
+<h3 style="margin-top:32px">Pantallas y ayudas</h3>
+<div class="cols" style="margin-top:12px">
+<div class="card"><span class="tag">Tutorial</span><p class="mut" style="margin:0">La primera vez, en unos 60 s: camina → corre → rompe algo → cambia de poder → úsalo → escóndete (un haz verde marca el refugio). Se puede saltar.</p></div>
+<div class="card"><span class="tag">Pistas</span><p class="mut" style="margin:0">Solo cuando sirven: refugio cerca, bomba lista, poca vida o sin energía.</p></div>
+<div class="card"><span class="tag" style="color:#ff5a5a;border-color:#5a2222">Resultados</span><p class="mut" style="margin:0">Al atraparte: puntos, récord, cosas rotas, drones, combo máximo, tiempo con ★★★, cuánto falta para el siguiente poder y el botón OTRA VEZ.</p></div>
+</div>
+<h3 style="margin-top:32px">Sensación al jugar</h3>
+<div class="cols" style="margin-top:12px">
+<div class="card"><span class="tag">Pausa de impacto</span><p class="mut" style="margin:0">El mundo se congela 0.05 s al derribar una unidad o un edificio. Sin sacudir la cámara.</p></div>
+<div class="card"><span class="tag">Sonido por capas</span><p class="mut" style="margin:0">Cada dureza suena distinto. La música de persecución crece con las estrellas: bombo, platillos y bajo.</p></div>
+<div class="card"><span class="tag">Calidad automática</span><p class="mut" style="margin:0">Si bajan los cuadros por segundo, baja sola la resolución, el resplandor y las partículas; sube cuando va fluido. Medidor oculto: F8.</p></div>
+</div>
 </div></section>
 
 <section class="band" id="poderes"><div class="in">
@@ -206,6 +281,8 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <div class="card"><span class="tag">Láser rojo</span><p class="mut" style="margin:0">Drones y vigilante. Te quita vida.</p></div>
 <div class="card"><span class="tag" style="color:#ffc23d;border-color:#5a4a1e">Láser dorado</span><p class="mut" style="margin:0">Robots. Te frena al 35 % y te pinta de dorado unos 2 s.</p></div>
 <div class="card"><span class="tag">Visión</span><p class="mut" style="margin:0">Nadie atraviesa edificios: si un edificio te tapa, no te ven. El vigilante sí puede derribarlo para buscarte.</p></div>
+<div class="card"><span class="tag">Aviso de disparo</span><p class="mut" style="margin:0">Antes de disparar, el arma brilla cada vez más: rojo en drones, dorado en robots.</p></div>
+<div class="card"><span class="tag">Flecha de daño</span><p class="mut" style="margin:0">Si te dan, una flecha roja en la orilla de la pantalla marca de dónde vino el disparo.</p></div>
 <div class="card"><span class="tag" style="color:#4dffa0;border-color:#1e5a3e">Refugio</span><p class="mut" style="margin:0">Entrada grande con marco verde. Adentro el edificio se vuelve transparente y la policía pierde tu rastro. Gigante no cabe.</p></div>
 </div>
 </div></section>
@@ -229,7 +306,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 <ul class="mut" style="margin:0;padding-left:18px;font-size:15px"><li>Joystick flotante a la izquierda: aparece donde pones el pulgar.</li><li>Joystick de cámara al centro del racimo derecho, con SALTAR, CAER, BOMBA, PODER y ⟳ alrededor.</li><li>⟳ con el color del poder: toca para el siguiente, mantén y arrastra para la rueda en cámara lenta.</li><li>Botones que crecen con la pantalla, zona de toque más grande, se hunden al tocarlos y se aclaran tras 3 s sin uso.</li></ul></div>
 <div class="card"><span class="tag">Computadora</span>
 <div class="barraDemo" id="barraDemo"></div>
-<ul class="mut" style="margin:0;padding-left:18px;font-size:15px"><li>WASD caminar · Shift correr · Espacio saltar · Q caer · R bomba.</li><li>Clic izquierdo usa el poder donde está el punto de mira; clic derecho (mantener) apunta con la mira grande.</li><li>Teclas 1–5 o la rueda con TAB en cámara lenta.</li><li>Las teclas en pantalla se iluminan al presionarlas; H abre la ayuda completa.</li><li>Punto de mira de 6 px con aro del color del poder; la cámara mira un poco arriba para que tu personaje no lo tape.</li></ul></div>
+<ul class="mut" style="margin:0;padding-left:18px;font-size:15px"><li>WASD caminar · Shift correr · Espacio saltar · Q caer · R bomba.</li><li>Clic izquierdo usa el poder donde está el punto de mira; clic derecho (mantener) apunta con la mira grande.</li><li>Teclas 1–5 o la rueda con TAB en cámara lenta.</li><li>B: BIT platicador o callado · F8: medidor de cuadros por segundo.</li><li>Las teclas en pantalla se iluminan al presionarlas; H abre la ayuda completa.</li><li>Punto de mira de 6 px con aro del color del poder; la cámara mira un poco arriba para que tu personaje no lo tape.</li></ul></div>
 </div>
 </div></section>
 
@@ -340,7 +417,7 @@ armar();
 
 
 const PJ=[
-['El holograma','Tú. Humanoide de alambre cian que corre a 86 km/h, salta, planea y se tiñe del color de tu nivel; dorado si te dio un láser de robot.',`<g fill="none" stroke="#7FDCFF" stroke-width="2"><circle cx="80" cy="34" r="11" fill="rgba(127,220,255,.25)"/><rect x="68" y="48" width="24" height="34" rx="9" fill="rgba(127,220,255,.2)"/><path d="M68 54 56 76M92 54 104 76M74 82 70 108M86 82 90 108"/></g><ellipse cx="80" cy="112" rx="26" ry="5" fill="none" stroke="#7FDCFF" stroke-opacity=".6"/><circle cx="80" cy="64" r="3" fill="#fff"/>`],
+['El holograma','Tú. Humanoide de alambre cian, tenue para que no deslumbre, con un núcleo de luz en el pecho y un aro en el piso que brillan con el color de tu nivel. Corre a 86 km/h, salta y planea; dorado si te dio un láser de robot.',`<g fill="none" stroke="#7FDCFF" stroke-width="2"><circle cx="80" cy="34" r="11" fill="rgba(127,220,255,.25)"/><rect x="68" y="48" width="24" height="34" rx="9" fill="rgba(127,220,255,.2)"/><circle cx="80" cy="60" r="4" fill="#bff0ff" stroke="none"/><circle cx="80" cy="60" r="7.5" stroke-width="1"/><path d="M68 54 56 76M92 54 104 76M74 82 70 108M86 82 90 108"/></g><ellipse cx="80" cy="112" rx="26" ry="5" fill="none" stroke="#7FDCFF" stroke-opacity=".6"/><circle cx="80" cy="64" r="3" fill="#fff"/>`],
 ['Clones','Con DUPLICAR aparecen copias tuyas en azul que pasean, persiguen y rompen cosas a menos de 18 m de ti.',`<g fill="none" stroke="#5fd4ff" stroke-width="1.8">${[46,80,114].map((x,i)=>`<g opacity="${i==1?1:.6}"><circle cx="${x}" cy="44" r="8"/><rect x="${x-9}" y="55" width="18" height="26" rx="7"/><path d="M${x-5} 81 ${x-7} 104M${x+5} 81 ${x+7} 104"/></g>`).join('')}</g>`],
 ['Gente de la ciudad','Hologramas blancos que caminan por las banquetas. Si destruyes cerca huyen; algunos se quedan mirando.',`<g fill="rgba(231,232,234,.25)" stroke="#E7E8EA" stroke-width="1.5"><circle cx="60" cy="50" r="7"/><rect x="53" y="59" width="14" height="24" rx="5"/><circle cx="100" cy="54" r="6"/><rect x="94" y="62" width="12" height="21" rx="5"/></g><path d="M20 104h120" stroke="#38bdf8" stroke-opacity=".5"/>`],
 ['Autos','Tráfico digital. Frenan frente a ti, hacen fila y pitan. Dureza 2.',`<g stroke="#7FDCFF" stroke-width="1.8" fill="rgba(15,23,34,.9)"><path d="M28 86h104v-16l-16-4-14-14H56L42 66l-14 4z"/><circle cx="52" cy="88" r="9"/><circle cx="108" cy="88" r="9"/></g><rect x="126" y="72" width="6" height="5" fill="#D11C1C"/><rect x="28" y="72" width="7" height="5" fill="#fff"/>`],
@@ -354,7 +431,9 @@ const POD=[['DESCOMPONER','#ff4a4a','Apunta y desarma cualquier cosa en sus piez
 document.getElementById('pods').innerHTML=POD.map(([n,c,d],i)=>`<div class="pod" style="--c:${c}"><i>${i+1}</i><b>${n}</b><span class="mono" style="font-size:12px;color:var(--mut)">${c}</span><p>${d}</p></div>`).join('');
 document.getElementById('nivs').innerHTML=[['SIN CARGA','#5fd4ff','0'],['CHISPA','#4dffa0','6 pts'],['GRANADA','#ffe14d','18 pts'],['BOMBA','#ff8a2b','40 pts'],['MEGABOMBA','#ff2a2a','70 pts'],['☢ ATÓMICO','#c6ff1a','110 pts']].map(([n,c,p])=>`<div style="--c:${c}">${n}<span>${c} · ${p}</span></div>`).join('');
 document.getElementById('barraDemo').innerHTML=POD.map(([n,c],i)=>`<div class="s${i?'':' on'}" style="--c:${c}"><em>${i+1}</em>${n.slice(0,7)}</div>`).join('')+[['ESP','SALTAR'],['Q','CAER'],['R','BOMBA'],['CLIC','PODER'],['TAB','RUEDA'],['H','AYUDA']].map(([k,n])=>`<div class="k"><kbd>${k}</kbd>${n}</div>`).join('');
-const SW=[['Noche','#070A10','Fondo principal'],['Panel','#0F1722','Tarjetas y HUD'],['Holograma','#7FDCFF','Jugador, mira, datos'],['Blanco','#F5F8FB','Logo y texto'],['Rojo Basilio','#D11C1C','Acción y bit'],['Gris','#8C96A3','Texto secundario'],['Refugio','#4dffa0','Puertas seguras'],['Láser dorado','#ffc23d','Robots: te frena'],['Vigilante','#ff6a1f','Energía del trípode']];
+const MIS=[['Rompe 20 cosas','90 s · 300 pts'],['Derriba 3 drones','2:30 · 600 pts'],['Haz un combo ×4','75 s · 400 pts'],['Derriba 2 edificios','2:00 · 500 pts'],['Con ★, escóndete en un refugio','1:40 · 400 pts'],['Llega a ★★★ y escapa','3:00 · 1 200 pts'],['Llega a la azotea marcada','35 s · 700 pts · con TELETRANSPORTE'],['Reconstruye 5 cosas','1:40 · 400 pts · con RECONSTRUIR'],['Bomba a nivel 3 y detónala','2:00 · 500 pts'],['Hazte gigante y rompe 15','90 s · 500 pts']];
+document.getElementById('misiones').innerHTML=MIS.map(([n,d],i)=>`<div><b style="font-size:15px;font-family:Montserrat;font-weight:800;color:var(--ink)"><span style="color:var(--cian)">${String(i+1).padStart(2,'0')}</span> ${n}</b><span>${d}</span></div>`).join('');
+const SW=[['Noche','#070A10','Fondo principal'],['Panel','#0F1722','Tarjetas y HUD'],['Holograma','#7FDCFF','Jugador, mira, datos'],['Blanco','#F5F8FB','Logo y texto'],['Rojo Basilio','#D11C1C','Acción y bit'],['Gris','#8C96A3','Texto secundario'],['Refugio','#4dffa0','Puertas seguras'],['Láser dorado','#ffc23d','Robots: te frena'],['Vigilante','#ff6a1f','Energía del trípode'],['Misión','#ffe14d','Baliza de azotea y combo ×4'],['BIT','#38bdf8','Núcleo y aros en calma']];
 document.getElementById('sw').innerHTML=SW.map(([n,h,u])=>`<div><i style="background:${h}"></i><p><b>${n}</b><span class="mono">${h}</span><br><span class="mut">${u}</span></p></div>`).join('');
 const apps=['','','','','','','','','','','',''];
 document.getElementById('home').innerHTML=apps.map((_,i)=>i===5?`<div>${tile(qbit())}QWERTY</div>`:'<div><i></i>&nbsp;</div>').join('');
