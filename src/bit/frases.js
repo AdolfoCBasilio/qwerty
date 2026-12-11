@@ -67,6 +67,13 @@ export const FRASES = {
   apr_DRON: ['explicando', ['Cuatro motores y cuatro hélices.', 'Un dron gira sus hélices en pares opuestos.']],
   apr_PERSONA: ['preocupado', ['¡Oye! A la gente no.']],
 
+  // construir
+  construido: ['celebrando', ['¡Listo! Ya existe tu {x}.', 'Pieza por pieza. ¡Quedó tu {x}!', '¡Lo construiste tú, QWERTY!']],
+  sin_material: ['dudas', ['Te falta material. Descompón algo.', 'Sin material no hay obra. Descompón.']],
+  plano_construir: ['idea', ['Elige un plano y apunta al piso.', 'Construyamos algo, QWERTY.']],
+  material: ['feliz', ['Material guardado.', 'Eso nos sirve para construir.']],
+  apr_CASA: ['explicando', ['Muros, losa y cimentación: una casa.', 'La losa reparte el peso a los muros.']],
+
   // cuando no pasa nada
   quieto: ['curioso', ['Algún día hablaremos con Basilio.', 'Basilio escribió esta ciudad. ¿Nos verá?', '¿Y si rompemos algo?', 'Prueba caer desde muy alto.', 'El minimapa marca las puertas verdes.', 'Mantén TAB… o el botón ⟳.']],
 };

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const CLAVE = 'qwerty-progreso-v1';
 // poderes (índices de MODOS): 0 DESCOMPONER · 1 RECONSTRUIR · 2 TELETRANSPORTE · 3 GIGANTE · 4 DUPLICAR
 // cuántas misiones cumplidas necesitas para cada uno (0 = desde el inicio)
-export const DESBLOQUEO = [0, 1, 3, 0, 5];
+export const DESBLOQUEO = [0, 1, 3, 0, 5, 0];
 
 const MISIONES = [
   { id: 'rompe', txt: 'Rompe 20 cosas', meta: 20, seg: 90, pts: 300, val: (c, b) => c.objetos - b.objetos },
@@ -17,6 +17,8 @@ const MISIONES = [
   { id: 'azotea', txt: 'Llega a la azotea marcada', meta: 1, seg: 35, pts: 700, req: 2, val: (c, b, m) => m.enAzotea ? 1 : 0 },
   { id: 'reconst', txt: 'Reconstruye 5 cosas', meta: 5, seg: 100, pts: 400, req: 1, val: (c, b) => c.reconst - b.reconst },
   { id: 'bomba', txt: 'Carga la bomba a nivel 3 y detónala', meta: 1, seg: 120, pts: 500, val: (c, b) => c.bombaMax3 - b.bombaMax3 },
+  { id: 'construye', txt: 'Construye 2 cosas', meta: 2, seg: 150, pts: 500, val: (c, b) => c.construidos - b.construidos },
+  { id: 'casa', txt: 'Construye una casa', meta: 1, seg: 180, pts: 600, val: (c, b) => c.casas - b.casas },
   { id: 'gigante', txt: 'Hazte gigante y rompe 15 cosas', meta: 15, seg: 90, pts: 500, req: 3, val: (c, b, m) => m.rotoGigante },
 ];
 
@@ -35,7 +37,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
   const libre = i => prog.misiones >= DESBLOQUEO[i];
 
   // ---------- partida actual ----------
-  const C = { puntos: 0, objetos: 0, edificios: 0, drones: 0, reconst: 0, bombaMax3: 0, combo: 0, multAct: 1, maxMult: 1, t3: 0, misiones: 0, estrellas: 0, estrPrev: 0, inicio: 0 };
+  const C = { construidos: 0, casas: 0, puntos: 0, objetos: 0, edificios: 0, drones: 0, reconst: 0, bombaMax3: 0, combo: 0, multAct: 1, maxMult: 1, t3: 0, misiones: 0, estrellas: 0, estrPrev: 0, inicio: 0 };
   let comboT = 0, pausa = false, alOtraVez = null, dice = () => {}; // dice(grupo, dato): BIT comenta
 
   // ---------- números flotantes ----------
@@ -224,6 +226,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
         C.drones++; golpeCombo(); suma(x.tipo === 'VIGILANTE' ? 500 : x.tipo === 'ROBOT' ? 120 : 60, x.x, x.y + 1, x.z);
       } else if (tipo === 'reconst') { C.reconst += x; if (x > 0) suma(x * 5, P.x, P.y + 2.4, P.z); }
       else if (tipo === 'bomba') { if (x >= 3) C.bombaMax3++; }
+      else if (tipo === 'construye') { C.construidos++; if (x.id === 'CASA') C.casas++; suma(Math.round(40 + x.h * 8), x.o.x, x.o.base + x.h + 1, x.o.z); } // x = { id, h, o }
     },
   };
 }

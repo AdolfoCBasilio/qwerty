@@ -281,7 +281,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const stats = { pts: 0, n: 0, edif: 0 };
   const suma = o => { stats.pts += o.tipo === 'EDIFICIO' ? 4 : 1; stats.n++; if (o.tipo === 'EDIFICIO') stats.edif++; };
   // DUREZA: qué tanta fuerza se necesita para romper cada cosa (1 = cualquier golpe … 5 = rascacielos)
-  const DUREZA = { PERSONA: 1, POSTE: 1, 'ÁRBOL': 1, AUTO: 2, CHIMENEA: 2, TANQUE: 2, 'GRÚA': 3 };
+  const DUREZA = { PERSONA: 1, POSTE: 1, 'ÁRBOL': 1, AUTO: 2, CHIMENEA: 2, TANQUE: 2, 'GRÚA': 3, CASA: 3 };
   function dureza(o) {
     if (o.dureza) return o.dureza;
     return (o.dureza = o.tipo === 'EDIFICIO' ? (o.h < 14 ? 3 : o.h < 35 ? 4 : 5) : (DUREZA[o.tipo] || 1));

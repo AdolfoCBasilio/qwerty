@@ -14,6 +14,7 @@ export const MODOS = [
   { id: 'TELETRANSPORTE', corto: 'TELEPORT', c: '#b98cff', mira: true },
   { id: 'GIGANTE', corto: 'GIGANTE', c: '#ffb02e', mira: false },
   { id: 'DUPLICAR', corto: 'DUPLICAR', c: '#5fd4ff', mira: false },
+  { id: 'CONSTRUIR', corto: 'CONSTR.', c: '#ffd60a', mira: true },
 ];
 
 export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
@@ -261,6 +262,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
     const M = MODOS[modo];
     if (!M.mira) { acc[M.id]?.(t); return; }
     if (!activa) { activa = true; hMira.classList.add('ve'); sonido.mira?.(true); return; }
+    if (M.id === 'CONSTRUIR') { if (acc.construir?.(t)) { activa = false; hMira.classList.remove('ve', 'fijo'); } return; }
     if (M.id === 'RECONSTRUIR') { if (meta && (acc.gasta ? acc.gasta(15) : true)) reconstruir(meta, t); }
     else if (M.id === 'TELETRANSPORTE') { if (meta && (acc.gasta ? acc.gasta(20) : true)) { acc.TELETRANSPORTE?.(meta.p.clone(), t); sonido.efecto?.('tele'); } }
     else if (blanco && blanco.o.dron) { // un dron: se descompone al instante
@@ -282,6 +284,8 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
       const b = buscar(); blanco = b;
       hMira.classList.toggle('fijo', !!b);
       hInfo.innerHTML = b ? `${b.o.tipo} · ${b.d.toFixed(0)} m<br><span>${tecla} = DESCOMPONER</span>` : '<span>APUNTA A ALGO</span>';
+    } else if (activa && M.id === 'CONSTRUIR') {
+      blanco = null; hInfo.innerHTML = acc.infoConstruir?.(tecla) || ''; hMira.classList.add('fijo');
     } else if (activa) {
       blanco = null; meta = M.id === 'RECONSTRUIR' ? buscarRoto() : destino();
       hMira.classList.toggle('fijo', !!meta);
@@ -315,7 +319,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
         const ob = carga.o, vol = ob.w * ob.d * ob.h;
         soltar(ob, Math.round(Math.min(1500, 80 + vol * .35)));
         explotar(ob, carga.tipo, t);
-        acc.alDescomponer?.(ob.tipo);
+        acc.alDescomponer?.(ob.tipo, ob);
         ciudad.desintegrar(ob, t);
         sonido.descompone?.(Math.min(1, ob.h / 40));
         luz.intensity = 60 + ob.h * 12;

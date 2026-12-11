@@ -38,6 +38,7 @@
 <link rel="modulepreload" href="/src/bit/guia.js">
 <link rel="modulepreload" href="/src/bit/frases.js">
 <link rel="modulepreload" href="/src/intro.js">
+<link rel="modulepreload" href="/src/construir.js">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
@@ -105,6 +106,7 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
 #girar .tel{width:46px;height:78px;border:3px solid #E7E8EA;border-radius:9px;animation:gira 1.6s ease-in-out infinite}
 @keyframes gira{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (pointer:coarse){
+  body #planos{bottom:calc(10px + env(safe-area-inset-bottom))}body #planos .tit{font-size:9px}body #planos .tit span{display:none}body #planos button{min-width:0;padding:4px 5px 3px}body #planos button b{font-size:8.5px}body #planos button small i{font-size:8px}
   body #bitGlobo{max-width:190px;font-size:12px;padding:6px 10px;border-radius:11px}
   #joy{display:block}#zonaJoy{display:block}#brinco{display:block}.ayuda{display:none}
   body.jugando .tb, body.jugando .mini{display:block}
@@ -336,6 +338,26 @@ body.jugando #marcador{display:flex}
 #tutoSaltar{margin-top:8px;background:none;border:0;color:#8C96A3;font:700 10px 'IBM Plex Mono';letter-spacing:.15em;cursor:pointer;padding:6px 10px;pointer-events:auto}
 #resultados{position:fixed;inset:0;display:none;z-index:40;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(20,8,10,.75),rgba(3,5,9,.94));backdrop-filter:blur(6px)}
 #resultados.ve{display:flex;animation:ruedaFondo .3s}
+/* materiales (inventario) bajo la misión */
+#mats{display:flex;gap:4px;flex-wrap:wrap}
+#mats span{display:flex;align-items:center;gap:4px;background:rgba(8,10,14,.72);border:1px solid #2A2A2F;border-radius:6px;padding:3px 6px;font:700 12px 'IBM Plex Mono';color:#F5F8FB}
+#mats span i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+#mats span em{display:none}
+#mats span.sube{animation:matSube .7s}
+@keyframes matSube{0%{transform:scale(1.35);border-color:#ffd60a}100%{transform:none}}
+/* catálogo de planos (poder CONSTRUIR) */
+#planos{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:12;display:none;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#planos.ve{display:flex}
+#planos .tit{font:800 11px Montserrat;letter-spacing:.22em;color:#ffd60a;text-shadow:0 1px 3px #000}
+#planos .tit span{font:600 10px 'IBM Plex Mono';letter-spacing:.1em;color:#8C96A3;margin-left:8px}
+#planos .fila{display:flex;gap:5px;pointer-events:auto}
+#planos button{background:rgba(8,10,14,.82);border:1.5px solid #2A2A2F;border-radius:8px;padding:6px 8px 5px;min-width:70px;color:#F5F8FB;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:none}
+#planos button b{font:800 11px Montserrat;letter-spacing:.06em}
+#planos button small{display:flex;gap:3px}
+#planos button small i{font:700 10px 'IBM Plex Mono';font-style:normal;color:#05080d;background:var(--c);border-radius:3px;padding:0 3px}
+#planos button small i.no{background:#3a3f48;color:#ff8a8a}
+#planos button.on{border-color:#ffd60a;box-shadow:0 0 12px rgba(255,214,10,.35)}
+#planos button.falta b{opacity:.55}
 #bitBtn{display:block;margin:12px auto 0;background:none;border:1px solid rgba(127,220,255,.45);color:#7fdcff;font:700 11px 'IBM Plex Mono';letter-spacing:.12em;padding:7px 14px;border-radius:20px;cursor:pointer}
 /* globo de texto de BIT */
 #bitGlobo{position:fixed;left:0;top:0;z-index:16;pointer-events:none;display:none;max-width:250px;padding:8px 13px;border-radius:14px;background:rgba(8,14,24,.88);border:1.5px solid #38bdf8;color:#f4f8ff;font:700 15px Montserrat,system-ui;line-height:1.25;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.45);will-change:transform}
@@ -370,7 +392,7 @@ body.jugando #marcador{display:flex}
 <canvas id="gl"></canvas>
 <div class="hud"><img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"><div class="juego">QWERTY</div>
   <div class="dat"><span id="zona">SECTOR A-1</span><br>RECORRIDO <b id="dist">0000 m</b><br>VELOCIDAD <b id="vel">00 km/h</b><br>ALTURA <b id="salto">0.0 m</b><br>HORA <b id="hora">21:00</b> · <b id="sonido">SONIDO SÍ</b></div></div>
-<div class="nivel"><span class="et">DESTRUCCIÓN · </span><span class="ic">💥 </span><b id="nivelN">SIN CARGA</b><div class="barra"><i id="nivelB"></i></div><div class="filas"><span><i class="et">ENERGÍA</i><i class="ic">⚡</i></span><div class="barra"><i id="energiaB"></i></div><span><i class="et">VIDA</i><i class="ic">♥</i></span><div class="barra"><i id="vidaB"></i></div></div><div class="pod">PODER · <b id="poderTxt" style="color:#ff4a4a">DESCOMPONER</b><span class="tecla"> · 1–5</span></div></div>
+<div class="nivel"><span class="et">DESTRUCCIÓN · </span><span class="ic">💥 </span><b id="nivelN">SIN CARGA</b><div class="barra"><i id="nivelB"></i></div><div class="filas"><span><i class="et">ENERGÍA</i><i class="ic">⚡</i></span><div class="barra"><i id="energiaB"></i></div><span><i class="et">VIDA</i><i class="ic">♥</i></span><div class="barra"><i id="vidaB"></i></div></div><div class="pod">PODER · <b id="poderTxt" style="color:#ff4a4a">DESCOMPONER</b><span class="tecla"> · 1–6</span></div></div>
 <div id="embestida"><span id="embT">CORRE SIN PARAR PARA CARGAR LA EMBESTIDA</span><i><b id="embB"></b></i></div>
 <div id="estrellas"><b id="buscaTxt"></b><span id="buscaEst"></span></div>
 <div id="dano"></div>

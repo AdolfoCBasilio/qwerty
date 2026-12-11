@@ -15,6 +15,7 @@ import { crearJuego, DESBLOQUEO } from './juego.js';
 import { crearCalidad } from './calidad.js';
 import { crearBit } from './bit/guia.js';
 import { crearIntro } from './intro.js';
+import { crearConstruir } from './construir.js';
 
 const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
@@ -60,16 +61,22 @@ const poder = crearPoder(S, cam, ciudad, sonido, {
   derribar: d => drones.derribar(d),
   DUPLICAR: () => alternarClones(),
   alReconstruir: n => { juego.evento('reconst', n, P); if (n) bit.decir('reconstruir'); },
-  alDescomponer: tipo => bit.decir('apr_' + tipo),
+  alDescomponer: (tipo, o) => { construir.gana(tipo, o); bit.decir('apr_' + tipo); },
+  construir: t => { const ok = construir.construir(t); if (!ok && construir.plano && !Object.entries(construir.plano.costo).every(([k, n]) => construir.inv[k] >= n)) bit.decir('sin_material'); return ok; },
+  infoConstruir: tecla => construir.info(tecla),
 });
 // capa de juego: puntos, combos, misiones, progreso, resultados, tutorial y pistas
 const juego = crearJuego({ S, cam, ciudad, sonido, aviso: txt => aviso(txt), MOVIL, MODOS, alDesbloquear: () => refrescaBloqueos() });
 const calidad = crearCalidad({ R, bloom, fx: ciudad.fx, MOVIL });
 let hitStop = 0, nPrev = 0, ePrev = 0; // hit-stop: el mundo se congela un instante al derribar o romper algo grande
-drones.alDerribar = d => { juego.evento('derriba', d, P); hitStop = Math.max(hitStop, .06); bit.decir(d.tipo === 'VIGILANTE' ? 'derriba_vig' : d.tipo === 'ROBOT' ? 'derriba_robot' : 'derriba'); };
+drones.alDerribar = d => { juego.evento('derriba', d, P); construir.gana('DRON', null); hitStop = Math.max(hitStop, .06); bit.decir(d.tipo === 'VIGILANTE' ? 'derriba_vig' : d.tipo === 'ROBOT' ? 'derriba_robot' : 'derriba'); };
 // BIT, la mascota oficial, flota a tu lado: da misiones y comenta lo que haces
 const bit = crearBit({ S, cam, sonido, MOVIL });
 juego.dice = (g, x) => bit.decir(g, x);
+// CONSTRUIR: planos, materiales (los da DESCOMPONER) y armado pieza por pieza con BIT nombrando cada pieza
+const construir = crearConstruir({ S, cam, ciudad, sonido, jugador: () => P, aviso: txt => aviso(txt), flota: (...a) => juego.flota(...a), MOVIL,
+  alPieza: (nombre, i, n) => bit.decirTexto(`${nombre}… (${i + 1}/${n})`, 'explicando'),
+  alConstruido: (pl, o) => { juego.evento('construye', { id: pl.id, h: pl.h, o }, P); setTimeout(() => bit.decir('construido', pl.n.toLowerCase(), true), 300); } });
 let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
 
 // ---------- ciclo de día y noche (un día completo = 6 min; T adelanta una hora) ----------
@@ -100,7 +107,7 @@ const bCambia = document.getElementById('bCambia'), hRueda = document.getElement
 let ruedaAbierta = false, ruedaDedo = null, ruedaSel = -1;
 // los poderes se abren en abanico alrededor del botón ⟳: de arriba-derecha a abajo-izquierda
 // abanico simétrico: 48° entre cada uno
-const ANG_R = [-29, -77, -125, -173, -221].map(g => g * Math.PI / 180);
+const ANG_R = [-20, -60, -100, -140, -180, -220].map(g => g * Math.PI / 180);
 const opsRueda = MODOS.map((m, i) => {
   const el = document.createElement('div');
   el.className = 'op'; el.style.color = m.c; el.innerHTML = `${m.corto}<small>${i + 1}</small>`;
@@ -108,7 +115,7 @@ const opsRueda = MODOS.map((m, i) => {
 });
 const hCentroR = hRueda.querySelector('.centro');
 // computadora: rueda completa al centro de la pantalla (mantén TAB y mueve el mouse)
-const ANG_PC = [-90, -18, 54, 126, 198].map(g => g * Math.PI / 180);
+const ANG_PC = [-90, -30, 30, 90, 150, 210].map(g => g * Math.PI / 180);
 let ruedaPC = null;
 function abreRueda(pc) {
   ruedaAbierta = true; ruedaSel = -1; poder.cancelar(); hRueda.classList.remove('ve'); void hRueda.offsetWidth; hRueda.classList.add('ve'); bCambia.classList.add('hub');
@@ -169,7 +176,7 @@ function cambiaPoder(i, sinLista) {
   if (!juego.libre(i)) { aviso(`🔒 ${MODOS[i].id} · SE GANA CON ${DESBLOQUEO[i]} ${DESBLOQUEO[i] === 1 ? 'MISIÓN' : 'MISIONES'}`); sonido.efecto?.('bip'); return; }
   const M = poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
-  bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/5</small>`; bMira.style.borderColor = M.c;
+  bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/${MODOS.length}</small>`; bMira.style.borderColor = M.c;
   bCambiaEl.style.setProperty('--c', M.c); // el botón ⟳ toma el color del poder elegido
   hPunto.style.setProperty('--c', M.c);
   marcaSlot(M);
@@ -177,7 +184,7 @@ function cambiaPoder(i, sinLista) {
   selPoder.innerHTML = MODOS.map(m => `<b class="${m === M ? 'on' : ''}" style="${m === M ? 'color:' + m.c : ''}">${m.id}</b>`).join('');
   if (sinLista) { selPoder.classList.remove('ve'); return; } // elegido en la rueda: no hace falta la lista
   selPoder.classList.add('ve'); clearTimeout(selT); selT = setTimeout(() => selPoder.classList.remove('ve'), 1600);
-  bPoder.style.borderColor = M.c; bPoder.innerHTML = `PODER<small>${MODOS.indexOf(M) + 1}/5</small>`;
+  bPoder.style.borderColor = M.c; bPoder.innerHTML = `PODER<small>${MODOS.indexOf(M) + 1}/${MODOS.length}</small>`;
   if (!MOVIL && !sinLista) aviso(`PODER · ${M.id}`); // en celular ya lo dice la lista junto al botón
 }
 // TELETRANSPORTE: te deshaces en luz aquí y apareces donde apuntaste
@@ -434,7 +441,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
   if (e.code === 'KeyE') poder.boton(t);
   if (e.code === 'KeyR') detonar();
-  if (/^Digit[1-5]$/.test(e.code)) cambiaPoder(+e.code[5] - 1);
+  if (/^Digit[1-6]$/.test(e.code)) cambiaPoder(+e.code[5] - 1);
+  if (poder.modo.id === 'CONSTRUIR' && (e.code === 'KeyZ' || e.code === 'KeyX')) construir[e.code === 'KeyZ' ? 'anterior' : 'siguiente']();
   if (e.code === 'KeyF') cambiaPoder(null);
 });
 addEventListener('keyup', e => { K[e.code] = false; luzTecla(e.code, false); if (e.code === 'Tab' && ruedaPC) { ruedaPC = null; cierraRueda(true); } });
@@ -930,7 +938,9 @@ function loop(now) {
     usoPoder: poder.activa || escMeta > 1 || !!clones[0].meta, nivel: nivelDe(carga), vida, energia, gigante: esc > 2 });
   sonido.ritmo?.(jugando && !juego.pausa ? drones.estrellas : 0);
   calidad.update(dtR);
-  bit.update(dtR, { P, esc, jugando: jugando && aparece >= 1, pausa: juego.pausa, estrellas: drones.estrellas, escondido, gigante: esc > 2, vel: velAct, apuntando: ka > .3, calidad: calidad.nivel, rumbo });
+  const enConstruir = jugando && !juego.pausa && poder.modo.id === 'CONSTRUIR';
+  construir.mostrar(enConstruir); construir.apunta(enConstruir && poder.activa);
+  bit.update(dtR, { P, esc, jugando: jugando && aparece >= 1, pausa: juego.pausa, estrellas: drones.estrellas, escondido, gigante: esc > 2, vel: velAct, apuntando: ka > .3 || poder.activa, calidad: calidad.nivel, rumbo });
   hPunto.classList.toggle('oculto', ruedaAbierta || hMiraG.classList.contains('ve')); // con la mira grande o la rueda, el punto se esconde
   comp.render();
   requestAnimationFrame(loop);
