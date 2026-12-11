@@ -200,7 +200,7 @@ export function crearDrones(S, sonido, ciudad) {
         d.tDisp = (d.tipo === 'ROBOT' ? .45 : 1) + Math.random() * (d.tipo === 'ROBOT' ? .35 : .9);
       }
     } else if ((d.tDisp -= dt) <= 0) { d.apunta = d.tipo === 'ROBOT' ? .3 : .55; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z;
-      if (d.tipo === 'ROBOT') { const k = .22 + Math.random() * .14; d.tx += vjx * k; d.tz += vjz * k; } } // los robots apuntan a donde vas a estar
+      if (d.tipo === 'ROBOT') { const k = .17 + Math.random() * .15; /* calibrado: ~35 % de aciertos si corres recto, ~10 % en zigzag */ d.tx += vjx * k; d.tz += vjz * k; } } // los robots apuntan a donde vas a estar
   }
 
   // el vigilante desintegra un edificio con su rayo (no cuenta para tu bomba ni tu búsqueda)
