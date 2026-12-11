@@ -136,10 +136,25 @@ cv.addEventListener('wheel', e => { camDist = THREE.MathUtils.clamp(camDist + e.
 // joystick táctil
 const joy = { activo: false, x: 0, y: 0, id: null };
 const jb = document.getElementById('joy'), jk = document.getElementById('joyk');
-jb.addEventListener('pointerdown', e => { joy.activo = true; joy.id = e.pointerId; (() => { try { jb.setPointerCapture(e.pointerId); } catch (_) {} })(); mueveJoy(e); });
-jb.addEventListener('pointermove', e => { if (joy.activo && e.pointerId === joy.id) mueveJoy(e); });
-const sueltaJoy = () => { joy.activo = false; joy.x = joy.y = 0; jk.style.transform = 'translate(-50%,-50%)'; };
-jb.addEventListener('pointerup', sueltaJoy); jb.addEventListener('pointercancel', sueltaJoy);
+// joystick flotante (estándar de juegos móviles): toca en cualquier parte de la zona izquierda
+// y la base aparece debajo de tu pulgar; al soltar regresa a su lugar de descanso.
+const zj = document.getElementById('zonaJoy');
+zj.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (joy.activo) return;
+  const R = jb.offsetWidth / 2;
+  jb.style.left = `${Math.min(Math.max(e.clientX - R, 4), innerWidth - 2 * R - 4)}px`;
+  jb.style.top = `${Math.min(Math.max(e.clientY - R, 4), innerHeight - 2 * R - 4)}px`;
+  jb.style.bottom = 'auto'; jb.classList.add('activo');
+  joy.activo = true; joy.id = e.pointerId; try { zj.setPointerCapture(e.pointerId); } catch (_) {}
+  mueveJoy(e);
+});
+zj.addEventListener('pointermove', e => { if (joy.activo && e.pointerId === joy.id) mueveJoy(e); });
+const sueltaJoy = e => {
+  if (e && e.pointerId !== joy.id) return;
+  joy.activo = false; joy.x = joy.y = 0; jk.style.transform = 'translate(-50%,-50%)';
+  jb.style.left = jb.style.top = jb.style.bottom = ''; jb.classList.remove('activo');
+};
+zj.addEventListener('pointerup', sueltaJoy); zj.addEventListener('pointercancel', sueltaJoy);
 function mueveJoy(e) { const r = jb.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } joy.x = x; joy.y = y; jk.style.transform = `translate(calc(-50% + ${x * 38}px), calc(-50% + ${y * 38}px))`; }
 
 // botones táctiles que funcionan como teclas mientras los mantienes presionados

@@ -15,12 +15,13 @@
 <meta property="og:site_name" content="QWERTY">
 <meta property="og:title" content="QWERTY · Un juego de El Ingeniero Basilio">
 <meta property="og:description" content="Camina, corre, vuela y destruye una ciudad digital. Juega gratis en tu navegador.">
-<meta property="og:image" content="/assets/compartir.jpg">
+<meta property="og:image" content="https://qwerty-three-topaz.vercel.app/assets/compartir.jpg">
+<meta property="og:url" content="https://qwerty-three-topaz.vercel.app/">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo de QWERTY sobre una ciudad digital">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="/assets/compartir.jpg">
+<meta name="twitter:image" content="https://qwerty-three-topaz.vercel.app/assets/compartir.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -40,7 +41,9 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 .mapt{position:fixed;right:16px;top:274px;width:250px;font:800 16px Montserrat;letter-spacing:.16em;color:#fff;text-align:center;text-shadow:0 1px 4px #000}
 .ayuda{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 260px);white-space:normal!important;text-align:center;line-height:1.6;font:500 12px Montserrat;color:#9CA3AF;background:rgba(11,11,11,.7);border:1px solid #2A2A2F;padding:7px 12px;white-space:nowrap}
 .ayuda b{color:#E7E8EA}
-#joy{position:fixed;left:calc(28px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;border:2px solid rgba(56,189,248,.5);background:rgba(5,8,13,.45);display:none;touch-action:none}
+#joy{position:fixed;left:calc(28px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;border:2px solid rgba(56,189,248,.5);background:rgba(5,8,13,.45);display:none;touch-action:none;pointer-events:none;opacity:.6;transition:opacity .15s}
+#joy.activo{opacity:1}
+#zonaJoy{position:fixed;left:0;bottom:0;width:45vw;height:64vh;display:none;touch-action:none}
 #brinco{position:fixed;right:calc(24px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid rgba(209,28,28,.8);background:rgba(209,28,28,.25);color:#fff;font:900 12px Montserrat;letter-spacing:.15em;display:none;touch-action:none}
 #raton{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font:700 15px Montserrat;background:rgba(11,11,11,.85);border:1px solid #D11C1C;padding:10px 16px;opacity:0;transition:opacity .3s;pointer-events:none}
 #joyk{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(209,28,28,.85);transform:translate(-50%,-50%)}
@@ -56,7 +59,7 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 #girar .tel{width:46px;height:78px;border:3px solid #E7E8EA;border-radius:9px;animation:gira 1.6s ease-in-out infinite}
 @keyframes gira{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (pointer:coarse){
-  #joy{display:block}#brinco{display:block}.ayuda{display:none}
+  #joy{display:block}#zonaJoy{display:block}#brinco{display:block}.ayuda{display:none}
   body.jugando .tb, body.jugando .mini{display:block}
   #salir{display:none!important}
   .hud{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));transform:scale(.62);transform-origin:top left}
@@ -118,7 +121,7 @@ html,body{height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inse
 <div id="mira"><i></i><b class="h"></b><b class="v"></b><b class="p"></b><div id="miraInfo"></div></div>
 <div id="flash"></div><div id="potencia"></div><div id="aviso"></div>
 <div id="raton">Haz clic en la pantalla para mirar con el mouse</div>
-<div id="joy"><div id="joyk"></div></div>
+<div id="zonaJoy"></div><div id="joy"><div id="joyk"></div></div>
 <button id="brinco">SALTAR</button>
 <button id="caer" class="tb">CAER</button>
 <button id="bMira" class="tb">MIRA</button>
