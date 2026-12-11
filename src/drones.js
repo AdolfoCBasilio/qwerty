@@ -229,7 +229,7 @@ export function crearDrones(S, sonido, ciudad) {
     posJ.x = P.x; posJ.z = P.z;
     sinRomper += dt;
     const sinVer = t - vistoT;
-    if (lista.some(d => d.modo !== 'llega') && sinVer > 5) calor = Math.max(0, calor - 7 * dt); // escondido: te dejan de buscar
+    if (lista.some(d => d.modo !== 'llega') && sinVer > (ctx.escondido ? 2 : 5)) calor = Math.max(0, calor - (ctx.escondido ? 12 : 7) * dt); // escondido: te dejan de buscar
     else if (sinRomper > 5) calor = Math.max(0, calor - 1.5 * dt);
     const n = estrellas();
     // llegan (de uno en uno) los que faltan; si baja la búsqueda, los que sobran se van
@@ -244,7 +244,8 @@ export function crearDrones(S, sonido, ciudad) {
       if (!(t < d.vT)) {
         d.vT = t + .22 + Math.random() * .1;
         const alcance = d.tipo === 'VIGILANTE' ? 150 : 95, ojoY = d.tipo === 'ROBOT' ? d.y + .8 : d.tipo === 'VIGILANTE' ? d.y - 2.4 : d.y;
-        d.ve = d.modo !== 'seva' && Math.hypot(P.x - d.x, P.z - d.z) < alcance && !(d.tapaC = tapa(d.x, ojoY, d.z, P.x, P.y + esc, P.z));
+        if (ctx.escondido) { d.ve = false; d.tapaC = null; } // en un refugio: no te ven
+        else d.ve = d.modo !== 'seva' && Math.hypot(P.x - d.x, P.z - d.z) < alcance && !(d.tapaC = tapa(d.x, ojoY, d.z, P.x, P.y + esc, P.z));
         if (d.ve && ctx.jugando) { vistoT = t; gx = P.x; gz = P.z; }
       }
       const conoce = t - vistoT < 1;

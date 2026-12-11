@@ -42,7 +42,7 @@ comp.addPass(new OutputPass());
 const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
 const drones = crearDrones(S, sonido, ciudad);
-let ultPita = 0, lentoT = 0, emb = false, embCarga = 0, reboteT = 0, avisoDuroT = 0;
+let escondido = false, refVisto = null, ultPita = 0, lentoT = 0, emb = false, embCarga = 0, reboteT = 0, avisoDuroT = 0;
 const hEmb = document.getElementById('embestida'), hEmbB = document.getElementById('embB'), hEmbT = document.getElementById('embT');
 ciudad.vida.pitar = (x, z) => { const ahora = performance.now(); if (ahora - ultPita > 700 && Math.hypot(x - P.x, z - P.z) < 30) { ultPita = ahora; sonido.efecto?.('claxon'); } };
 const boom = crearExplosiones(S, ciudad.fx);
@@ -77,6 +77,7 @@ let hora = 21, densBase = .0115;
 const hFlash = document.getElementById('flash'), hPot = document.getElementById('potencia'), hAviso = document.getElementById('aviso');
 let avisoT = 0;
 // ---------- poderes nuevos ----------
+const bCambiaEl = document.getElementById('bCambia');
 const hPoder = document.getElementById('poderTxt'), bPoder = document.getElementById('bPoder'), selPoder = document.getElementById('selPoder'); let selT = 0;
 // botón ⟳ junto a PODER (celular): un toque = siguiente poder
 // botón ⟳ (celular): toque = siguiente poder · mantener o arrastrar = RUEDA DE PODERES en cámara lenta:
@@ -94,7 +95,8 @@ const opsRueda = MODOS.map((m, i) => {
 const hCentroR = hRueda.querySelector('.centro');
 function abreRueda() {
   ruedaAbierta = true; ruedaSel = -1; poder.cancelar(); hRueda.classList.remove('ve'); void hRueda.offsetWidth; hRueda.classList.add('ve'); bCambia.classList.add('hub');
-  const r = bCambia.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const r = bCambia.getBoundingClientRect(), MR = RADIO_R + 51;
+  const cx = Math.min(r.left + r.width / 2, innerWidth - 163), cy = Math.max(r.top + r.height / 2, MR); // la rueda siempre cabe en pantalla
   hRueda.style.setProperty('--cx', cx + 'px'); hRueda.style.setProperty('--cy', cy + 'px');
   const actual = MODOS.indexOf(poder.modo);
   opsRueda.forEach((o, i) => {
@@ -135,6 +137,7 @@ function cambiaPoder(i, sinLista) {
   const M = i === null ? poder.siguiente() : poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
   bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/5</small>`; bMira.style.borderColor = M.c;
+  bCambiaEl.style.setProperty('--c', M.c); // el botón ⟳ toma el color del poder elegido
   // celular: lista de poderes junto al botón, con el elegido resaltado (se esconde sola)
   selPoder.innerHTML = MODOS.map(m => `<b class="${m === M ? 'on' : ''}" style="${m === M ? 'color:' + m.c : ''}">${m.id}</b>`).join('');
   if (sinLista) { selPoder.classList.remove('ve'); return; } // elegido en la rueda: no hace falta la lista
@@ -303,6 +306,7 @@ function actualizaNivel(t) {
   colNivel.set(N.c); if (sig) colNivel.lerp(colSig.set(sig.c), p * .5);
   const late = i === 5 ? .5 + .5 * Math.sin(t * 10) : 0;
   if (i === 5) colNivel.lerp(colSig.set('#ffffff'), late * .35);
+  if (escondido) colNivel.lerp(colSig.set('#0b2a1e'), .7); // escondido: casi apagado
   if (lentoT > 0) colNivel.lerp(colSig.set('#ffc23d'), Math.min(1, lentoT / .9) * .85); // dorado mientras estás ralentizado
   yo.tono(colNivel, i * .12 + late * .6); for (const c of clones) if (c.u > 0) c.h.tono(colNivel, i * .12 + late * .6);
   if (i !== nivelAnt) { if (i > nivelAnt && i > 0) { aviso(`NIVEL ${i} · ${N.n}`); sonido.mira?.(true); } nivelAnt = i; }
@@ -406,6 +410,29 @@ addEventListener('pointermove', e => { if (!arr || e.pointerId !== arr.id) retur
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (arr && e.pointerId === arr.id) arr = null; });
 cv.addEventListener('wheel', e => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * .01, 3, 22); }, { passive: true });
 
+// joystick de CÁMARA (celular): mantenlo inclinado y la cámara gira sola hacia ese lado
+const camJoy = { activo: false, x: 0, y: 0, id: null };
+const jc = document.getElementById('joyCam'), jcK = document.getElementById('joyCamK');
+const mueveJoyCam = e => {
+  const r = jc.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  camJoy.x = x; camJoy.y = y; jcK.style.transform = `translate(calc(-50% + ${x * jc.offsetWidth * .32}px), calc(-50% + ${y * jc.offsetHeight * .32}px))`;
+};
+jc.addEventListener('pointerdown', e => { e.preventDefault(); camJoy.activo = true; camJoy.id = e.pointerId; jc.classList.add('activo'); try { jc.setPointerCapture(e.pointerId); } catch (_) {} mueveJoyCam(e); });
+jc.addEventListener('pointermove', e => { if (camJoy.activo && e.pointerId === camJoy.id) mueveJoyCam(e); });
+const sueltaJoyCam = e => { if (e.pointerId !== camJoy.id) return; camJoy.activo = false; camJoy.x = camJoy.y = 0; jc.classList.remove('activo'); jcK.style.transform = 'translate(-50%,-50%)'; };
+jc.addEventListener('pointerup', sueltaJoyCam); jc.addEventListener('pointercancel', sueltaJoyCam);
+
+// ERGONOMÍA MÓVIL: tamaño de los controles según la pantalla, respuesta al tocar y botones que se aclaran si no los usas
+const ajustaK = () => document.documentElement.style.setProperty('--k', Math.min(1.3, Math.max(.9, Math.min(innerHeight / 340, innerWidth / 740))).toFixed(3));
+ajustaK(); addEventListener('resize', ajustaK);
+let ultDedoErg = 0;
+addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; ultDedoErg = performance.now(); document.body.classList.remove('quieto');
+  const b = e.target.closest?.('#brinco, .tb, #bCambia'); if (b) { b.classList.add('pulsado'); navigator.vibrate?.(6); } }, true);
+const sueltaPulsado = e => { if (e.pointerType !== 'touch') return; for (const b of document.querySelectorAll('.pulsado')) b.classList.remove('pulsado'); };
+addEventListener('pointerup', sueltaPulsado, true); addEventListener('pointercancel', sueltaPulsado, true);
+setInterval(() => { if (MOVIL && performance.now() - ultDedoErg > 3000) document.body.classList.add('quieto'); }, 500);
+
 // joystick táctil
 const joy = { activo: false, x: 0, y: 0, id: null };
 const jb = document.getElementById('joy'), jk = document.getElementById('joyk');
@@ -505,7 +532,7 @@ function choca(x, z) {
   // un edificio solo estorba si vas más abajo que su azotea
   // gigante también choca con lo que no pudo romper (antes se subía a las azoteas)
   const m = .45 + (esc > 1.2 ? esc * .3 : 0);
-  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m) return true;
+  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m && !(esc < 2 && ciudad.enTunel(c, x, z, .4))) return true;
   return Math.abs(x) > ciudad.limite || Math.abs(z) > ciudad.limite;
 }
 
@@ -536,6 +563,10 @@ function minimapa() {
     if (Math.abs(b.x - P.x) > VISTA * 1.5 || Math.abs(b.z - P.z) > VISTA * 1.5) continue;
     mx.fillStyle = b.roto ? 'rgba(255,120,60,.25)' : `rgba(${CM[b.zona]},${.3 + b.u * .5})`;
     mx.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
+  }
+  for (const f of ciudad.refugios) { // refugios: puertas verdes
+    if (f.b.obj.roto) continue; if (Math.abs(f.x - P.x) > VISTA * 1.4 || Math.abs(f.z - P.z) > VISTA * 1.4) continue;
+    mx.fillStyle = '#4dffa0'; mx.fillRect(f.x - 3, f.z - 3, 6, 6);
   }
   mx.restore();
   // cono de visión (lo que ve la cámara)
@@ -680,7 +711,11 @@ function loop(now) {
     recorrido += Math.hypot(dx, dz);
   }
   // la cámara se va colocando detrás del holograma cuando caminas
-  if (m > .05 && !arr && !miraDedo && !raton) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
+  if (camJoy.activo) { // joystick de cámara: velocidad según qué tanto lo inclinas (suave al centro, rápido en la orilla)
+    const k = v => Math.sign(v) * Math.max(0, Math.abs(v) - .12) ** 1.5;
+    camYaw -= k(camJoy.x) * 3.2 * dtR; camPitch = THREE.MathUtils.clamp(camPitch + k(camJoy.y) * 1.8 * dtR, -1.55, 1.55);
+  }
+  if (m > .05 && !arr && !miraDedo && !raton && !camJoy.activo) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
   if (!jugando) camYaw += dt * .15;
 
   const suelo = ciudad.pisoEn(P.x, P.z);
@@ -723,7 +758,18 @@ function loop(now) {
   const dp = ciudad.stats.pts - ptsPrev; ptsPrev = ciudad.stats.pts;
   if (bloqueo > 0) bloqueo -= dt; else if (dp > 0 && jugando) carga = Math.min(TOPE, carga + dp);
   if (jugando) drones.calor(dp);
-  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) aviso('⚠ RALENTIZADO'); lentoT = Math.max(lentoT, 2.2); velAct *= .4; } }, sacude: v => { temblor = Math.max(temblor, v); } });
+  // ¿estás en un refugio? (metido en el cuarto escondido de un edificio)
+  const refAntes = escondido; escondido = false;
+  let adentro = null;
+  if (jugando && esc < 2) for (const f of ciudad.refugios) if (f.vivo && ciudad.enTunel(f.caja, P.x, P.z) && ciudad.fondoTunel(f.tunel, P.x, P.z) > -.2) { adentro = f; escondido = ciudad.fondoTunel(f.tunel, P.x, P.z) > .9; break; }
+  // el edificio donde estás se vuelve transparente para que veas a tu personaje adentro
+  if (adentro !== refVisto) {
+    if (refVisto) { const m = refVisto.b.mat; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.needsUpdate = true; refVisto.hueco.visible = true; }
+    if (adentro) { const m = adentro.b.mat; m.transparent = true; m.opacity = .22; m.depthWrite = false; m.needsUpdate = true; adentro.hueco.visible = false; }
+    refVisto = adentro;
+  }
+  if (escondido && !refAntes) aviso(drones.lista.length ? '🚪 ESCONDIDO · NO TE VEN' : '🚪 REFUGIO · AQUÍ NO TE VEN');
+  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, escondido, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) aviso('⚠ RALENTIZADO'); lentoT = Math.max(lentoT, 2.2); velAct *= .4; } }, sacude: v => { temblor = Math.max(temblor, v); } });
   // energía: gigante y clones la gastan; se recarga sola cuando no usas ninguno
   const gasto = (escMeta > 1 ? 8 : 0) + (clones[0].meta ? 6 : 0);
   if (gasto) { energia -= gasto * dt; tGasto = t; if (energia <= 0) { energia = 0; if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones(); aviso('⚡ SIN ENERGÍA'); } }
@@ -776,7 +822,7 @@ function loop(now) {
   mira.set(P.x, 1.5 * esc + camY + kb * 55, P.z);
   let dd = dist;
   for (let k = 1; k <= 12; k++) { const f = k / 12 * dist; const x = P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * f, z = P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * f; const y = 1.5 * esc + camY + Math.sin(pitch) * f;
-    if (y < 80 && ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < (ciudad.edificios.find(b => b.x === c.x && b.z === c.z)?.h || 0) + .5)) { dd = Math.max(1.6, f - .8); break; } }
+    if (y < 80 && ciudad.cajas.some(c => !c.off && !(refVisto && c === refVisto.caja) && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < (ciudad.edificios.find(b => b.x === c.x && b.z === c.z)?.h || 0) + .5)) { dd = Math.max(1.6, f - .8); break; } }
   ddS += (dd - ddS) * Math.min(1, dtR * (dd < ddS ? 10 : 2.5)); dd = ddS;
   const objetivo = new THREE.Vector3(P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * dd, 1.5 * esc + camY + Math.sin(pitch) * dd, P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * dd);
   objetivo.y = Math.max(objetivo.y, ciudad.piso(objetivo.x, objetivo.z) + .35);

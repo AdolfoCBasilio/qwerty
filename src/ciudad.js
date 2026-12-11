@@ -160,6 +160,46 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     cajas.push({ x: b.x, z: b.z, w: b.w / 2 + .45, d: b.d / 2 + .45, hw: b.w / 2, hd: b.d / 2, techo: b.h + .25 }); objetos[objetos.length - 1].caja = cajas[cajas.length - 1];
   }
 
+  // REFUGIOS: algunos edificios tienen una entrada que lleva a un cuarto escondido adentro (como una cueva).
+  // Dentro, la policía no te ve; el edificio se vuelve transparente para que veas a tu personaje.
+  const refugios = [];
+  {
+    const marcoM = new THREE.MeshBasicMaterial({ color: '#4dffa0', transparent: true, opacity: .9 });
+    const huecoM = new THREE.MeshBasicMaterial({ color: '#02060a' });
+    const pisoM = new THREE.MeshBasicMaterial({ color: '#4dffa0', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cuartoM = new THREE.MeshStandardMaterial({ color: '#06140f', emissive: '#0b3a26', emissiveIntensity: .6, side: THREE.BackSide, roughness: .9 });
+    const lineaM = new THREE.LineBasicMaterial({ color: '#4dffa0', transparent: true, opacity: .8 });
+    const libreEn = (x, z, yo) => !cajas.some(c => c !== yo && Math.abs(x - c.x) < c.hw + 1.2 && Math.abs(z - c.z) < c.hd + 1.2);
+    for (const b of edificios) {
+      if (b.zona === 'obra' || b.h < 8 || Math.min(b.w, b.d) < 8 || r() > .3) continue;
+      const caja = b.obj.caja, caras = [[0, 1], [0, -1], [1, 0], [-1, 0]].sort(() => r() - .5);
+      for (const [nx, nz] of caras) {
+        const fx = b.x + nx * b.w / 2, fz = b.z + nz * b.d / 2; // centro de la cara
+        if (!libreEn(fx + nx * 3, fz + nz * 3, caja)) continue;
+        const D = Math.min(6, (nx ? b.w : b.d) - 1.5), W = Math.min(3.6, (nx ? b.d : b.w) / 2 - .7), AN = W * 2, AL = 6; // fondo, medio ancho, ancho y alto de la entrada (grande para entrar corriendo)
+        const g = new THREE.Group(); g.position.set(fx + nx * .03, .25, fz + nz * .03); g.rotation.y = Math.atan2(nx, nz); grupo.add(g);
+        const hueco = new THREE.Mesh(new THREE.PlaneGeometry(AN, AL), huecoM); hueco.position.y = AL / 2; g.add(hueco);
+        for (const [w, h, x, y] of [[.22, AL + .2, -W - .1, AL / 2 + .1], [.22, AL + .2, W + .1, AL / 2 + .1], [AN + .42, .22, 0, AL + .2]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .1), marcoM); m.position.set(x, y, .04); g.add(m); }
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(AN + .4, 3), pisoM); p.rotation.x = -Math.PI / 2; p.position.set(0, .03, 1.5); g.add(p);
+        // el cuarto escondido (solo se ve cuando el edificio se vuelve transparente)
+        const gc = new THREE.BoxGeometry(AN, AL, D), cuarto = new THREE.Mesh(gc, cuartoM); cuarto.position.set(0, AL / 2, -D / 2); g.add(cuarto);
+        const bordes = new THREE.LineSegments(new THREE.EdgesGeometry(gc), lineaM); bordes.position.copy(cuarto.position); g.add(bordes);
+        // túnel en coordenadas del mundo: de 1.2 m afuera de la puerta hasta el fondo del cuarto
+        const a0 = -D, a1 = 3; // a lo largo de la normal (desde la cara)
+        const tunel = nx ? { x0: fx + Math.min(a0 * nx, a1 * nx), x1: fx + Math.max(a0 * nx, a1 * nx), z0: fz - W, z1: fz + W }
+                         : { x0: fx - W, x1: fx + W, z0: fz + Math.min(a0 * nz, a1 * nz), z1: fz + Math.max(a0 * nz, a1 * nz) };
+        Object.assign(tunel, { nx, nz, fx, fz });
+        caja.tunel = tunel;
+        refugios.push({ x: fx, z: fz, b, g, p, hueco, caja, tunel });
+        break;
+      }
+    }
+  }
+  // ¿el punto está dentro del túnel de un refugio? (m = margen hacia adentro, para el cuerpo del jugador)
+  const enTunel = (c, x, z, m = 0) => { const T = c.tunel; if (!T) return false; return T.nx ? (x > T.x0 && x < T.x1 && z > T.z0 + m && z < T.z1 - m) : (x > T.x0 + m && x < T.x1 - m && z > T.z0 && z < T.z1); };
+  // qué tan adentro del edificio estás (metros pasando la puerta)
+  const fondoTunel = (T, x, z) => -((x - T.fx) * T.nx + (z - T.fz) * T.nz);
+
   // postes de luz en las esquinas
   const posteM = new THREE.MeshStandardMaterial({ color: '#1a1f27', metalness: .8, roughness: .4 });
   const focoM = new THREE.MeshBasicMaterial({ color: '#cfeeff' });
@@ -190,6 +230,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const RADIO = ligero ? 70 : 90; // a esta distancia los edificios se materializan
   function update(t, dt, jugador, alConstruir) {
     LUZ.t = t;
+    for (const f of refugios) { f.vivo = !f.b.obj.roto && f.b.u > .6; f.g.visible = f.vivo; if (f.vivo) f.p.material.opacity = .25 + Math.sin(t * 3) * .1; }
     // onda expansiva en camino: cada cosa se rompe cuando el frente de la onda la alcanza
     for (let i = cola.length - 1; i >= 0; i--) if (t >= cola[i].cuando) { const c = cola[i]; destruye(c.o, t, c.parts, c.espera); cola.splice(i, 1); }
     trafico.update(t, dt, vida); for (let i = vida.sustos.length - 1; i >= 0; i--) if (t - vida.sustos[i].t > .4) vida.sustos.splice(i, 1);
@@ -213,7 +254,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function piso(x, z) { const u = ((x + MITAD) % PASO + PASO) % PASO, v = ((z + MITAD) % PASO + PASO) % PASO; const m = CALLE / 2;
     return (u > m && u < PASO - m && v > m && v < PASO - m) ? .25 : 0; }
   // altura del piso contando las azoteas: sobre un edificio, el piso es su techo
-  function pisoEn(x, z) { for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3) return c.techo; return piso(x, z); }
+  function pisoEn(x, z) { for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3 && !enTunel(c, x, z)) return c.techo; return piso(x, z); }
   // ---------- destrucción ----------
   // rompe lo que toque un círculo (x, z, radio) a la altura y: se deshace en cubitos y estalla en partículas
   function romper(x, z, y, radio, t, alto = 1.8, fuerza = 9) {
@@ -277,7 +318,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
-  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, fx, stats, vida, asustar, limite: MITAD - 2 };
+  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2 };
 }
 
 

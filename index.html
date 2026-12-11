@@ -27,6 +27,7 @@
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
+:root{--k:1}
 *{margin:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;height:100%;height:100dvh;overscroll-behavior:none;position:fixed;inset:0;background:#03060b;color:#E7E8EA;font-family:Montserrat,sans-serif;overflow:hidden;touch-action:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -115,7 +116,8 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
   body #mapa{width:92px;height:92px}
   body .mapt{width:92px;top:calc(104px + env(safe-area-inset-top));font-size:8px;letter-spacing:.12em}
   body .mini{top:calc(122px + env(safe-area-inset-top));left:auto;height:24px;min-width:26px;padding:0 6px;font-size:8px;opacity:.75}
-  body .mini{left:auto!important}
+  body .mini{left:auto!important;right:calc(152px + env(safe-area-inset-right))!important}
+  body #bSonido{top:calc(8px + env(safe-area-inset-top))}body #bHora{top:calc(36px + env(safe-area-inset-top))}body #bPantalla{top:calc(64px + env(safe-area-inset-top))}
   body #bHora{right:calc(10px + env(safe-area-inset-right))}
   body #bSonido{right:calc(56px + env(safe-area-inset-right))}
   body #bPantalla{right:calc(88px + env(safe-area-inset-right))}
@@ -123,17 +125,47 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
   body .nivel .et{display:none}body .nivel .ic{display:inline}
   body .nivel .barra{height:3px;margin-top:2px}body .nivel .filas{margin-top:3px;gap:4px}body .nivel .filas .barra{height:3px}
   body .nivel .pod{margin-top:2px}
+  body.jugando #joyCam{display:block}
+  /* racimo derecho: el joystick de CÁMARA al centro y los botones alrededor */
+  #joyCam{position:fixed;display:none;right:calc(108px + env(safe-area-inset-right) * .5);bottom:calc(76px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:2px solid rgba(191,233,255,.55);background:rgba(5,8,13,.4);touch-action:none}
+  #joyCam .fl{position:absolute;width:0;height:0;border:5px solid transparent;opacity:.75;pointer-events:none}
+  #joyCam .fl.u{left:50%;top:3px;margin-left:-5px;border-bottom:7px solid #bfe9ff;border-top:0}
+  #joyCam .fl.d{left:50%;bottom:3px;margin-left:-5px;border-top:7px solid #bfe9ff;border-bottom:0}
+  #joyCam .fl.l{top:50%;left:3px;margin-top:-5px;border-right:7px solid #bfe9ff;border-left:0}
+  #joyCam .fl.r{top:50%;right:3px;margin-top:-5px;border-left:7px solid #bfe9ff;border-right:0}
+  #joyCamK{position:absolute;left:50%;top:50%;width:40px;height:40px;border-radius:50%;background:rgba(127,220,255,.5);border:1.5px solid rgba(255,255,255,.7);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;pointer-events:none}
+  #joyCamK svg{width:24px;height:24px}
+  #joyCam.activo{border-color:#7fdcff;background:rgba(5,8,13,.6)}
+  /* ERGONOMÍA: todo el racimo derecho crece según el tamaño del celular (--k lo calcula main.js) */
+  body #joyCam{width:calc(84px * var(--k));height:calc(84px * var(--k));right:calc(108px * var(--k) + env(safe-area-inset-right) * .5);bottom:calc(76px * var(--k) + env(safe-area-inset-bottom))}
+  body #brinco{width:calc(80px * var(--k));height:calc(80px * var(--k));right:calc(22px * var(--k) + env(safe-area-inset-right) * .5);bottom:calc(86px * var(--k) + env(safe-area-inset-bottom));font-size:calc(11px * var(--k))}
+  body #caer{width:calc(56px * var(--k));height:calc(56px * var(--k));right:calc(96px * var(--k) + env(safe-area-inset-right) * .5);bottom:calc(19px * var(--k) + env(safe-area-inset-bottom));font-size:calc(9px * var(--k))}
+  body #bBomba{width:calc(64px * var(--k));height:calc(64px * var(--k));right:calc(195px * var(--k) + env(safe-area-inset-right) * .5);bottom:calc(65px * var(--k) + env(safe-area-inset-bottom));font-size:calc(9px * var(--k))}
+  body #bMira{width:calc(60px * var(--k));height:calc(60px * var(--k));right:calc(87px * var(--k) + env(safe-area-inset-right) * .5);bottom:calc(159px * var(--k) + env(safe-area-inset-bottom));font-size:calc(8.5px * var(--k))}
+  body #bCambia{width:calc(34px * var(--k));height:calc(34px * var(--k));right:calc(146px * var(--k) + env(safe-area-inset-right) * .5);bottom:calc(198px * var(--k) + env(safe-area-inset-bottom));font-size:calc(18px * var(--k))}
+  body #joyCamK{width:calc(40px * var(--k));height:calc(40px * var(--k))}body #joyCamK svg{width:calc(24px * var(--k));height:calc(24px * var(--k))}
+  body #joy{width:calc(116px * var(--k));height:calc(116px * var(--k))}body #joyk{width:calc(50px * var(--k));height:calc(50px * var(--k))}
+  body .tb small,body #bMira small{font-size:calc(6.5px * var(--k))}
+  /* zona de toque más grande que el botón (si el dedo cae un poco afuera, igual cuenta) */
+  #brinco::before,.tb::before,#bCambia::before{content:'';position:absolute;inset:calc(-6px * var(--k));border-radius:50%}
+  #brinco,.tb,#bCambia{position:fixed}
+  /* respuesta inmediata al tocar: se hunde y se ilumina */
+  #brinco,.tb,#joyCam{transition:transform .08s,filter .08s,opacity .4s}
+  .pulsado{transform:scale(.9)!important;filter:brightness(1.6)}
+  /* si no tocas nada en 3 s, los botones se vuelven más transparentes para ver mejor la ciudad */
+  body.quieto #brinco,body.quieto .tb,body.quieto #joyCam,body.quieto #joy{opacity:.55}
   body #embestida{bottom:calc(92px + env(safe-area-inset-bottom));width:210px}body #embestida span{font-size:9px;white-space:nowrap}body #embestida i{height:11px}
   body #bPoder{display:none}
   body.jugando #bCambia{display:flex}
-  #bCambia{position:fixed;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;right:calc(150px + env(safe-area-inset-right) * .5);bottom:calc(146px + env(safe-area-inset-bottom));border:2px solid #fff;background:rgba(11,11,11,.7);color:#fff;font:900 18px Montserrat;touch-action:none;padding:0;box-shadow:0 0 8px rgba(255,255,255,.35)}
+  #bCambia{position:fixed;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;right:calc(150px + env(safe-area-inset-right) * .5);bottom:calc(146px + env(safe-area-inset-bottom));border:2px solid var(--c);background:rgba(11,11,11,.7);color:var(--c);font:900 18px Montserrat;touch-action:none;padding:0;box-shadow:0 0 10px var(--c),inset 0 0 6px var(--c);animation:latC 1.6s ease-in-out infinite;--c:#ff4a4a}
+  @keyframes latC{50%{box-shadow:0 0 18px var(--c),inset 0 0 9px var(--c)}}
   #bCambia:active{transform:scale(.9)}
   #rueda{position:fixed;inset:0;display:none;pointer-events:none;z-index:30;background:radial-gradient(circle at var(--cx) var(--cy),rgba(3,6,11,.25) 0,rgba(3,6,11,.25) 150px,rgba(3,6,11,.82) 260px);-webkit-backdrop-filter:blur(7px) saturate(.6);backdrop-filter:blur(7px) saturate(.6)}
   #rueda.ve{display:block;animation:ruedaFondo .18s ease-out}
   @keyframes ruedaFondo{from{opacity:0}}
   #rueda.ve .op{animation:ruedaSale .26s cubic-bezier(.2,1.4,.4,1) backwards}
   @keyframes ruedaSale{from{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-  #bCambia.hub{z-index:31;transform:scale(1.25);background:rgba(11,11,11,.9);box-shadow:0 0 16px rgba(255,255,255,.6)}
+  #bCambia.hub{z-index:31;transform:scale(1.25);background:rgba(11,11,11,.9);animation:none;box-shadow:0 0 20px var(--c)}
   #rueda .op{position:absolute;width:94px;height:94px;margin:-47px 0 0 -47px;border-radius:50%;text-align:center;font-size:12px !important;letter-spacing:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 10px Montserrat;letter-spacing:.06em;color:#fff;background:rgba(11,11,11,.75);border:2px solid rgba(255,255,255,.35);transition:transform .12s,background .12s}
   #rueda .op small{font:700 10px 'IBM Plex Mono';opacity:.75;margin-top:3px}
   #rueda .op.on{transform:scale(1.15);background:rgba(11,11,11,.92);border-color:currentColor;box-shadow:0 0 14px currentColor}
@@ -202,11 +234,12 @@ body.lento::after{opacity:1}
 <div id="estrellas"><b id="buscaTxt"></b><span id="buscaEst"></span></div>
 <div id="dano"></div>
 <canvas id="mapa" width="440" height="440"></canvas><div class="mapt" id="rumboTxt">VAS AL NORTE</div>
-<div class="ayuda"><b>WASD</b> caminar · <b>Shift</b> correr (mantén 2 s a tope = <b>EMBESTIDA</b>) · <b>Espacio</b> saltar / volar · <b>Q</b> caer en picada (más alto = más fuerza) · <b>Clic izq.</b> usar poder · <b>Clic der.</b> apuntar · <b>1–5</b> / <b>F</b> cambiar poder · <b>R</b> BOMBA · <b>Mouse</b> mirar · <b>Rueda</b> zoom · <b>Esc</b> soltar mouse · <b>T</b> hora · <b>M</b> sonido · lo duro no se rompe: carga la embestida, cae de alto, hazte gigante o usa la bomba</div>
+<div class="ayuda"><b>WASD</b> caminar · <b>Shift</b> correr (mantén 2 s a tope = <b>EMBESTIDA</b>) · <b>Espacio</b> saltar / volar · <b>Q</b> caer en picada (más alto = más fuerza) · <b>Clic izq.</b> usar poder · <b>Clic der.</b> apuntar · <b>1–5</b> / <b>F</b> cambiar poder · <b>R</b> BOMBA · <b>Mouse</b> mirar · <b>Rueda</b> zoom · <b>Esc</b> soltar mouse · <b>T</b> hora · <b>M</b> sonido · 🚪 <b>puertas verdes</b> = refugio: métete al edificio y la policía no te ve · lo duro no se rompe: carga la embestida, cae de alto, hazte gigante o usa la bomba</div>
 <div id="mira"><i></i><b class="h"></b><b class="v"></b><b class="p"></b><div id="miraInfo"></div></div>
 <div id="flash"></div><div id="potencia"></div><div id="aviso"></div>
 <div id="raton">Haz clic en la pantalla para mirar con el mouse</div>
 <div id="zonaJoy"></div><div id="joy"><div id="joyk"></div></div>
+<div id="joyCam"><i class="fl u"></i><i class="fl d"></i><i class="fl l"></i><i class="fl r"></i><div id="joyCamK"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5h3l1.6-2.2h4.8L14 8.5h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z" transform="translate(2 -1)"/><circle cx="12" cy="12" r="2.8" transform="translate(0 0)"/></svg></div></div>
 <button id="brinco">SALTAR</button>
 <button id="caer" class="tb">CAER</button>
 <button id="bMira" class="tb" style="border-color:#ff4a4a">DESCOMP.<small>1/5</small></button>
