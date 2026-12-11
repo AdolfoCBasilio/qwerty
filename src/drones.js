@@ -254,7 +254,9 @@ export function crearDrones(S, sonido, ciudad) {
         if (d.baja) { tx = cx + Math.cos(d.ang) * 2.5; tz = cz + Math.sin(d.ang) * 2.5; } // te pasan rozando
         if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 40; tz = d.z + Math.sin(d.ang) * 40; ty = 60; }
         const k = Math.min(1, dt * (d.modo === 'llega' ? 1.6 : 3.2));
-        vuela(d, d.x + (tx - d.x) * k, d.y + (ty - d.y) * k, d.z + (tz - d.z) * k, dt);
+        let mx = (tx - d.x) * k, my = (ty - d.y) * k, mz = (tz - d.z) * k; const m = Math.hypot(mx, mz), tope = 21 * Math.max(1, esc * .6) * dt; // drones: tope 21 m/s
+        if (m > tope) { mx *= tope / m; mz *= tope / m; }
+        vuela(d, d.x + mx, d.y + my, d.z + mz, dt);
         if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 6) d.modo = 'orbita';
         if (d.modo === 'seva' && d.y > 55) { quitar(d); continue; }
         d.g.position.set(d.x, d.y + Math.sin(t * 3 + d.R) * .15, d.z); d.g.lookAt(P.x, d.y, P.z); d.g.rotation.z = Math.sin(t * 2 + d.R) * .08;
@@ -268,7 +270,7 @@ export function crearDrones(S, sonido, ciudad) {
         let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .5), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .5);
         if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 50; tz = d.z + Math.sin(d.ang) * 50; }
         const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
-        const vMeta = dist > 1.2 ? Math.min(16, dist * 2) : 0; d.vel += (vMeta - d.vel) * Math.min(1, dt * 3);
+        const vMeta = dist > 1.2 ? Math.min(30 * Math.max(1, esc * .6), dist * 2.5) : 0; d.vel += (vMeta - d.vel) * Math.min(1, dt * 5); // más rápidos que los drones (y que tú corriendo)
         if (dist > .05) {
           const sx = dx / dist * d.vel * dt, sz = dz / dist * d.vel * dt;
           if (libre(d.x + sx, d.z)) d.x += sx; else d.ang += dt * 2; // si un edificio le estorba, rodea
