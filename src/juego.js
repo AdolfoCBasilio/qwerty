@@ -36,7 +36,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
 
   // ---------- partida actual ----------
   const C = { puntos: 0, objetos: 0, edificios: 0, drones: 0, reconst: 0, bombaMax3: 0, combo: 0, multAct: 1, maxMult: 1, t3: 0, misiones: 0, estrellas: 0, estrPrev: 0, inicio: 0 };
-  let comboT = 0, pausa = false, alOtraVez = null;
+  let comboT = 0, pausa = false, alOtraVez = null, dice = () => {}; // dice(grupo, dato): BIT comenta
 
   // ---------- números flotantes ----------
   const v = new THREE.Vector3();
@@ -65,6 +65,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
   function golpeCombo() {
     C.combo++; comboT = 2.6;
     const m = Math.min(6, 1 + Math.floor(C.combo / 3));
+    if (m > C.multAct && (m === 2 || m === 4 || m === 6)) dice('combo' + m);
     if (m > C.multAct) { hCombo.classList.remove('salta'); void hCombo.offsetWidth; hCombo.classList.add('salta'); }
     C.multAct = m; C.maxMult = Math.max(C.maxMult, m);
     sonido.punto?.(C.combo);
@@ -94,6 +95,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     } else baliza.visible = false;
     hMision.classList.add('ve'); hMision.classList.remove('ok', 'mal'); hMisT.textContent = M.txt;
     aviso('🎯 MISIÓN · ' + M.txt.toUpperCase());
+    setTimeout(() => { if (M) dice(M.id === 'azotea' ? 'azotea' : 'mision', M.txt.toLowerCase()); }, 900);
   }
   function terminaMision(ok, e) {
     hMision.classList.add(ok ? 'ok' : 'mal'); baliza.visible = false;
@@ -101,10 +103,10 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     if (ok) {
       C.misiones++; prog.misiones++; prog.hechas[M.id] = (prog.hechas[M.id] || 0) + 1;
       const antes = C.multAct; C.multAct = 1; suma(M.pts, e.P.x, e.P.y + 2.6, e.P.z); C.multAct = antes;
-      aviso(`✅ MISIÓN CUMPLIDA · +${M.pts}`);
-      MODOS.forEach((m, i) => { if (prog.misiones === DESBLOQUEO[i] && DESBLOQUEO[i] > 0) setTimeout(() => { aviso(`🔓 PODER NUEVO · ${m.id}`); sonido.desbloquea?.(); alDesbloquear?.(i); }, 1400); });
+      aviso(`✅ MISIÓN CUMPLIDA · +${M.pts}`); dice('mision_ok');
+      MODOS.forEach((m, i) => { if (prog.misiones === DESBLOQUEO[i] && DESBLOQUEO[i] > 0) setTimeout(() => { aviso(`🔓 PODER NUEVO · ${m.id}`); dice('desbloquea', m.id.charAt(0) + m.id.slice(1).toLowerCase()); sonido.desbloquea?.(); alDesbloquear?.(i); }, 1400); });
       guarda();
-    } else aviso('⌛ SE ACABÓ EL TIEMPO');
+    } else { aviso('⌛ SE ACABÓ EL TIEMPO'); dice('mision_mal'); }
     M = null; espera = 5;
   }
   function actualizaMision(dt, e) {
@@ -136,10 +138,11 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     hTutoP.innerHTML = PASOS.map((_, k) => `<i class="${k < paso ? 'ok' : k === paso ? 'on' : ''}"></i>`).join('');
     hTuto.classList.remove('salta'); void hTuto.offsetWidth; hTuto.classList.add('ve', 'salta');
     tutoBase = C.objetos; tutoPoder = e.poder; pasoT = 0;
+    setTimeout(() => dice(['tuto_camina', 'tuto_corre', 'tuto_rompe', 'tuto_poder', 'tuto_usa', 'tuto_esconde'][paso]), paso ? 500 : 1600);
   }
   function terminaTuto(saltado) {
     paso = -1; prog.tutorial = true; guarda(); hTuto.classList.remove('ve'); baliza.visible = false;
-    if (!saltado) { sonido.mision?.(true); aviso('✅ ¡LISTO! CUMPLE MISIONES PARA GANAR PODERES'); }
+    if (!saltado) { sonido.mision?.(true); aviso('✅ ¡LISTO! CUMPLE MISIONES PARA GANAR PODERES'); dice('tuto_fin'); }
     espera = 3;
   }
   $('tutoSaltar').addEventListener('click', () => terminaTuto(true));
@@ -160,7 +163,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
   const cd = {}; let pistaT = 0;
   function pista(id, txt, espera) {
     const ahora = performance.now(); if (ahora < (cd[id] || 0) || pistaT > 0) return;
-    cd[id] = ahora + espera * 1000; hPista.textContent = txt; hPista.classList.add('ve'); pistaT = 3.2;
+    cd[id] = ahora + espera * 1000; dice({ bomba: 'bomba_lista', vida: 'vida_baja', energia: 'sin_energia' }[id]); hPista.textContent = txt; hPista.classList.add('ve'); pistaT = 3.2;
   }
   function actualizaPistas(dt, e) {
     if ((pistaT -= dt) <= 0) hPista.classList.remove('ve');
@@ -190,7 +193,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     hRes.classList.remove('ve'); pausa = false;
     Object.assign(C, { puntos: 0, combo: 0, multAct: 1, maxMult: 1, t3: 0, misiones: 0 }); hPuntos.textContent = '0';
     if (M) { M = null; hMision.classList.remove('ve'); baliza.visible = false; } espera = 3;
-    alOtraVez?.();
+    alOtraVez?.(); setTimeout(() => dice('regreso'), 1200);
   });
 
   function update(t, dt, e) {
@@ -211,7 +214,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
   return {
     update, fin, libre, flota,
     get pausa() { return pausa; }, get tutorial() { return paso >= 0; }, get progreso() { return prog; },
-    set alOtraVez(f) { alOtraVez = f; },
+    set alOtraVez(f) { alOtraVez = f; }, set dice(f) { dice = f; },
     evento(tipo, x, P) {
       if (pausa) return;
       if (tipo === 'rompe') { // x = { pts, n (cosas), e (edificios) }

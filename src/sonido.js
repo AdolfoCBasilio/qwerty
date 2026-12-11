@@ -50,6 +50,8 @@ export function crearSonido() {
   return {
     iniciar,
     // sonidos de los poderes nuevos
+    // BIT habla: bips cortos de robot (no es voz)
+    bip(n = 2) { for (let i = 0; i < n; i++) { const f = 780 + Math.random() * 760; tono(f, .055, .045, 'square', f * (Math.random() < .5 ? .8 : 1.25), i * .075); } },
     efecto(n) {
       if (n === 'tele') { tono(300, .35, .09, 'sawtooth', 1800); tono(900, .25, .06, 'sine', 2400, .12); golpeRuido(.2, .05, 3000); }
       else if (n === 'reconst') { [523, 659, 784, 1047].forEach((f, i) => tono(f, .22, .07, 'triangle', f, i * .07)); }

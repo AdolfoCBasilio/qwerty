@@ -1,0 +1,72 @@
+// Frases de BIT dentro de QWERTY. Cortas (se leen de un vistazo), tuteando, con humor y datos reales.
+// Cada grupo: emoción oficial de BIT + lista de frases. BIT no repite la misma frase dos veces seguidas.
+// {x} se reemplaza con un dato (nombre de misión, poder, dureza, etc.).
+export const FRASES = {
+  inicio: ['saludando', ['¡Hola! Soy BIT, tu guía.', 'Bienvenido a la ciudad digital.', 'Listo cuando tú digas.', 'Esta ciudad se arma a tu paso.']],
+  regreso: ['saludando', ['¡Volviste! Te extrañé, humano.', 'Otra vuelta. Esta vez sí.', 'Reiniciando… y con ganas.']],
+
+  // tutorial
+  tuto_camina: ['explicando', ['Primero, camina un poco.', 'Muévete, quiero ver cómo pisas.']],
+  tuto_corre: ['emocionado', ['Ahora corre. ¡A toda velocidad!', 'Más rápido. Llegas a 86 km/h.']],
+  tuto_rompe: ['idea', ['Choca con algo pequeño.', 'Un poste o un árbol sirve.']],
+  tuto_poder: ['explicando', ['Cambia de poder. Prueba Gigante.', 'Tienes más de un poder. Cámbialo.']],
+  tuto_usa: ['emocionado', ['Úsalo. Sin miedo.', '¡Actívalo y mira qué pasa!']],
+  tuto_esconde: ['explicando', ['Entra a la puerta verde.', 'Ahí adentro nadie te ve.']],
+  tuto_fin: ['celebrando', ['¡Aprendiste rápido!', 'Listo. Ahora, misiones.']],
+
+  // misiones
+  mision: ['curioso', ['Nueva misión: {x}.', 'Tengo trabajo: {x}.', 'Reto nuevo: {x}.', '¿Te animas? {x}.']],
+  mision_ok: ['celebrando', ['¡Misión cumplida!', '¡Eso fue impecable!', 'Lo hiciste. Anotado.', '¡Así se hace, ingeniero!']],
+  mision_mal: ['preocupado', ['Se acabó el tiempo. La próxima.', 'Casi. Vamos otra vez.', 'No pasa nada. Hay más.']],
+  desbloquea: ['celebrando', ['¡Poder nuevo: {x}!', '¡Desbloqueaste {x}!']],
+  azotea: ['idea', ['Sube al techo con la luz.', 'Teletranspórtate a esa azotea.']],
+
+  // combos
+  combo2: ['emocionado', ['¡Combo!', '¡Eso!', 'Sigue, sigue.']],
+  combo4: ['emocionado', ['¡×4! Imparable.', '¡La ciudad ni te ve venir!', '¡Qué racha!']],
+  combo6: ['celebrando', ['¡×6! ¡Récord de caos!', '¡Esto ya es demolición profesional!']],
+
+  // dureza y choques
+  duro: ['explicando', ['Dureza {x}. Necesitas más fuerza.', 'Ese no cede. Dureza {x}.', 'Rebotaste. Carga la embestida.']],
+  duro5: ['dudas', ['Un rascacielos. Así no.', 'Dureza 5: hazte gigante o usa la bomba.']],
+  embestida: ['emocionado', ['¡Embestida lista! Embiste.', 'Cargado. Ahora sí rompes.']],
+
+  // policía
+  estrella1: ['preocupado', ['Drones. Nos vieron.', 'Ya llamaron a los drones.']],
+  estrella2: ['asustado', ['¡Robots! Cuidado con el láser dorado.', 'Ahí vienen los robots.']],
+  estrella3: ['panico', ['¡El vigilante! ¡Escóndete!', '¡★★★! Busca una puerta verde.', 'Ese derriba edificios. ¡Corre!']],
+  te_perdieron: ['aliviado', ['Nos perdieron la pista.', 'Uf. Ya no nos ven.']],
+  escapaste: ['aliviado', ['Escapamos. Respira.', 'Libres. Por ahora.']],
+  escondido: ['durmiendo', ['Shhh… aquí no nos ven.', 'Quietos. Que pasen de largo.']],
+  golpe: ['asustado', ['¡Auch! Te dieron.', '¡Muévete en zigzag!', 'Viene de la flecha roja.']],
+  dorado: ['preocupado', ['Láser dorado: te frena.', 'Te pintaron de dorado. Ya se pasa.']],
+  vida_baja: ['panico', ['¡Poca vida! Escóndete.', '¡Sal de su vista, ya!']],
+  derriba: ['feliz', ['¡Dron abajo!', 'Uno menos.', 'Sus hélices no aguantaron.']],
+  derriba_robot: ['emocionado', ['¡Robot fuera!', 'Adiós, ruedas.']],
+  derriba_vig: ['celebrando', ['¡TUMBASTE AL VIGILANTE!', '¡No lo puedo creer!']],
+  atrapado: ['preocupado', ['Nos atraparon. Revancha.', 'Perdimos esta. Otra vez.']],
+
+  // poderes y bomba
+  bomba_lista: ['idea', ['La bomba está cargada.', 'Ya puedes detonar.']],
+  atomico: ['panico', ['Nivel atómico… ¿estás seguro?', 'Esto se va a ver desde la Luna.']],
+  bomba: ['emocionado', ['¡BOOM!', 'Eso dejó marca.']],
+  gigante: ['emocionado', ['¡Gigante! Pisa con cuidado… o no.', 'Ahora mides como un edificio.']],
+  teleport: ['idea', ['Te desarmaste en luz y llegaste.', 'Teletransporte limpio.']],
+  clones: ['feliz', ['¡Ya somos un equipo!', 'Tus copias también rompen.']],
+  reconstruir: ['feliz', ['Como nuevo. Bien hecho.', 'Lo armaste pieza por pieza.']],
+  sin_energia: ['dudas', ['Sin energía. Espera un poco.', 'Recárgate: no uses poderes un rato.']],
+
+  // aprender: al descomponer, el nombre real de las piezas
+  apr_EDIFICIO: ['explicando', ['Columnas: cargan el peso de cada piso.', 'Losas: los pisos de concreto armado.', 'La cimentación reparte el peso al suelo.']],
+  apr_AUTO: ['explicando', ['El chasis es el esqueleto del auto.', 'Motor, transmisión, ejes y llantas.']],
+  apr_POSTE: ['explicando', ['Un poste: fuste, brazo y luminaria.']],
+  'apr_ÁRBOL': ['explicando', ['Raíz, tronco y copa. Los tres trabajan.']],
+  'apr_GRÚA': ['explicando', ['Torre, pluma y contrapeso: equilibrio puro.']],
+  apr_TANQUE: ['explicando', ['Un tanque reparte la presión en sus paredes.']],
+  apr_CHIMENEA: ['explicando', ['La chimenea saca el humo por tiro natural.']],
+  apr_DRON: ['explicando', ['Cuatro motores y cuatro hélices.', 'Un dron gira sus hélices en pares opuestos.']],
+  apr_PERSONA: ['preocupado', ['¡Oye! A la gente no.']],
+
+  // cuando no pasa nada
+  quieto: ['curioso', ['¿Y si rompemos algo?', 'Prueba caer desde muy alto.', 'El minimapa marca las puertas verdes.', 'Mantén TAB… o el botón ⟳.']],
+};

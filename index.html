@@ -35,6 +35,8 @@
 <link rel="modulepreload" href="/src/holograma.js">
 <link rel="modulepreload" href="/src/explosion.js">
 <link rel="modulepreload" href="/src/calidad.js">
+<link rel="modulepreload" href="/src/bit/guia.js">
+<link rel="modulepreload" href="/src/bit/frases.js">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
@@ -102,6 +104,7 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
 #girar .tel{width:46px;height:78px;border:3px solid #E7E8EA;border-radius:9px;animation:gira 1.6s ease-in-out infinite}
 @keyframes gira{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (pointer:coarse){
+  body #bitGlobo{max-width:190px;font-size:12px;padding:6px 10px;border-radius:11px}
   #joy{display:block}#zonaJoy{display:block}#brinco{display:block}.ayuda{display:none}
   body.jugando .tb, body.jugando .mini{display:block}
   .nivel{top:calc(48px + env(safe-area-inset-top));width:200px;font-size:10px;padding:4px 10px 6px}.nivel .barra{height:5px;margin-top:4px}
@@ -311,6 +314,13 @@ body.jugando #marcador{display:flex}
 #tutoSaltar{margin-top:8px;background:none;border:0;color:#8C96A3;font:700 10px 'IBM Plex Mono';letter-spacing:.15em;cursor:pointer;padding:6px 10px;pointer-events:auto}
 #resultados{position:fixed;inset:0;display:none;z-index:40;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(20,8,10,.75),rgba(3,5,9,.94));backdrop-filter:blur(6px)}
 #resultados.ve{display:flex;animation:ruedaFondo .3s}
+#bitBtn{display:block;margin:12px auto 0;background:none;border:1px solid rgba(127,220,255,.45);color:#7fdcff;font:700 11px 'IBM Plex Mono';letter-spacing:.12em;padding:7px 14px;border-radius:20px;cursor:pointer}
+/* globo de texto de BIT */
+#bitGlobo{position:fixed;left:0;top:0;z-index:16;pointer-events:none;display:none;max-width:250px;padding:8px 13px;border-radius:14px;background:rgba(8,14,24,.88);border:1.5px solid #38bdf8;color:#f4f8ff;font:700 15px Montserrat,system-ui;line-height:1.25;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.45);will-change:transform}
+#bitGlobo::after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;background:inherit;border:inherit;border-top:0;border-left:0;transform:rotate(45deg)}
+#bitGlobo.ve{display:block;animation:bitPop .25s ease-out}
+#bitGlobo.p2{border-color:#ff5252}#bitGlobo.p1{border-color:#4ade80}
+@keyframes bitPop{from{scale:.6;opacity:0}to{scale:1;opacity:1}}
 #resultados .caja{text-align:center;padding:20px 28px;max-width:560px;width:calc(100vw - 32px)}
 #resultados h2{margin:0;font:900 30px Montserrat;letter-spacing:.14em;color:#ff4a4a}
 #resPts{font:900 56px Montserrat;color:#fff;line-height:1.1;margin-top:6px}
@@ -349,7 +359,7 @@ body.jugando #marcador{display:flex}
 <div id="danoDir"><i></i><i></i><i></i><i></i></div>
 <div id="pista"></div>
 <div id="tuto"><div id="tutoI"></div><div id="tutoT"></div><div id="tutoS"></div><div id="tutoP"></div><button id="tutoSaltar">SALTAR TUTORIAL</button></div>
-<div id="resultados"><div class="caja"><h2>TE ATRAPARON</h2><div id="resPts">0</div><div id="resRec"></div><div id="resDatos"></div><div id="resSig"></div><button id="otraVez">OTRA VEZ</button></div></div>
+<div id="resultados"><div class="caja"><h2>TE ATRAPARON</h2><div id="resPts">0</div><div id="resRec"></div><div id="resDatos"></div><div id="resSig"></div><button id="otraVez">OTRA VEZ</button><button class="bitModo" id="bitBtn">BIT PLATICADOR</button></div></div>
 <div id="fps"></div>
 <div id="punto"></div>
 <div id="barraPC"><div id="slots"></div><div id="teclasPC">

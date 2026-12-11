@@ -7,7 +7,7 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
   const cuerpo = new THREE.Group(); raiz.add(cuerpo);
 
   const holo = disolvente(new THREE.MeshStandardMaterial({ color: '#5fd4ff', emissive: '#1aa9ff', emissiveIntensity: .15, transparent: true, opacity: .3, roughness: .2, metalness: .1, depthWrite: false, side: THREE.DoubleSide }), '#bff0ff', .12);
-  const wire = disolvente(new THREE.MeshBasicMaterial({ color: '#bff0ff', wireframe: true, transparent: true, opacity: .18 }), '#bff0ff', .12);
+  const wire = disolvente(new THREE.MeshBasicMaterial({ color: '#bff0ff', wireframe: true, transparent: true, opacity: .06 }), '#bff0ff', .12);
   holo.userData.uProg.value = wire.userData.uProg.value = 1.02;
 
   function pieza(geo, padre, y = 0) {
@@ -34,13 +34,18 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
   const piernaD = extremidad(.11, -.02, .085, .36, .38, cadera);
 
   // anillo y etiqueta en el piso
-  const anillo = new THREE.Mesh(new THREE.RingGeometry(.55, .62, 48), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const anillo = new THREE.Mesh(new THREE.RingGeometry(.55, .62, 48), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   anillo.rotation.x = -Math.PI / 2; anillo.position.y = .04; raiz.add(anillo);
   const pulso = anillo.clone(); pulso.material = anillo.material.clone(); raiz.add(pulso);
 
   // haz de escaneo que recorre el cuerpo
   const scan = new THREE.Mesh(new THREE.RingGeometry(.05, .42, 32), new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   scan.rotation.x = -Math.PI / 2; raiz.add(scan);
+
+  // núcleo de luz en el pecho (como BIT): lo único que brilla del cuerpo, con un aro que gira
+  const nucleoM = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const nucleo = new THREE.Mesh(new THREE.SphereGeometry(.065, 16, 12), nucleoM); nucleo.position.set(0, .12, .23); torso.g.add(nucleo);
+  const aroN = new THREE.Mesh(new THREE.TorusGeometry(.11, .01, 8, 40), nucleoM); nucleo.add(aroN);
 
   // luz propia para que ilumine la calle a su alrededor
   const luz = new THREE.PointLight('#38bdf8', 2.5, 9, 1.6); luz.position.y = 1.4; if (!sinLuz) raiz.add(luz); // los clones no llevan luz (en celular cada luz cuesta mucho)
@@ -88,16 +93,17 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
     holo.opacity = .2 + Math.sin(t * 9) * .03 + (Math.random() < .015 ? -.15 : 0);
     const p = (t * .8) % 1; pulso.scale.setScalar(1 + p * 1.6); pulso.material.opacity = .6 * (1 - p);
     scan.position.y = ((t * .9) % 1) * 1.9 + .05;
+    aroN.rotation.set(t * 1.7, t * 1.1, 0); nucleo.scale.setScalar(1 + Math.sin(t * 4) * .12);
   }
 
   // aparecer por cubitos (0 = invisible, 1 = completo)
-  function aparecer(u) { const v = u < 1 ? u * 1.02 : 1.02; holo.userData.uProg.value = wire.userData.uProg.value = v; anillo.visible = pulso.visible = scan.visible = u > .5; luz.intensity = 2.5 * u; }
+  function aparecer(u) { const v = u < 1 ? u * 1.02 : 1.02; holo.userData.uProg.value = wire.userData.uProg.value = v; anillo.visible = pulso.visible = scan.visible = nucleo.visible = u > .5; luz.intensity = 1 * u; }
   // color del holograma según el nivel de destrucción (c = THREE.Color, brillo = intensidad extra)
   const blanco = new THREE.Color('#ffffff'), tmp = new THREE.Color();
   function tono(c, brillo = 0) {
-    holo.color.copy(c); holo.emissive.copy(c); holo.emissiveIntensity = .15 + brillo * .4; // más tenue: antes deslumbraba
-    wire.color.copy(tmp.copy(c).lerp(blanco, .55));
-    anillo.material.color.copy(c); pulso.material.color.copy(c); scan.material.color.copy(tmp);
+    holo.color.copy(c).multiplyScalar(.4); holo.emissive.copy(c); holo.emissiveIntensity = .02 + brillo * .12; // más tenue: antes deslumbraba
+    wire.color.copy(tmp.copy(c).lerp(blanco, .15)).multiplyScalar(.45);
+    anillo.material.color.copy(c); pulso.material.color.copy(c); nucleoM.color.copy(c); scan.material.color.copy(tmp);
     luz.color.copy(c);
   }
   return { raiz, cuerpo, update, aparecer, tono };

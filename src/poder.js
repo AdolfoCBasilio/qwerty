@@ -315,6 +315,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
         const ob = carga.o, vol = ob.w * ob.d * ob.h;
         soltar(ob, Math.round(Math.min(1500, 80 + vol * .35)));
         explotar(ob, carga.tipo, t);
+        acc.alDescomponer?.(ob.tipo);
         ciudad.desintegrar(ob, t);
         sonido.descompone?.(Math.min(1, ob.h / 40));
         luz.intensity = 60 + ob.h * 12;

@@ -13,6 +13,7 @@ import { crearHolograma } from './holograma.js';
 import { crearDrones } from './drones.js';
 import { crearJuego, DESBLOQUEO } from './juego.js';
 import { crearCalidad } from './calidad.js';
+import { crearBit } from './bit/guia.js';
 
 const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
@@ -57,13 +58,17 @@ const poder = crearPoder(S, cam, ciudad, sonido, {
   extras: () => drones.lista.map(d => d.obj),
   derribar: d => drones.derribar(d),
   DUPLICAR: () => alternarClones(),
-  alReconstruir: n => juego.evento('reconst', n, P),
+  alReconstruir: n => { juego.evento('reconst', n, P); if (n) bit.decir('reconstruir'); },
+  alDescomponer: tipo => bit.decir('apr_' + tipo),
 });
 // capa de juego: puntos, combos, misiones, progreso, resultados, tutorial y pistas
 const juego = crearJuego({ S, cam, ciudad, sonido, aviso: txt => aviso(txt), MOVIL, MODOS, alDesbloquear: () => refrescaBloqueos() });
 const calidad = crearCalidad({ R, bloom, fx: ciudad.fx, MOVIL });
 let hitStop = 0, nPrev = 0, ePrev = 0; // hit-stop: el mundo se congela un instante al derribar o romper algo grande
-drones.alDerribar = d => { juego.evento('derriba', d, P); hitStop = Math.max(hitStop, .06); };
+drones.alDerribar = d => { juego.evento('derriba', d, P); hitStop = Math.max(hitStop, .06); bit.decir(d.tipo === 'VIGILANTE' ? 'derriba_vig' : d.tipo === 'ROBOT' ? 'derriba_robot' : 'derriba'); };
+// BIT, la mascota oficial, flota a tu lado: da misiones y comenta lo que haces
+const bit = crearBit({ S, cam, sonido, MOVIL });
+juego.dice = (g, x) => bit.decir(g, x);
 let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
 
 // ---------- ciclo de día y noche (un día completo = 6 min; T adelanta una hora) ----------
@@ -180,7 +185,7 @@ function teletransportar(p) {
   for (let k = 0; k < 60; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5), P.y + Math.random() * 1.9 * esc, P.z + (Math.random() - .5), 0, 0, 0, false, false); }
   P.copy(p); vy = 0; altMax = P.y; enPiso = P.y <= ciudad.pisoEn(P.x, P.z) + .05;
   for (let k = 0; k < 80; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5) * 1.4, P.y + Math.random() * 2 * esc, P.z + (Math.random() - .5) * 1.4, 0, 0, 0, false, false); }
-  aparece = .25; temblor = Math.max(temblor, .3);
+  aparece = .25; temblor = Math.max(temblor, .3); bit.decir('teleport');
   if (drones.despistar(ox, oz, dist)) aviso('👁 TE PERDIERON LA PISTA');
   for (const c of clones) if (c.meta) { c.x = P.x + c.ox; c.z = P.z + c.oz; }
 }
@@ -197,6 +202,7 @@ function alternarClones() {
   if (on && energia < 15) { aviso('⚡ SIN ENERGÍA'); return; }
   for (const c of clones) {
     c.meta = on ? 1 : 0;
+    if (on && c === clones[0]) bit.decir('clones');
     if (on) { const s = Math.sin(rumbo), co = Math.cos(rumbo); c.x = P.x + c.ox * co + c.oz * s; c.z = P.z - c.ox * s + c.oz * co; c.rumbo = rumbo; c.h.raiz.visible = true; c.modo = null; c.tFin = 0; }
   }
   sonido.efecto?.('duplicar'); aviso(on ? '✦ DUPLICADO ×3' : 'CLONES FUERA');
@@ -293,6 +299,7 @@ function golpe(d, sx, sz) {
   if (juego.pausa) return;
   if (sx !== undefined) flechaDano(sx, sz);
   if (window.QW_INMORTAL) return; // solo para pruebas
+  if (vida < 30) bit.decir('vida_baja'); else bit.decir('golpe');
   vida -= d * (esc > 2 ? .5 : 1); tGolpe = t; temblor = Math.max(temblor, .4); hDano.style.opacity = 1; sonido.efecto?.('golpe');
   if (vida <= 0) atrapado();
 }
@@ -357,7 +364,7 @@ function actualizaNivel(t) {
 function detonar() {
   if (!jugando || juego.pausa) return;
   const i = nivelDe(carga), N = NIVELES[i], y = ciudad.piso(P.x, P.z);
-  if (i) juego.evento('bomba', i, P);
+  if (i) { juego.evento('bomba', i, P); bit.decir(i === 5 ? 'atomico' : 'bomba'); }
   if (!i) { aviso('ROMPE COSAS PARA CARGAR LA BOMBA'); return; }
   if (i === 5) {
     const D = 3.4, r = ciudad.onda(P.x, P.z, y, 0, t, D, 0, .75);
@@ -422,6 +429,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH' && !e.repeat) document.body.classList.toggle('ayudaOn');
   if (e.repeat || !jugando || juego.pausa) return;
   if (e.code === 'KeyM') document.getElementById('sonido').textContent = sonido.alternar() ? 'SONIDO NO' : 'SONIDO SÍ';
+  if (e.code === 'KeyB') modoBit();
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
   if (e.code === 'KeyE') poder.boton(t);
   if (e.code === 'KeyR') detonar();
@@ -700,7 +708,7 @@ function actualizaEstela(corriendo) {
 const hSalto = document.getElementById('salto');
 const camPos = new THREE.Vector3(), mira = new THREE.Vector3(), apunta = new THREE.Vector3(); let camY = 0, inclina = 0, ddS = 7.5;
 let aparece = 0, lento = 1; // lento: velocidad del mundo (1 = normal) // el holograma también se materializa con partículas al empezar
-document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta(); document.getElementById('inicio').classList.add('fuera'); document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); };
+document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta(); document.getElementById('inicio').classList.add('fuera'); document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); setTimeout(() => bit.decir(juego.progreso.partidas ? 'regreso' : 'inicio', null, true), 1200); };
 
 function loop(now) {
   // con la mira puesta todo va en cámara lenta (20 %) hasta que disparas; la cámara y la mira siguen a velocidad normal
@@ -728,7 +736,7 @@ function loop(now) {
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // EMBESTIDA: corre 2 s a toda velocidad sin parar y se carga (fuerza 3); se pierde si te detienes o chocas con algo más duro
   if (jugando && corre && velAct > 18 && enPiso) {
-    if (!emb) { embCarga = Math.min(1, embCarga + dtR / 2); if (embCarga >= 1) { emb = true; aviso('⚡ EMBESTIDA'); sonido.efecto?.('gigante'); temblor = Math.max(temblor, .3); } }
+    if (!emb) { embCarga = Math.min(1, embCarga + dtR / 2); if (embCarga >= 1) { emb = true; aviso('⚡ EMBESTIDA'); bit.decir('embestida'); sonido.efecto?.('gigante'); temblor = Math.max(temblor, .3); } }
   } else if (!(emb && !enPiso)) { emb = false; embCarga = Math.max(0, embCarga - dtR * 1.5); }
   // barra grande y explicada: aparece en cuanto corres
   hEmb.classList.toggle('ve', jugando && (embCarga > .02 || (corre && velAct > 8))); hEmb.classList.toggle('lista', emb); hEmbB.style.width = (embCarga * 100).toFixed(0) + '%';
@@ -761,7 +769,7 @@ function loop(now) {
         reboteT = t + .6; emb = false; embCarga = 0; // sin empujón ni frenazo: solo chispas leves (lo otro mareaba)
         for (let k = 0; k < 7; k++) ciudad.fx.lanzar(fx + (Math.random() - .5) * 1.5, P.y + .5 + Math.random() * 1.8, fz + (Math.random() - .5) * 1.5, 0, 0, 0, false, true);
         const d = ciudad.dureza(duro), nec = d - (esc > 2 ? 2 : 0); sonido.choque?.(d);
-        if (performance.now() - avisoDuroT > 2500) { avisoDuroT = performance.now(); aviso(`🛡 ${duro.tipo} · DUREZA ${d} — ${nec <= 2 ? 'CORRE A TODA VELOCIDAD' : nec <= 3 ? 'CARGA LA EMBESTIDA' : nec <= 4 ? 'CAE DESDE MUY ALTO O HAZTE GIGANTE' : 'HAZTE GIGANTE O USA LA BOMBA'}`); }
+        if (performance.now() - avisoDuroT > 2500) { avisoDuroT = performance.now(); bit.decir(d >= 5 ? 'duro5' : 'duro', d); aviso(`🛡 ${duro.tipo} · DUREZA ${d} — ${nec <= 2 ? 'CORRE A TODA VELOCIDAD' : nec <= 3 ? 'CARGA LA EMBESTIDA' : nec <= 4 ? 'CAE DESDE MUY ALTO O HAZTE GIGANTE' : 'HAZTE GIGANTE O USA LA BOMBA'}`); }
       }
     }
     const bx = choca(P.x + dx, P.z), bz = choca(P.x, P.z + dz);
@@ -830,7 +838,7 @@ function loop(now) {
     refVisto = adentro;
   }
   if (escondido && !refAntes) aviso(drones.lista.length ? '🚪 ESCONDIDO · NO TE VEN' : '🚪 REFUGIO · AQUÍ NO TE VEN');
-  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, escondido, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) aviso('⚠ RALENTIZADO'); lentoT = Math.max(lentoT, 2.2); velAct *= .4; } }, sacude: v => { temblor = Math.max(temblor, v); } });
+  drones.update(t, dt, { P, esc, camYaw, jugando: jugando && aparece >= 1, escondido, alGolpe: golpe, ralentiza: s => { if (!window.QW_INMORTAL) { if (lentoT <= 0) { aviso('⚠ RALENTIZADO'); bit.decir('dorado'); } lentoT = Math.max(lentoT, 2.2); velAct *= .4; } }, sacude: v => { temblor = Math.max(temblor, v); } });
   // energía: gigante y clones la gastan; se recarga sola cuando no usas ninguno
   const gasto = (escMeta > 1 ? 8 : 0) + (clones[0].meta ? 6 : 0);
   if (gasto) { energia -= gasto * dt; tGasto = t; if (energia <= 0) { energia = 0; if (escMeta > 1) alternarGigante(); if (clones[0].meta) alternarClones(); aviso('⚡ SIN ENERGÍA'); } }
@@ -914,6 +922,7 @@ function loop(now) {
     usoPoder: poder.activa || escMeta > 1 || !!clones[0].meta, nivel: nivelDe(carga), vida, energia, gigante: esc > 2 });
   sonido.ritmo?.(jugando && !juego.pausa ? drones.estrellas : 0);
   calidad.update(dtR);
+  bit.update(dtR, { P, esc, jugando: jugando && aparece >= 1, pausa: juego.pausa, estrellas: drones.estrellas, escondido, gigante: esc > 2, vel: velAct, apuntando: ka > .3, calidad: calidad.nivel, rumbo });
   hPunto.classList.toggle('oculto', ruedaAbierta || hMiraG.classList.contains('ve')); // con la mira grande o la rueda, el punto se esconde
   comp.render();
   requestAnimationFrame(loop);
@@ -921,4 +930,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // para pruebas desde la consola
-window.QW = { P, ciudad, R, S, comp, cam, clones, drones, juego, calidad, poder, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
+// BIT platicador o callado (solo misiones y avisos importantes): tecla B, o el botón en resultados
+function modoBit() { const on = bit.alternar(); document.querySelectorAll('.bitModo').forEach(b => b.textContent = on ? 'BIT PLATICADOR' : 'BIT CALLADO'); aviso(on ? '🤖 BIT PLATICADOR' : '🤖 BIT CALLADO · SOLO MISIONES'); }
+document.querySelectorAll('.bitModo').forEach(b => { b.textContent = bit.platicador ? 'BIT PLATICADOR' : 'BIT CALLADO'; b.addEventListener('click', modoBit); });
+window.QW = { P, bit, ciudad, R, S, comp, cam, clones, drones, juego, calidad, poder, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
