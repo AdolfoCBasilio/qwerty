@@ -196,10 +196,11 @@ export function crearDrones(S, sonido, ciudad) {
       tmpA.set(ox, oy, oz); tmpB.set(d.tx, d.ty, d.tz); setLinea(d.mira, tmpA, tmpB); d.mira.visible = true; d.mira.material.opacity = .3 + Math.sin(t * 40) * .25;
       if (d.apunta <= 0) {
         d.mira.visible = false; setLinea(d.laser, tmpA, tmpB); d.laser.visible = true; d.laserT = .15; sonido.efecto?.('laser'); ciudad.asustar(d.tx, d.tz, 9);
-        if (Math.hypot(P.x - d.tx, P.z - d.tz) < 1.3 * esc && Math.abs(P.y + esc - d.ty) < 1.6 * esc) { ctx.alGolpe(d.tipo === 'ROBOT' ? 6 : 5); if (d.tipo === 'ROBOT') ctx.ralentiza?.(2.5); }
-        d.tDisp = (d.tipo === 'ROBOT' ? .9 : 1) + Math.random() * (d.tipo === 'ROBOT' ? .7 : .9);
+        if (Math.hypot(P.x - d.tx, P.z - d.tz) < (d.tipo === 'ROBOT' ? 1.5 : 1.3) * esc && Math.abs(P.y + esc - d.ty) < 1.6 * esc) { ctx.alGolpe(d.tipo === 'ROBOT' ? 6 : 5); if (d.tipo === 'ROBOT') ctx.ralentiza?.(2.5); }
+        d.tDisp = (d.tipo === 'ROBOT' ? .45 : 1) + Math.random() * (d.tipo === 'ROBOT' ? .35 : .9);
       }
-    } else if ((d.tDisp -= dt) <= 0) { d.apunta = d.tipo === 'ROBOT' ? .45 : .55; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
+    } else if ((d.tDisp -= dt) <= 0) { d.apunta = d.tipo === 'ROBOT' ? .3 : .55; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z;
+      if (d.tipo === 'ROBOT') { const k = .22 + Math.random() * .14; d.tx += vjx * k; d.tz += vjz * k; } } // los robots apuntan a donde vas a estar
   }
 
   // el vigilante desintegra un edificio con su rayo (no cuenta para tu bomba ni tu búsqueda)
@@ -220,10 +221,12 @@ export function crearDrones(S, sonido, ciudad) {
   }
 
   // ctx: { P, esc, jugando, alGolpe(daño) }
-  const posJ = { x: 0, z: 0 };
+  const posJ = { x: 0, z: 0 }; let vjx = 0, vjz = 0;
   let tAhora = 0; const LUZT = () => tAhora;
   function update(t, dt, ctx) {
-    const { P, esc } = ctx; tAhora = t; posJ.x = P.x; posJ.z = P.z;
+    const { P, esc } = ctx; tAhora = t;
+    if (dt > 0) { vjx += ((P.x - posJ.x) / dt - vjx) * Math.min(1, dt * 8); vjz += ((P.z - posJ.z) / dt - vjz) * Math.min(1, dt * 8); if (Math.hypot(vjx, vjz) > 80) vjx = vjz = 0; }
+    posJ.x = P.x; posJ.z = P.z;
     sinRomper += dt;
     const sinVer = t - vistoT;
     if (lista.some(d => d.modo !== 'llega') && sinVer > 5) calor = Math.max(0, calor - 7 * dt); // escondido: te dejan de buscar
@@ -291,7 +294,7 @@ export function crearDrones(S, sonido, ciudad) {
         for (const r of d.gira) r.rotation.x -= d.vel * dt / .38;
         Object.assign(d.obj, { x: d.x, z: d.z, base: d.y });
         d.y += 1.1; // para los golpes: el centro del robot
-        if (ataca && Math.hypot(d.x - P.x, d.z - P.z) < 22 * Math.max(1, esc * .5)) disparo(d, t, dt, ctx, d.x, d.y + .75, d.z); else { d.mira.visible = false; d.apunta = 0; }
+        if (ataca && Math.hypot(d.x - P.x, d.z - P.z) < 34 * Math.max(1, esc * .5)) disparo(d, t, dt, ctx, d.x, d.y + .75, d.z); else { d.mira.visible = false; d.apunta = 0; }
       }
 
       else { // VIGILANTE: se pone frente a ti, a la vista, bajo e imponente; te sigue con el reflector y te caza
