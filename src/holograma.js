@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { disolvente } from './materializar.js';
 
-export function crearHolograma(scene) {
+export function crearHolograma(scene, { sinLuz = false } = {}) {
   const raiz = new THREE.Group(); scene.add(raiz);
   const cuerpo = new THREE.Group(); raiz.add(cuerpo);
 
@@ -43,7 +43,7 @@ export function crearHolograma(scene) {
   scan.rotation.x = -Math.PI / 2; raiz.add(scan);
 
   // luz propia para que ilumine la calle a su alrededor
-  const luz = new THREE.PointLight('#38bdf8', 6, 9, 1.6); luz.position.y = 1.4; raiz.add(luz);
+  const luz = new THREE.PointLight('#38bdf8', 6, 9, 1.6); luz.position.y = 1.4; if (!sinLuz) raiz.add(luz); // los clones no llevan luz (en celular cada luz cuesta mucho)
 
   let fase = 0, aireU = 0, planeaU = 0;
   function update(t, dt, vel, corriendo, sal = {}) {

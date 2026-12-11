@@ -52,7 +52,9 @@ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
 .tb.on{background:rgba(255,255,255,.35)}
 #bMira{right:calc(104px + env(safe-area-inset-right) * .5);bottom:calc(126px + env(safe-area-inset-bottom));border-color:rgba(255,255,255,.8);background:rgba(127,220,255,.22)}
 #bBomba{right:calc(206px + env(safe-area-inset-right) * .5);bottom:calc(70px + env(safe-area-inset-bottom));width:78px;height:78px;transition:border-color .3s,background .3s}
-#bBomba small{display:block;font:700 7px 'IBM Plex Mono';letter-spacing:.08em;margin-top:3px;opacity:.85}
+.nivel .pod{margin-top:5px;font-size:.92em}
+#bPoder{right:calc(206px + env(safe-area-inset-right) * .5);bottom:calc(160px + env(safe-area-inset-bottom));width:52px;height:52px;font-size:8px}
+#bPoder small,#bBomba small{display:block;font:700 7px 'IBM Plex Mono';letter-spacing:.08em;margin-top:3px;opacity:.85}
 #bBomba.atom{font-size:34px;border-width:3px;animation:atom .45s infinite alternate;box-shadow:0 0 18px #c6ff1a}
 @keyframes atom{to{transform:scale(1.1);box-shadow:0 0 34px #c6ff1a}}
 .nivel{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;display:none;background:rgba(5,8,13,.62);border:1px solid #2A2A2F;padding:6px 14px 8px;border-radius:8px;font:600 13px 'IBM Plex Mono';color:#C9CED6;letter-spacing:.08em;width:280px;text-align:center}
@@ -78,6 +80,9 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
   #caer{right:calc(104px + env(safe-area-inset-right) * .5);bottom:calc(20px + env(safe-area-inset-bottom))}
   #bBomba{width:64px;height:64px;right:calc(176px + env(safe-area-inset-right) * .5);bottom:calc(56px + env(safe-area-inset-bottom))}
   #bBomba.atom{font-size:28px}
+  #bPoder{width:46px;height:46px;right:calc(186px + env(safe-area-inset-right) * .5);bottom:calc(132px + env(safe-area-inset-bottom));font-size:7px}
+  .nivel .tecla{display:none}
+  #bMira{font-size:8px;letter-spacing:.06em}
   #joy{width:116px;height:116px;bottom:calc(16px + env(safe-area-inset-bottom))}
   #salir{display:none!important}
   .hud{left:max(8px, calc(env(safe-area-inset-left) - 40px));top:calc(8px + env(safe-area-inset-top));transform:scale(.62);transform-origin:top left}
@@ -136,16 +141,17 @@ body.lento::after{opacity:1}
 <canvas id="gl"></canvas>
 <div class="hud"><img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"><div class="juego">QWERTY</div>
   <div class="dat"><span id="zona">SECTOR A-1</span><br>RECORRIDO <b id="dist">0000 m</b><br>VELOCIDAD <b id="vel">00 km/h</b><br>ALTURA <b id="salto">0.0 m</b><br>HORA <b id="hora">21:00</b> · <b id="sonido">SONIDO SÍ</b></div></div>
-<div class="nivel">DESTRUCCIÓN · <b id="nivelN">SIN CARGA</b><div class="barra"><i id="nivelB"></i></div></div>
+<div class="nivel">DESTRUCCIÓN · <b id="nivelN">SIN CARGA</b><div class="barra"><i id="nivelB"></i></div><div class="pod">PODER · <b id="poderTxt" style="color:#ff4a4a">DESCOMPONER</b><span class="tecla"> · 1–5</span></div></div>
 <canvas id="mapa" width="440" height="440"></canvas><div class="mapt" id="rumboTxt">VAS AL NORTE</div>
-<div class="ayuda"><b>WASD / flechas</b> caminar · <b>Shift</b> correr (rompe todo) · <b>Espacio</b> saltar / subir (suelta = planear) · <b>Q</b> caer rápido · <b>R</b> BOMBA (rompe cosas para subir de nivel · nivel 5 = atómica) · <b>Mouse</b> mirar · <b>Esc</b> soltar mouse · <b>Rueda</b> zoom · <b>E</b> mira / descomponer · <b>T</b> hora · <b>M</b> sonido</div>
+<div class="ayuda"><b>WASD / flechas</b> caminar · <b>Shift</b> correr (rompe todo) · <b>Espacio</b> saltar / subir (suelta = planear) · <b>Q</b> caer rápido · <b>R</b> BOMBA (rompe cosas para subir de nivel · nivel 5 = atómica) · <b>Mouse</b> mirar · <b>Esc</b> soltar mouse · <b>Rueda</b> zoom · <b>E</b> mira / usar poder · <b>1–5</b> o <b>F</b> cambiar poder (descomponer · reconstruir · teletransporte · gigante · duplicar) · <b>T</b> hora · <b>M</b> sonido</div>
 <div id="mira"><i></i><b class="h"></b><b class="v"></b><b class="p"></b><div id="miraInfo"></div></div>
 <div id="flash"></div><div id="potencia"></div><div id="aviso"></div>
 <div id="raton">Haz clic en la pantalla para mirar con el mouse</div>
 <div id="zonaJoy"></div><div id="joy"><div id="joyk"></div></div>
 <button id="brinco">SALTAR</button>
 <button id="caer" class="tb">CAER</button>
-<button id="bMira" class="tb">MIRA</button>
+<button id="bMira" class="tb" style="border-color:#ff4a4a">DESCOMP.</button>
+<button id="bPoder" class="tb">PODER<small>1/5</small></button>
 <button id="bBomba" class="tb">BOMBA<small>SIN CARGA</small></button>
 <button id="bSonido" class="mini">🔊</button><button id="bHora" class="mini">HORA</button><button id="bPantalla" class="mini">⛶</button>
 <div id="girar"><div class="tel"></div>GIRA TU CELULAR<span>QWERTY se juega en horizontal.<br>En iPhone, para pantalla completa: Compartir → «Agregar a pantalla de inicio».</span></div>

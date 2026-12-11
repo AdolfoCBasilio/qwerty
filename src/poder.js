@@ -7,11 +7,20 @@ import * as THREE from 'three';
 const CARGA = .6;
 const TACTIL = matchMedia('(pointer: coarse)').matches; // segundos de carga antes de descomponer
 
-export function crearPoder(S, cam, ciudad, sonido) {
+// Los poderes de QWERTY: los tres primeros se apuntan con la mira; GIGANTE y DUPLICAR se activan al instante.
+export const MODOS = [
+  { id: 'DESCOMPONER', corto: 'DESCOMP.', c: '#ff4a4a', mira: true },
+  { id: 'RECONSTRUIR', corto: 'RECONST.', c: '#4dffa0', mira: true },
+  { id: 'TELETRANSPORTE', corto: 'TELEPORT', c: '#b98cff', mira: true },
+  { id: 'GIGANTE', corto: 'GIGANTE', c: '#ffb02e', mira: false },
+  { id: 'DUPLICAR', corto: 'DUPLICAR', c: '#5fd4ff', mira: false },
+];
+
+export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
   // ---------- polvo de luz propio (más denso que las partículas de construcción) ----------
   const MAX = 9000;
   const pos = new Float32Array(MAX * 3).fill(-9999), col = new Float32Array(MAX * 3), vel = new Float32Array(MAX * 3);
-  const vida = new Float32Array(MAX), dur = new Float32Array(MAX), base = new Float32Array(MAX * 3);
+  const vida = new Float32Array(MAX), dur = new Float32Array(MAX), base = new Float32Array(MAX * 3), tgt = new Float32Array(MAX * 3), entra = new Uint8Array(MAX);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -26,7 +35,7 @@ export function crearPoder(S, cam, ciudad, sonido) {
   function soltar(o, n) {
     const cx = o.x, cy = o.base + o.h / 2, cz = o.z;
     for (let i = 0; i < n; i++) {
-      const j = k; k = (k + 1) % MAX;
+      const j = k; k = (k + 1) % MAX; entra[j] = 0;
       // la mitad en la superficie (se ve la forma deshaciéndose) y la otra mitad por dentro
       let x = (Math.random() - .5) * o.w, y = Math.random() * o.h, z = (Math.random() - .5) * o.d;
       if (Math.random() < .5) { const c = Math.floor(Math.random() * 4); if (c === 0) x = o.w / 2; else if (c === 1) x = -o.w / 2; else if (c === 2) z = o.d / 2; else z = -o.d / 2; }
@@ -37,6 +46,21 @@ export function crearPoder(S, cam, ciudad, sonido) {
       // hacia afuera, un poco hacia arriba y con un giro (remolino)
       vel.set([dx / L * fuerza - dz / L * 1.2, dy / L * fuerza * .6 + 1 + Math.random() * 2.5, dz / L * fuerza + dx / L * 1.2], j * 3);
       dur[j] = 1.4 + Math.random() * 1.8 + Math.min(o.h, 60) / 40; vida[j] = -Math.random() * .25 * (y - o.base) / Math.max(1, o.h); // de arriba hacia abajo, casi al mismo tiempo
+    }
+    vivas = MAX;
+  }
+
+  // RECONSTRUIR: el polvo de luz llega de todos lados y se junta en la forma del objeto
+  function juntar(o, n) {
+    for (let i = 0; i < n; i++) {
+      const j = k; k = (k + 1) % MAX; entra[j] = 1;
+      let x = (Math.random() - .5) * o.w, y = Math.random() * o.h, z = (Math.random() - .5) * o.d;
+      if (Math.random() < .6) { const c = Math.floor(Math.random() * 4); if (c === 0) x = o.w / 2; else if (c === 1) x = -o.w / 2; else if (c === 2) z = o.d / 2; else z = -o.d / 2; }
+      x += o.x; y += o.base; z += o.z;
+      const a = Math.random() * 6.283, b = Math.random() * 1.2 - .2, L = 4 + Math.min(o.h, 50) * .35 + Math.random() * 7;
+      tgt.set([x, y, z], j * 3); base.set([x + Math.cos(a) * Math.cos(b) * L, y + Math.sin(b) * L, z + Math.sin(a) * Math.cos(b) * L], j * 3);
+      pos.set(base.subarray(j * 3, j * 3 + 3), j * 3);
+      dur[j] = .7 + Math.random() * .6; vida[j] = -Math.random() * .35;
     }
     vivas = MAX;
   }
@@ -155,7 +179,65 @@ export function crearPoder(S, cam, ciudad, sonido) {
   caja.visible = false; caja.renderOrder = 10; S.add(caja);
   const ray = new THREE.Ray(), dir = new THREE.Vector3(), cmin = new THREE.Vector3(), cmax = new THREE.Vector3(), box = new THREE.Box3(), hit = new THREE.Vector3();
   const hMira = document.getElementById('mira'), hInfo = document.getElementById('miraInfo');
-  let activa = false, blanco = null, carga = null;
+  let activa = false, blanco = null, carga = null, modo = 0, meta = null;
+  const marca = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 48), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .9, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  marca.rotation.x = -Math.PI / 2; marca.renderOrder = 11; marca.visible = false; S.add(marca);
+  const haz = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 30, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .25, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  haz.visible = false; S.add(haz);
+  // dónde pega la mira en el piso
+  function suelo() {
+    if (dir.y > -.01) return null;
+    const d = (cam.position.y - .1) / -dir.y; if (d > 220) return null;
+    return { p: cam.position.clone().addScaledVector(dir, d), d };
+  }
+  // RECONSTRUIR: lo descompuesto que apuntas y lo que está roto a su alrededor
+  function buscarRoto() {
+    cam.getWorldDirection(dir); ray.set(cam.position, dir);
+    let mejor = null, dm = 220;
+    for (const o of ciudad.objetos) {
+      if (!o.roto) continue;
+      box.set(cmin.set(o.x - o.w / 2, o.base, o.z - o.d / 2), cmax.set(o.x + o.w / 2, o.base + o.h, o.z + o.d / 2));
+      if (!ray.intersectBox(box, hit)) continue;
+      const d = hit.distanceTo(cam.position); if (d < dm && d > 1.5) { dm = d; mejor = o; }
+    }
+    const s = mejor ? { p: new THREE.Vector3(mejor.x, ciudad.piso(mejor.x, mejor.z), mejor.z), d: dm } : suelo();
+    if (!s) return null;
+    const R = mejor ? 10 : 16;
+    const lista = ciudad.objetos.filter(o => o.roto && Math.hypot(o.x - s.p.x, o.z - s.p.z) < R + Math.max(o.w, o.d) / 2);
+    return { p: s.p, d: s.d, R, lista };
+  }
+  // TELETRANSPORTE: el punto exacto a donde apuntas (piso, azotea o frente a una pared)
+  function destino() {
+    cam.getWorldDirection(dir); ray.set(cam.position, dir);
+    let mejor = null, dm = 220, o0 = null;
+    for (const o of ciudad.objetos) {
+      if (o.roto || o.u < .6) continue;
+      box.set(cmin.set(o.x - o.w / 2, o.base, o.z - o.d / 2), cmax.set(o.x + o.w / 2, o.base + o.h, o.z + o.d / 2));
+      if (!ray.intersectBox(box, hit)) continue;
+      const d = hit.distanceTo(cam.position); if (d < dm && d > 2) { dm = d; mejor = hit.clone(); o0 = o; }
+    }
+    const s = suelo();
+    let p, d;
+    if (mejor && (!s || dm < s.d)) {
+      d = dm;
+      if (mejor.y > o0.base + o0.h - .3) p = new THREE.Vector3(mejor.x, o0.base + o0.h, mejor.z);       // azotea
+      else { const h = new THREE.Vector3(dir.x, 0, dir.z).normalize(); p = mejor.addScaledVector(h, -1.2); p.y = ciudad.piso(p.x, p.z); } // frente a la pared
+    } else if (s) { p = s.p; p.y = ciudad.piso(p.x, p.z); d = s.d; }
+    else { d = 70; p = cam.position.clone().addScaledVector(dir, d); p.y = Math.min(150, Math.max(ciudad.piso(p.x, p.z), p.y)); } // al cielo: apareces en el aire
+    const L = ciudad.limite - 1; p.x = Math.max(-L, Math.min(L, p.x)); p.z = Math.max(-L, Math.min(L, p.z));
+    return { p, d };
+  }
+  function reconstruir(m, t) {
+    let n = 0;
+    for (const o of m.lista) {
+      if (acc.estorba && acc.estorba(o)) continue; // no se arma encima de ti
+      juntar(o, Math.round(Math.min(700, 60 + o.w * o.d * o.h * .2)));
+      o.roto = 0; o.prisa = 3; if (o.caja) o.caja.off = false; n++;
+    }
+    luz.color.set('#4dffa0'); luz.position.copy(m.p).setY(m.p.y + 6); luz.distance = 40; luz.intensity = 80; apagar = 1;
+    sonido.efecto?.('reconst');
+    acc.aviso?.(n ? `♻ ${n} RECONSTRUIDO${n > 1 ? 'S' : ''}` : 'AQUÍ NO HAY NADA DESCOMPUESTO');
+  }
   const luz = new THREE.PointLight('#7fdcff', 0, 40, 1.5); S.add(luz);
 
   function buscar() {
@@ -175,8 +257,12 @@ export function crearPoder(S, cam, ciudad, sonido) {
   // E: primera vez pone la mira; segunda vez descompone lo que apuntas
   function boton(t) {
     if (carga) return;
+    const M = MODOS[modo];
+    if (!M.mira) { acc[M.id]?.(t); return; }
     if (!activa) { activa = true; hMira.classList.add('ve'); sonido.mira?.(true); return; }
-    if (blanco) {
+    if (M.id === 'RECONSTRUIR') { if (meta) reconstruir(meta, t); }
+    else if (M.id === 'TELETRANSPORTE') { if (meta) { acc.TELETRANSPORTE?.(meta.p.clone(), t); sonido.efecto?.('tele'); } }
+    else if (blanco) {
       carga = { o: blanco.o, t0: t, tipo: blanco.o.tipo };
       blanco.o.congelado = true; sonido.carga?.(Math.min(1, blanco.o.h / 40));
     }
@@ -186,10 +272,23 @@ export function crearPoder(S, cam, ciudad, sonido) {
 
   function update(t, dt) {
     // apuntando: busca el objetivo en el centro de la pantalla
-    if (activa) {
+    const M = MODOS[modo], tecla = TACTIL ? 'TOCA' : 'E';
+    meta = null; marca.visible = haz.visible = false;
+    if (activa && M.id === 'DESCOMPONER') {
       const b = buscar(); blanco = b;
       hMira.classList.toggle('fijo', !!b);
-      hInfo.innerHTML = b ? `${b.o.tipo} · ${b.d.toFixed(0)} m<br><span>${TACTIL ? 'MIRA' : 'E'} = DESCOMPONER</span>` : '<span>APUNTA A ALGO</span>';
+      hInfo.innerHTML = b ? `${b.o.tipo} · ${b.d.toFixed(0)} m<br><span>${tecla} = DESCOMPONER</span>` : '<span>APUNTA A ALGO</span>';
+    } else if (activa) {
+      blanco = null; meta = M.id === 'RECONSTRUIR' ? buscarRoto() : destino();
+      hMira.classList.toggle('fijo', !!meta);
+      if (meta) {
+        const R = meta.R || 1.2, late = 1 + Math.sin(t * 8) * .06;
+        marca.visible = true; marca.position.copy(meta.p).setY(meta.p.y + .08); marca.scale.setScalar(R * late); marca.material.color.set(M.c);
+        haz.visible = true; haz.position.copy(meta.p).setY(meta.p.y + 15); haz.scale.set(R * .6, 1, R * .6); haz.material.color.set(M.c);
+      }
+      hInfo.innerHTML = !meta ? '<span>APUNTA AL PISO O A UN EDIFICIO</span>' : M.id === 'RECONSTRUIR'
+        ? `${meta.lista.length} DESCOMPUESTO${meta.lista.length === 1 ? '' : 'S'} · ${meta.d.toFixed(0)} m<br><span>${tecla} = RECONSTRUIR</span>`
+        : `DESTINO · ${meta.d.toFixed(0)} m<br><span>${tecla} = TELETRANSPORTE</span>`;
     } else blanco = null;
 
     // caja roja alrededor del objetivo (o del objeto que se está cargando)
@@ -230,6 +329,13 @@ export function crearPoder(S, cam, ciudad, sonido) {
         vida[i] += dt;
         if (vida[i] < 0) { quedan++; continue; }
         const u = vida[i] / dur[i];
+        if (entra[i] && u < 1) {
+          quedan++; const e = u * u * (3 - 2 * u);
+          for (let q = 0; q < 3; q++) pos[i * 3 + q] = base[i * 3 + q] + (tgt[i * 3 + q] - base[i * 3 + q]) * e;
+          tmp.copy(C3).lerp(C1, u); const a = Math.sin(u * Math.PI) * .9;
+          col[i * 3] = tmp.r * a * .6; col[i * 3 + 1] = tmp.g * a; col[i * 3 + 2] = tmp.b * a * .8;
+          continue;
+        }
         if (u >= 1) { dur[i] = 0; pos[i * 3 + 1] = -9999; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; continue; }
         quedan++;
         const f = Math.pow(.35, dt); // se frena
@@ -249,5 +355,6 @@ export function crearPoder(S, cam, ciudad, sonido) {
   let apagar = 0;
   // para pruebas: descomponer un objeto directo
   function forzar(o, t) { carga = { o, t0: t, tipo: o.tipo }; o.congelado = true; }
-  return { boton, cancelar, update, forzar, get activa() { return activa; } };
+  function elegir(i) { modo = (i + MODOS.length) % MODOS.length; if (activa && !MODOS[modo].mira) cancelar(); return MODOS[modo]; }
+  return { boton, cancelar, update, forzar, elegir, siguiente: () => elegir(modo + 1), get modo() { return MODOS[modo]; }, get activa() { return activa; } };
 }

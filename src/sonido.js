@@ -49,6 +49,15 @@ export function crearSonido() {
   let pie = 0, ultConstruye = 0;
   return {
     iniciar,
+    // sonidos de los poderes nuevos
+    efecto(n) {
+      if (n === 'tele') { tono(300, .35, .09, 'sawtooth', 1800); tono(900, .25, .06, 'sine', 2400, .12); golpeRuido(.2, .05, 3000); }
+      else if (n === 'reconst') { [523, 659, 784, 1047].forEach((f, i) => tono(f, .22, .07, 'triangle', f, i * .07)); }
+      else if (n === 'gigante') { tono(70, .9, .16, 'sawtooth', 160); tono(140, .7, .08, 'square', 60, .1); golpeRuido(.5, .1, 300); }
+      else if (n === 'chico') { tono(160, .5, .1, 'sawtooth', 600); }
+      else if (n === 'duplicar') { [700, 880, 1050].forEach((f, i) => tono(f, .12, .07, 'square', f * 1.5, i * .09)); }
+      else if (n === 'pisada') { tono(55, .35, .2, 'sine', 35); golpeRuido(.25, .12, 220); }
+    },
     alternar() { mudo = !mudo; if (master) master.gain.value = mudo ? 0 : .8; return mudo; },
     // pasos digitales: dos tonos cortos que alternan (izquierdo / derecho)
     paso(corre) { pie ^= 1; if (corre) return; tono(440 + pie * 70, .07, .04, 'triangle', 260); golpeRuido(.05, .035, 1400); },

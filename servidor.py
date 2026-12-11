@@ -35,14 +35,16 @@ def puerto_libre(p):
 
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True
 P = puerto_libre(8767)
-srv = S(('127.0.0.1', P), H)
+import sys
+RED = '--red' in sys.argv  # --red: también se abre desde el celular en el mismo Wi-Fi (y no se cierra solo)
+srv = S(('0.0.0.0' if RED else '127.0.0.1', P), H)
 
 def vigilar():
     while True:
         time.sleep(2)
         if ultimo[0] and time.time() - ultimo[0] > 15:
             srv.shutdown(); return
-threading.Thread(target=vigilar, daemon=True).start()
+if not RED: threading.Thread(target=vigilar, daemon=True).start()
 
 print(f'QWERTY abierto en http://127.0.0.1:{P}/')
 print('Para cerrar: botón SALIR en el juego o cierra la pestaña.')
