@@ -228,13 +228,16 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     return n;
   }
   // poder DESCOMPONER: el objeto se deshace rápido en cubitos (las partículas las pone poder.js) y vuelve a los 25 s
+  // puntos de destrucción: cada cosa rota suma (edificio 4, lo demás 1); main.js los convierte en el nivel de la BOMBA
+  const stats = { pts: 0 };
+  const suma = o => { stats.pts += o.tipo === 'EDIFICIO' ? 4 : 1; };
   function desintegrar(o, t) {
     if (o.roto) return false;
-    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; return true;
+    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; suma(o); return true;
   }
   function destruye(o, t, parts, espera) {
     if (o.roto) return false;
-    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true;
+    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; suma(o);
     if (o.u > .3 && parts > 0) {
       const k = Math.min(parts, 40 + o.w * o.d * Math.min(o.h, 40) * .08);
       for (let i = 0; i < k; i++) fx.lanzar(o.x + (Math.random() - .5) * o.w, o.base + Math.random() * o.h, o.z + (Math.random() - .5) * o.d, 0, 0, 0, o.rojo || Math.random() < .2, true);
@@ -259,7 +262,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
-  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, desintegrar, objetos, fx, limite: MITAD - 2 };
+  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, desintegrar, objetos, fx, stats, limite: MITAD - 2 };
 }
 
 

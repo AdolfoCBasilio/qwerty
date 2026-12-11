@@ -92,5 +92,13 @@ export function crearHolograma(scene) {
 
   // aparecer por cubitos (0 = invisible, 1 = completo)
   function aparecer(u) { const v = u < 1 ? u * 1.02 : 1.02; holo.userData.uProg.value = wire.userData.uProg.value = v; anillo.visible = pulso.visible = scan.visible = u > .5; luz.intensity = 6 * u; }
-  return { raiz, cuerpo, update, aparecer };
+  // color del holograma según el nivel de destrucción (c = THREE.Color, brillo = intensidad extra)
+  const blanco = new THREE.Color('#ffffff'), tmp = new THREE.Color();
+  function tono(c, brillo = 0) {
+    holo.color.copy(c); holo.emissive.copy(c); holo.emissiveIntensity = .35 + brillo;
+    wire.color.copy(tmp.copy(c).lerp(blanco, .55));
+    anillo.material.color.copy(c); pulso.material.color.copy(c); scan.material.color.copy(tmp);
+    luz.color.copy(c);
+  }
+  return { raiz, cuerpo, update, aparecer, tono };
 }

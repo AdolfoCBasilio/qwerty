@@ -62,6 +62,50 @@ for (const m of MOM) for (const k of ['bg', 'hs', 'hg', 'sc']) m[k] = new THREE.
 let hora = 21, densBase = .0115;
 const hFlash = document.getElementById('flash'), hPot = document.getElementById('potencia'), hAviso = document.getElementById('aviso');
 let avisoT = 0;
+// ---------- nivel de destrucción y BOMBA ----------
+// Rompe cosas para subir de nivel; con el botón BOMBA (o la tecla R) explotas según tu nivel. El nivel 5 es ATÓMICO.
+const NIVELES = [
+  { n: 'SIN CARGA', pts: 0, c: '#5fd4ff' },
+  { n: 'CHISPA', pts: 6, c: '#4dffa0', R: 8, D: .6, f: .15 },
+  { n: 'GRANADA', pts: 18, c: '#ffe14d', R: 16, D: .9, f: .35 },
+  { n: 'BOMBA', pts: 40, c: '#ff8a2b', R: 28, D: 1.3, f: .6 },
+  { n: 'MEGABOMBA', pts: 70, c: '#ff2a2a', R: 45, D: 1.8, f: .9 },
+  { n: '☢ ATÓMICO', pts: 110, c: '#c6ff1a' },
+];
+const TOPE = NIVELES[NIVELES.length - 1].pts;
+let carga = 0, ptsPrev = 0, bloqueo = 0, nivelAnt = 0;
+const nivelDe = c => { let i = 0; for (let k = 1; k < NIVELES.length; k++) if (c >= NIVELES[k].pts) i = k; return i; };
+const colNivel = new THREE.Color(), colSig = new THREE.Color();
+function actualizaNivel(t) {
+  const i = nivelDe(carga), N = NIVELES[i], sig = NIVELES[i + 1];
+  // el color avanza poco a poco hacia el del siguiente nivel; en ATÓMICO late
+  const p = sig ? (carga - N.pts) / (sig.pts - N.pts) : 1;
+  colNivel.set(N.c); if (sig) colNivel.lerp(colSig.set(sig.c), p * .5);
+  const late = i === 5 ? .5 + .5 * Math.sin(t * 10) : 0;
+  if (i === 5) colNivel.lerp(colSig.set('#ffffff'), late * .35);
+  yo.tono(colNivel, i * .12 + late * .6);
+  if (i !== nivelAnt) { if (i > nivelAnt && i > 0) { aviso(`NIVEL ${i} · ${N.n}`); sonido.mira?.(true); } nivelAnt = i; }
+  hNivelN.textContent = i ? `${i} · ${N.n}` : N.n; hNivelN.style.color = N.c;
+  hNivelB.style.width = `${(carga / TOPE) * 100}%`; hNivelB.style.background = N.c;
+  bBomba.style.borderColor = N.c; bBomba.style.background = i ? N.c + '40' : 'rgba(95,212,255,.12)';
+  bBomba.classList.toggle('atom', i === 5); bBomba.innerHTML = i === 5 ? '☢' : `BOMBA<small>${i ? 'NIVEL ' + i : 'SIN CARGA'}</small>`;
+}
+function detonar() {
+  if (!jugando) return;
+  const i = nivelDe(carga), N = NIVELES[i], y = ciudad.piso(P.x, P.z);
+  if (!i) { aviso('ROMPE COSAS PARA CARGAR LA BOMBA'); return; }
+  if (i === 5) {
+    const D = 3.4, r = ciudad.onda(P.x, P.z, y, 0, t, D, 0, .75);
+    boom.nuclear(P.x, y, P.z, r.R, D); sonido.nuclear(); temblor = 2.6; camBoom = 150; bloqueo = D + 2;
+    aviso(`☢ EXPLOSIÓN ATÓMICA · ${r.n} DESTRUIDOS`);
+  } else {
+    const r = ciudad.onda(P.x, P.z, Math.min(P.y, y + 2) - 1.5, N.R, t, N.D, 6 + i * 6);
+    boom.explotar(P.x, y, P.z, N.R, N.D, N.f); sonido.explosion(N.f); temblor = Math.max(temblor, .5 + N.f * 1.2);
+    camBoom = Math.max(camBoom, N.f * N.f * 40); bloqueo = N.D + 1;
+    aviso(`💥 ${N.n} · ${r.n} DESTRUIDO${r.n === 1 ? '' : 'S'}`);
+  }
+  carga = 0;
+}
 function aviso(txt) { hAviso.textContent = txt; hAviso.classList.add('ve'); avisoT = 2.6; }
 const cTmp = new THREE.Color(), dirSol = new THREE.Vector3(), DIR_LUNA = new THREE.Vector3(.45, .55, -.7).normalize().multiplyScalar(470);
 function cielo(dt) {
@@ -102,6 +146,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') document.getElementById('sonido').textContent = sonido.alternar() ? 'SONIDO NO' : 'SONIDO SÍ';
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
   if (e.code === 'KeyE') poder.boton(t);
+  if (e.code === 'KeyR') detonar();
 });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; });
@@ -263,6 +308,8 @@ function minimapa() {
 }
 
 // ---------- HUD ----------
+const hNivelN = document.getElementById('nivelN'), hNivelB = document.getElementById('nivelB'), bBomba = document.getElementById('bBomba');
+bBomba.addEventListener('pointerdown', e => { e.preventDefault(); detonar(); });
 const hHora = document.getElementById('hora'), hDist = document.getElementById('dist'), hZona = document.getElementById('zona'), hVel = document.getElementById('vel');
 let recorrido = 0;
 
@@ -374,17 +421,11 @@ function loop(now) {
       const caida = altMax - suelo, fuerza = Math.min(1, Math.max(caida / 45, -vy / 30));
       aterriza = Math.min(1, .3 + Math.min(-vy, 30) * .025); P.y = suelo; vy = 0; enPiso = true; ultimoSalto = altMax;
       if (caida > 2.5 && rapido) {
-        // caída con Q: mientras más alto, más grande la explosión; arriba de 120 m, nuclear
-        if (caida >= ALTURA_NUCLEAR) {
-          const D = 3.4, r = ciudad.onda(P.x, P.z, suelo, 0, t, D, 0, .75);
-          boom.nuclear(P.x, suelo, P.z, r.R, D); sonido.nuclear(); temblor = 2.6; camBoom = 150;
-          aviso(`☢ EXPLOSIÓN NUCLEAR · ${r.n} DESTRUIDOS`);
-        } else {
-          const f = caida / ALTURA_NUCLEAR, R = 4 + caida * .68, D = .55 + f * 1.5;
-          const r = ciudad.onda(P.x, P.z, suelo - 1.5, R, t, D, 3);
-          boom.explotar(P.x, suelo, P.z, R, D, f); sonido.explosion(f); camBoom = Math.max(camBoom, f * f * 40); temblor = Math.max(temblor, .45 + f * 1.1);
-          if (r.n) aviso(`💥 ${r.n} DESTRUIDO${r.n > 1 ? 'S' : ''}`);
-        }
+        // caída con Q: un golpe al aterrizar, siempre pequeño (la destrucción grande ahora es la BOMBA)
+        const f = Math.min(.2, caida / 120), R = Math.min(10, 4 + caida * .3), D = .5;
+        const r = ciudad.onda(P.x, P.z, suelo - 1.5, R, t, D, 3);
+        boom.explotar(P.x, suelo, P.z, R, D, f); sonido.explosion(f); temblor = Math.max(temblor, .45 + f);
+        if (r.n) aviso(`💥 ${r.n} DESTRUIDO${r.n > 1 ? 'S' : ''}`);
       } else if (caida > 2.5) { boom.impacto(P.x, suelo, P.z, fuerza); sonido.aterriza(fuerza); temblor = Math.max(temblor, fuerza * .9); }
     }
   } else P.y += (suelo - P.y) * Math.min(1, dt * 14);
@@ -393,11 +434,10 @@ function loop(now) {
   poder.update(t, dtR);
   // apuntando: el holograma voltea hacia donde apunta la mira
   if (poder.activa) { let d = camYaw + Math.PI - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); rumbo += d * Math.min(1, dtR * 8); }
-  // medidor de potencia mientras caes con Q
-  if (!enPiso && rapido) {
-    const c = Math.max(0, altMax - suelo), nuc = c >= ALTURA_NUCLEAR;
-    hPot.className = nuc ? 've nuc' : 've'; hPot.innerHTML = nuc ? '☢ NUCLEAR' : `POTENCIA <b>${Math.round(c / ALTURA_NUCLEAR * 100)} %</b>`;
-  } else hPot.className = '';
+  // nivel de destrucción: lo que rompes carga la BOMBA (lo que rompe la propia bomba no cuenta)
+  const dp = ciudad.stats.pts - ptsPrev; ptsPrev = ciudad.stats.pts;
+  if (bloqueo > 0) bloqueo -= dt; else if (dp > 0 && jugando) carga = Math.min(TOPE, carga + dp);
+  actualizaNivel(t);
   if (avisoT > 0 && (avisoT -= dtR) <= 0) hAviso.classList.remove('ve');
   // pasos digitales (al ritmo de las piernas del holograma) y viento al correr
   if (enPiso && velAct > .6) { const antes = Math.floor(pasoF / Math.PI); pasoF += dt * (corre ? 17 : 7.5); if (Math.floor(pasoF / Math.PI) !== antes) sonido.paso(corre); }
