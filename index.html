@@ -125,6 +125,20 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
   body .nivel .pod{margin-top:2px}
   body #embestida{bottom:calc(92px + env(safe-area-inset-bottom));width:210px}body #embestida span{font-size:9px;white-space:nowrap}body #embestida i{height:11px}
   body #bPoder{display:none}
+  body.jugando #bCambia{display:flex}
+  #bCambia{position:fixed;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;right:calc(150px + env(safe-area-inset-right) * .5);bottom:calc(146px + env(safe-area-inset-bottom));border:2px solid #fff;background:rgba(11,11,11,.7);color:#fff;font:900 18px Montserrat;touch-action:none;padding:0;box-shadow:0 0 8px rgba(255,255,255,.35)}
+  #bCambia:active{transform:scale(.9)}
+  #rueda{position:fixed;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(3,6,11,.55) 0,rgba(3,6,11,.35) 45%,rgba(3,6,11,0) 75%);z-index:30}
+  #rueda.ve{display:block}
+  #rueda .op{position:absolute;left:50%;top:50%;width:96px;height:44px;margin:-22px 0 0 -48px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 10px Montserrat;letter-spacing:.06em;color:#fff;background:rgba(11,11,11,.75);border:2px solid rgba(255,255,255,.35);transition:transform .12s,background .12s}
+  #rueda .op small{font:700 7px 'IBM Plex Mono';opacity:.7;margin-top:2px}
+  #rueda .op.on{transform:scale(1.22);background:rgba(11,11,11,.92);border-color:currentColor;box-shadow:0 0 14px currentColor}
+  #rueda .op.actual{border-style:dashed}
+  #rueda .centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;text-align:center;font:700 8px 'IBM Plex Mono';letter-spacing:.1em;color:#bfe9ff;background:rgba(11,11,11,.55)}
+  #selPoder{position:fixed;right:calc(196px + env(safe-area-inset-right) * .5);bottom:calc(140px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:3px;pointer-events:none;opacity:0;transition:opacity .3s}
+  #selPoder.ve{opacity:1}
+  #selPoder b{font:700 9px 'IBM Plex Mono';letter-spacing:.08em;color:rgba(255,255,255,.55);background:rgba(11,11,11,.6);padding:3px 8px;border-radius:9px;border:1px solid transparent;text-align:right}
+  #selPoder b.on{color:#fff;font-size:11px;border-color:currentColor;background:rgba(11,11,11,.85)}
   #bMira small{display:block;font:700 6px 'IBM Plex Mono';opacity:.75;margin-top:2px}
   body #estrellas{top:calc(56px + env(safe-area-inset-top))}body #estrellas b{font-size:26px}body #estrellas span{font-size:8px}
 }
@@ -191,7 +205,10 @@ body.lento::after{opacity:1}
 <div id="zonaJoy"></div><div id="joy"><div id="joyk"></div></div>
 <button id="brinco">SALTAR</button>
 <button id="caer" class="tb">CAER</button>
-<button id="bMira" class="tb" style="border-color:#ff4a4a">DESCOMP.<small>↕ CAMBIAR</small></button>
+<button id="bMira" class="tb" style="border-color:#ff4a4a">DESCOMP.<small>1/5</small></button>
+<button id="bCambia" aria-label="Cambiar poder">⟳</button>
+<div id="selPoder"></div>
+<div id="rueda"><div class="centro">ARRASTRA Y SUELTA</div></div>
 <button id="bPoder" class="tb">PODER<small>1/5</small></button>
 <button id="bBomba" class="tb">BOMBA<small>SIN CARGA</small></button>
 <button id="bSonido" class="mini">🔊</button><button id="bHora" class="mini">HORA</button><button id="bPantalla" class="mini">⛶</button>

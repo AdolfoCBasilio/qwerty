@@ -77,13 +77,58 @@ let hora = 21, densBase = .0115;
 const hFlash = document.getElementById('flash'), hPot = document.getElementById('potencia'), hAviso = document.getElementById('aviso');
 let avisoT = 0;
 // ---------- poderes nuevos ----------
-const hPoder = document.getElementById('poderTxt'), bPoder = document.getElementById('bPoder');
+const hPoder = document.getElementById('poderTxt'), bPoder = document.getElementById('bPoder'), selPoder = document.getElementById('selPoder'); let selT = 0;
+// botón ⟳ junto a PODER (celular): un toque = siguiente poder
+// botón ⟳ (celular): toque = siguiente poder · mantener o arrastrar = RUEDA DE PODERES en cámara lenta:
+// arrastra el dedo hacia el poder que quieres y suelta
+const bCambia = document.getElementById('bCambia'), hRueda = document.getElementById('rueda'), RADIO_R = 92;
+let ruedaAbierta = false, ruedaDedo = null, ruedaSel = -1;
+const opsRueda = MODOS.map((m, i) => {
+  const a = -Math.PI / 2 + i * Math.PI * 2 / MODOS.length, el = document.createElement('div');
+  el.className = 'op'; el.style.color = m.c; el.innerHTML = `${m.corto}<small>${i + 1}</small>`;
+  el.style.transform = ''; el.dataset.x = Math.cos(a) * RADIO_R * 1.25; el.dataset.y = Math.sin(a) * RADIO_R;
+  el.style.left = `calc(50% + ${el.dataset.x}px)`; el.style.top = `calc(50% + ${el.dataset.y}px)`;
+  hRueda.appendChild(el); return { el, a };
+});
+function abreRueda() {
+  ruedaAbierta = true; ruedaSel = -1; poder.cancelar(); hRueda.classList.add('ve');
+  const actual = MODOS.indexOf(poder.modo); opsRueda.forEach((o, i) => { o.el.classList.toggle('actual', i === actual); o.el.classList.remove('on'); });
+  sonido.mira?.(true);
+}
+function cierraRueda(elegir) {
+  if (!ruedaAbierta) return; ruedaAbierta = false; hRueda.classList.remove('ve');
+  if (elegir && ruedaSel >= 0) cambiaPoder(ruedaSel);
+}
+bCambia.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (!jugando) return;
+  ruedaDedo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(abreRueda, 200) };
+  try { bCambia.setPointerCapture(e.pointerId); } catch (_) {}
+});
+bCambia.addEventListener('pointermove', e => {
+  if (!ruedaDedo || e.pointerId !== ruedaDedo.id) return;
+  const dx = e.clientX - ruedaDedo.x, dy = e.clientY - ruedaDedo.y, L = Math.hypot(dx, dy);
+  if (!ruedaAbierta && L > 14) { clearTimeout(ruedaDedo.t); abreRueda(); }
+  if (!ruedaAbierta) return;
+  let sel = -1;
+  if (L > 22) { const a = Math.atan2(dy, dx); let mejor = 9; opsRueda.forEach((o, i) => { const d = Math.abs(Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a))); if (d < mejor) { mejor = d; sel = i; } }); }
+  if (sel !== ruedaSel) { ruedaSel = sel; opsRueda.forEach((o, i) => o.el.classList.toggle('on', i === sel)); if (sel >= 0 && navigator.vibrate) navigator.vibrate(8); }
+});
+const sueltaRueda = (e, ok) => {
+  if (!ruedaDedo || e.pointerId !== ruedaDedo.id) return;
+  clearTimeout(ruedaDedo.t); ruedaDedo = null;
+  if (ruedaAbierta) cierraRueda(ok); else if (ok && jugando) { poder.cancelar(); cambiaPoder(null); } // toque rápido
+};
+bCambia.addEventListener('pointerup', e => sueltaRueda(e, true));
+bCambia.addEventListener('pointercancel', e => sueltaRueda(e, false));
 function cambiaPoder(i) {
   const M = i === null ? poder.siguiente() : poder.elegir(i);
   hPoder.textContent = M.id; hPoder.style.color = M.c;
-  bMira.innerHTML = `${M.corto}<small>↕ CAMBIAR</small>`; bMira.style.borderColor = M.c;
+  bMira.innerHTML = `${M.corto}<small>${MODOS.indexOf(M) + 1}/5</small>`; bMira.style.borderColor = M.c;
+  // celular: lista de poderes junto al botón, con el elegido resaltado (se esconde sola)
+  selPoder.innerHTML = MODOS.map(m => `<b class="${m === M ? 'on' : ''}" style="${m === M ? 'color:' + m.c : ''}">${m.id}</b>`).join('');
+  selPoder.classList.add('ve'); clearTimeout(selT); selT = setTimeout(() => selPoder.classList.remove('ve'), 1600);
   bPoder.style.borderColor = M.c; bPoder.innerHTML = `PODER<small>${MODOS.indexOf(M) + 1}/5</small>`;
-  aviso(`PODER · ${M.id}`);
+  if (!MOVIL) aviso(`PODER · ${M.id}`); // en celular ya lo dice la lista junto al botón
 }
 // TELETRANSPORTE: te deshaces en luz aquí y apareces donde apuntaste
 function teletransportar(p) {
@@ -559,7 +604,7 @@ document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta()
 function loop(now) {
   // con la mira puesta todo va en cámara lenta (20 %) hasta que disparas; la cámara y la mira siguen a velocidad normal
   const dtR = Math.min(.05, (now - last) / 1000); last = now;
-  lento += ((poder.activa ? .2 : 1) - lento) * Math.min(1, dtR * 8);
+  lento += ((ruedaAbierta ? .08 : poder.activa ? .2 : 1) - lento) * Math.min(1, dtR * 8); // la rueda de poderes casi congela el mundo
   document.body.classList.toggle('lento', lento < .7);
   const dt = dtR * lento; t += dt;
   // entrada
