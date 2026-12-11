@@ -2,7 +2,7 @@
 // Cada grupo: emoción oficial de BIT + lista de frases. BIT no repite la misma frase dos veces seguidas.
 // {x} se reemplaza con un dato (nombre de misión, poder, dureza, etc.).
 export const FRASES = {
-  inicio: ['saludando', ['¡Hola! Soy BIT, tu guía.', 'Bienvenido a la ciudad digital.', 'Listo cuando tú digas.', 'Esta ciudad se arma a tu paso.']],
+  inicio: ['saludando', ['¡Despertaste! Soy BIT, tu guía.', 'Bienvenido a tu mundo, QWERTY.', 'Eres código consciente. Yo te enseño.', 'Esta ciudad se arma a tu paso.']],
   regreso: ['saludando', ['¡Volviste! Te extrañé, humano.', 'Otra vuelta. Esta vez sí.', 'Reiniciando… y con ganas.']],
 
   // tutorial
@@ -32,11 +32,11 @@ export const FRASES = {
   embestida: ['emocionado', ['¡Embestida lista! Embiste.', 'Cargado. Ahora sí rompes.']],
 
   // policía
-  estrella1: ['preocupado', ['Drones. Nos vieron.', 'Ya llamaron a los drones.']],
-  estrella2: ['asustado', ['¡Robots! Cuidado con el láser dorado.', 'Ahí vienen los robots.']],
+  estrella1: ['preocupado', ['El antivirus nos detectó.', 'Drones rastreadores. Nos vieron.']],
+  estrella2: ['asustado', ['¡Depuradores! Cuidado con el láser dorado.', 'El antivirus mandó robots.']],
   estrella3: ['panico', ['¡El vigilante! ¡Escóndete!', '¡★★★! Busca una puerta verde.', 'Ese derriba edificios. ¡Corre!']],
-  te_perdieron: ['aliviado', ['Nos perdieron la pista.', 'Uf. Ya no nos ven.']],
-  escapaste: ['aliviado', ['Escapamos. Respira.', 'Libres. Por ahora.']],
+  te_perdieron: ['aliviado', ['El antivirus nos perdió.', 'Uf. Ya no nos ven.']],
+  escapaste: ['aliviado', ['Escapamos del antivirus.', 'Libres. Por ahora.']],
   escondido: ['durmiendo', ['Shhh… aquí no nos ven.', 'Quietos. Que pasen de largo.']],
   golpe: ['asustado', ['¡Auch! Te dieron.', '¡Muévete en zigzag!', 'Viene de la flecha roja.']],
   dorado: ['preocupado', ['Láser dorado: te frena.', 'Te pintaron de dorado. Ya se pasa.']],
@@ -44,7 +44,7 @@ export const FRASES = {
   derriba: ['feliz', ['¡Dron abajo!', 'Uno menos.', 'Sus hélices no aguantaron.']],
   derriba_robot: ['emocionado', ['¡Robot fuera!', 'Adiós, ruedas.']],
   derriba_vig: ['celebrando', ['¡TUMBASTE AL VIGILANTE!', '¡No lo puedo creer!']],
-  atrapado: ['preocupado', ['Nos atraparon. Revancha.', 'Perdimos esta. Otra vez.']],
+  atrapado: ['preocupado', ['El antivirus nos atrapó. Revancha.', 'Perdimos esta. Otra vez.']],
 
   // poderes y bomba
   bomba_lista: ['idea', ['La bomba está cargada.', 'Ya puedes detonar.']],
@@ -68,5 +68,5 @@ export const FRASES = {
   apr_PERSONA: ['preocupado', ['¡Oye! A la gente no.']],
 
   // cuando no pasa nada
-  quieto: ['curioso', ['¿Y si rompemos algo?', 'Prueba caer desde muy alto.', 'El minimapa marca las puertas verdes.', 'Mantén TAB… o el botón ⟳.']],
+  quieto: ['curioso', ['Algún día hablaremos con Basilio.', 'Basilio escribió esta ciudad. ¿Nos verá?', '¿Y si rompemos algo?', 'Prueba caer desde muy alto.', 'El minimapa marca las puertas verdes.', 'Mantén TAB… o el botón ⟳.']],
 };

@@ -14,6 +14,7 @@ import { crearDrones } from './drones.js';
 import { crearJuego, DESBLOQUEO } from './juego.js';
 import { crearCalidad } from './calidad.js';
 import { crearBit } from './bit/guia.js';
+import { crearIntro } from './intro.js';
 
 const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
@@ -319,8 +320,8 @@ function actualizaBarras() {
   hBusca.textContent = '★'.repeat(e) + '☆'.repeat(3 - e);
   hEstrellas.classList.toggle('ve', e > 0 || drones.lista.length > 0);
   hEstrellas.classList.toggle('oculto', drones.perdido);
-  hBuscaEst.textContent = drones.perdido ? 'TE PERDIERON DE VISTA' : '';
-  if (e > estAnt) aviso(`🚨 ${'★'.repeat(e)} ${['', 'DRONES', 'LLEGAN ROBOTS', '¡VIGILANTE!'][e]}`); estAnt = e;
+  hBuscaEst.textContent = drones.perdido ? 'EL ANTIVIRUS TE PERDIÓ' : 'ANTIVIRUS';
+  if (e > estAnt) aviso(`🚨 ANTIVIRUS ${'★'.repeat(e)} · ${['', 'DRONES RASTREADORES', 'ROBOTS DEPURADORES', '¡EL VIGILANTE!'][e]}`); estAnt = e;
 }
 
 // ---------- sin zoom en el celular ----------
@@ -708,7 +709,14 @@ function actualizaEstela(corriendo) {
 const hSalto = document.getElementById('salto');
 const camPos = new THREE.Vector3(), mira = new THREE.Vector3(), apunta = new THREE.Vector3(); let camY = 0, inclina = 0, ddS = 7.5;
 let aparece = 0, lento = 1; // lento: velocidad del mundo (1 = normal) // el holograma también se materializa con partículas al empezar
-document.getElementById('jugar').onclick = () => { if (MOVIL) pantallaCompleta(); document.getElementById('inicio').classList.add('fuera'); document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); sonido.iniciar(); setTimeout(() => bit.decir(juego.progreso.partidas ? 'regreso' : 'inicio', null, true), 1200); };
+// la historia (intro de ~20 s) sale la primera vez; después, con el botón HISTORIA de la portada
+const intro = crearIntro({ sonido });
+function empezar() { document.body.classList.add('jugando'); jugando = true; aparece = .001; atrapar(); setTimeout(() => bit.decir(juego.progreso.partidas ? 'regreso' : 'inicio', null, true), 1200); }
+document.getElementById('jugar').onclick = () => {
+  if (MOVIL) pantallaCompleta(); sonido.iniciar(); document.getElementById('inicio').classList.add('fuera');
+  if (intro.vista) empezar(); else intro.mostrar(empezar);
+};
+document.getElementById('historia').onclick = () => { if (MOVIL) pantallaCompleta(); sonido.iniciar(); document.getElementById('inicio').classList.add('fuera'); intro.mostrar(empezar); };
 
 function loop(now) {
   // con la mira puesta todo va en cámara lenta (20 %) hasta que disparas; la cámara y la mira siguen a velocidad normal
