@@ -192,7 +192,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     LUZ.t = t;
     // onda expansiva en camino: cada cosa se rompe cuando el frente de la onda la alcanza
     for (let i = cola.length - 1; i >= 0; i--) if (t >= cola[i].cuando) { const c = cola[i]; destruye(c.o, t, c.parts, c.espera); cola.splice(i, 1); }
-    trafico.update(t, dt);
+    trafico.update(t, dt, vida); for (let i = vida.sustos.length - 1; i >= 0; i--) if (t - vida.sustos[i].t > .4) vida.sustos.splice(i, 1);
     const radio = RADIO + Math.max(0, jugador.y) * 2; // desde arriba se materializa más ciudad
     for (const o of objetos) {
       const dist = Math.hypot(o.x - jugador.x, o.z - jugador.z), antes = o.u;
@@ -228,6 +228,13 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     return n;
   }
   // poder DESCOMPONER: el objeto se deshace rápido en cubitos (las partículas las pone poder.js) y vuelve a los 25 s
+  // ciudad viva: main.js llena «vida» cada cuadro (dónde estás, cuánto miedo das, qué estorba a los autos)
+  // y cualquier destrucción asusta a la gente cercana
+  const vida = { x: 0, z: 0, miedoR: 0, obst: [], sustos: [], pitar: null, t: 0 };
+  function asustar(x, z, R, t = LUZ.t) {
+    for (const s of vida.sustos) if (Math.hypot(s.x - x, s.z - z) < 8 && t - s.t < .3) { s.R = Math.max(s.R, R); return; }
+    if (vida.sustos.length < 24) vida.sustos.push({ x, z, R, t });
+  }
   // puntos de destrucción: cada cosa rota suma (edificio 4, lo demás 1); main.js los convierte en el nivel de la BOMBA
   const stats = { pts: 0 };
   const suma = o => { stats.pts += o.tipo === 'EDIFICIO' ? 4 : 1; };
@@ -237,7 +244,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   }
   function destruye(o, t, parts, espera) {
     if (o.roto) return false;
-    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; suma(o);
+    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; suma(o); asustar(o.x, o.z, 14, t);
     if (o.u > .3 && parts > 0) {
       const k = Math.min(parts, 40 + o.w * o.d * Math.min(o.h, 40) * .08);
       for (let i = 0; i < k; i++) fx.lanzar(o.x + (Math.random() - .5) * o.w, o.base + Math.random() * o.h, o.z + (Math.random() - .5) * o.d, 0, 0, 0, o.rojo || Math.random() < .2, true);
@@ -262,7 +269,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
-  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, desintegrar, objetos, fx, stats, limite: MITAD - 2 };
+  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, desintegrar, objetos, fx, stats, vida, asustar, limite: MITAD - 2 };
 }
 
 
@@ -377,9 +384,11 @@ function crearTrafico(grupo, objetos, r, ligero) {
   // personas holográficas que caminan por la orilla de las calles
   const geoT = new THREE.CapsuleGeometry(.17, .5, 3, 8), geoC = new THREE.SphereGeometry(.12, 10, 8), geoP = new THREE.CapsuleGeometry(.07, .62, 3, 6), geoB = new THREE.CapsuleGeometry(.05, .5, 3, 6);
   const tonos = ['#5fd4ff', '#6ff5b8', '#bfe9ff', '#7fdcff'];
+  const cMiedo = new THREE.Color('#ff7a4a');
   for (let n = 0; n < (ligero ? 30 : 70); n++) {
     const eje = n % 2 ? 'x' : 'z', calle = calles[Math.floor(r() * calles.length)], dir = r() < .5 ? 1 : -1, lado = r() < .5 ? -1 : 1;
     const col = tonos[n % tonos.length];
+    const cBase = new THREE.Color(col);
     const mm = disolvente(new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, transparent: true, opacity: .5, roughness: .3, depthWrite: false }), '#ffffff', .1);
     const g = new THREE.Group(); grupo.add(g);
     const torso = new THREE.Mesh(geoT, mm); torso.position.y = 1.12; g.add(torso);
@@ -398,22 +407,70 @@ function crearTrafico(grupo, objetos, r, ligero) {
       g.visible = u > .001; mm.userData.uProg.value = u < 1 ? u * 1.02 : 1.02;
     }, vivo: (t, dt) => {
       if (!g.visible) return;
-      c.fase += dt * c.v * 4.2; const a = Math.sin(c.fase) * .5;
-      piernas[0].rotation.x = a; piernas[1].rotation.x = -a; brazos[0].rotation.x = -a * .8; brazos[1].rotation.x = a * .8;
+      const va = c.vAnim ?? c.v; c.fase += dt * va * (c.asustada ? 2.6 : 4.2); const a = Math.sin(c.fase) * (c.asustada ? .9 : .5) * Math.min(1, va * 2);
+      piernas[0].rotation.x = a; piernas[1].rotation.x = -a;
+      if (c.asustada) { brazos[0].rotation.x = -2.7 + Math.sin(c.fase * 2) * .3; brazos[1].rotation.x = -2.7 - Math.sin(c.fase * 2) * .3; } // manos arriba
+      else { brazos[0].rotation.x = -a * .8; brazos[1].rotation.x = a * .8; }
+      mm.emissive.lerp(c.asustada ? cMiedo : cBase, Math.min(1, dt * 6));
       torso.position.y = 1.12 + Math.abs(Math.cos(c.fase)) * .03;
       mm.opacity = .5 + Math.sin(t * 8 + c.fase) * .05;
     } });
     objetos.push(c.o); movil.push(c); c.o.rotY = g.rotation.y;
   }
 
-  function update(t, dt) {
+  // ---------- ciudad viva ----------
+  const filas = new Map(), PANICO = 5.5;
+  const posA = (c) => c.s, lat = (c) => c.calle + c.carril;
+  function update(t, dt, J) {
+    // autos agrupados por carril para saber quién va adelante
+    filas.clear();
+    for (const c of movil) if (!c.persona && !c.o.roto) { const k = c.eje + c.calle + '|' + c.dir; if (!filas.has(k)) filas.set(k, []); filas.get(k).push(c); }
     for (const c of movil) {
       if (c.o.congelado) continue; // lo están apuntando con el poder: se queda quieto
-      c.s += c.v * c.dir * dt;
+      if (c.persona) persona(c, t, dt, J); else auto(c, t, dt, J);
       if (c.s > LIM) { c.s = -LIM; c.o.u = 0; } else if (c.s < -LIM) { c.s = LIM; c.o.u = 0; }
       const x = c.eje === 'x' ? c.s : c.calle + c.carril, z = c.eje === 'x' ? c.calle + c.carril : c.s;
       c.g.position.set(x, 0, z); c.o.x = x; c.o.z = z;
     }
+  }
+  // AUTOS: frenan si tienes algo enfrente (tú, tus clones o un robot) y respetan al de adelante: así se forma la fila
+  function auto(c, t, dt, J) {
+    if (c.v0 === undefined) { c.v0 = c.v; c.vAct = c.v; c.pita = 0; }
+    let hueco = 1e9, porTi = false;
+    for (const o of filas.get(c.eje + c.calle + '|' + c.dir) || []) {
+      if (o === c) continue; const d = (posA(o) - c.s) * c.dir; if (d > 0 && d < hueco) hueco = d;
+    }
+    hueco -= 5.6; // largo del auto + espacio
+    const miLat = lat(c);
+    for (const ob of J.obst) {
+      const a = c.eje === 'x' ? ob.x : ob.z, l = c.eje === 'x' ? ob.z : ob.x;
+      if (Math.abs(l - miLat) > 1.7 + ob.r) continue;
+      const d = (a - c.s) * c.dir - 2.4 - ob.r;
+      if (d > -2 && d < hueco) { hueco = Math.max(0, d); porTi = ob.tu; }
+    }
+    const meta = hueco < 14 ? Math.max(0, Math.min(c.v0, hueco * 1.3)) : c.v0;
+    c.vAct += (meta - c.vAct) * Math.min(1, dt * (meta < c.vAct ? 5 : 1.4));
+    if (c.vAct < .05) c.vAct = 0;
+    c.s += c.vAct * c.dir * dt;
+    c.frena = meta < c.v0 * .6;
+    // si llevas rato estorbando, te pitan
+    if (porTi && c.vAct < .3) { c.pita += dt; if (c.pita > 1.4 && J.pitar) { J.pitar(c.o.x, c.o.z); c.pita = -2 - Math.random() * 3; } } else c.pita = Math.min(c.pita, 0);
+  }
+  // PERSONAS: caminan tranquilas; si algo explota cerca o te ven con mucha energía, corren despavoridas.
+  // Si pasas junto a ellas tranquilo, a veces se detienen a verte.
+  function persona(c, t, dt, J) {
+    const x = c.o.x, z = c.o.z;
+    for (const s of J.sustos) if (Math.hypot(x - s.x, z - s.z) < s.R) { c.panico = 4 + Math.random() * 2; c.hx = s.x; c.hz = s.z; c.mira = 0; }
+    const dJ = Math.hypot(x - J.x, z - J.z);
+    if (J.miedoR > 0 && dJ < J.miedoR) { c.panico = Math.max(c.panico || 0, 2.5); c.hx = J.x; c.hz = J.z; c.mira = 0; }
+    else if (!c.panico && !c.mira && dJ < 5 && Math.random() < dt * .7) c.mira = 1.2 + Math.random();
+    let v = c.v, dir = c.dir, rot;
+    if (c.panico > 0) {
+      c.panico -= dt; v = PANICO;
+      const d = c.eje === 'x' ? x - c.hx : z - c.hz; dir = d === 0 ? c.dir : Math.sign(d); // corre alejándose
+    } else if (c.mira > 0) { c.mira -= dt; v = 0; rot = Math.atan2(J.x - x, J.z - z); } // se queda viéndote
+    c.s += v * dir * dt; c.vAnim = v; c.asustada = c.panico > 0;
+    c.g.rotation.y = rot !== undefined ? rot : c.eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
   }
   return { update };
 }

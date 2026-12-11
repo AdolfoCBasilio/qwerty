@@ -60,6 +60,11 @@ export function crearSonido() {
       else if (n === 'sirena') { for (let i = 0; i < 4; i++) tono(i % 2 ? 960 : 720, .22, .05, 'square', i % 2 ? 720 : 960, i * .22); }
       else if (n === 'dron') { golpeRuido(.4, .12, 900); tono(500, .3, .06, 'square', 80); }
       else if (n === 'golpe') { tono(180, .2, .1, 'sawtooth', 60); golpeRuido(.12, .08, 1200); }
+      else if (n === 'vigilante') { tono(48, 2.2, .14, 'sawtooth', 62); tono(96, 2.2, .05, 'square', 90, .2); }
+      else if (n === 'rayo') { tono(90, .6, .2, 'sawtooth', 40); golpeRuido(.6, .16, 600); tono(1800, .3, .05, 'sine', 300); }
+      else if (n === 'bip') tono(1250, .06, .05, 'square', 1250);
+      else if (n === 'bip2') tono(1900, .05, .07, 'square', 1900);
+      else if (n === 'claxon') { tono(415, .28, .05, 'square', 415); tono(523, .28, .04, 'square', 523); }
       else if (n === 'pisada') { tono(55, .35, .2, 'sine', 35); golpeRuido(.25, .12, 220); }
     },
     alternar() { mudo = !mudo; if (master) master.gain.value = mudo ? 0 : .8; return mudo; },

@@ -263,7 +263,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
     if (M.id === 'RECONSTRUIR') { if (meta && (acc.gasta ? acc.gasta(15) : true)) reconstruir(meta, t); }
     else if (M.id === 'TELETRANSPORTE') { if (meta && (acc.gasta ? acc.gasta(20) : true)) { acc.TELETRANSPORTE?.(meta.p.clone(), t); sonido.efecto?.('tele'); } }
     else if (blanco && blanco.o.dron) { // un dron: se descompone al instante
-      const o = blanco.o; soltar(o, 220); explotar(o, 'DRON', t); acc.derribar?.(o.dron); sonido.descompone?.(.3);
+      const o = blanco.o; soltar(o, o.dron.tipo === 'VIGILANTE' ? 500 : 220); if (o.dron.hp <= 1) explotar(o, 'DRON', t); acc.derribar?.(o.dron); sonido.descompone?.(.3);
     }
     else if (blanco) {
       carga = { o: blanco.o, t0: t, tipo: blanco.o.tipo };

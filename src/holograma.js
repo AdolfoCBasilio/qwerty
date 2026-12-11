@@ -6,8 +6,8 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
   const raiz = new THREE.Group(); scene.add(raiz);
   const cuerpo = new THREE.Group(); raiz.add(cuerpo);
 
-  const holo = disolvente(new THREE.MeshStandardMaterial({ color: '#5fd4ff', emissive: '#1aa9ff', emissiveIntensity: .35, transparent: true, opacity: .3, roughness: .2, metalness: .1, depthWrite: false, side: THREE.DoubleSide }), '#bff0ff', .12);
-  const wire = disolvente(new THREE.MeshBasicMaterial({ color: '#bff0ff', wireframe: true, transparent: true, opacity: .35 }), '#bff0ff', .12);
+  const holo = disolvente(new THREE.MeshStandardMaterial({ color: '#5fd4ff', emissive: '#1aa9ff', emissiveIntensity: .22, transparent: true, opacity: .3, roughness: .2, metalness: .1, depthWrite: false, side: THREE.DoubleSide }), '#bff0ff', .12);
+  const wire = disolvente(new THREE.MeshBasicMaterial({ color: '#bff0ff', wireframe: true, transparent: true, opacity: .24 }), '#bff0ff', .12);
   holo.userData.uProg.value = wire.userData.uProg.value = 1.02;
 
   function pieza(geo, padre, y = 0) {
@@ -43,7 +43,7 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
   scan.rotation.x = -Math.PI / 2; raiz.add(scan);
 
   // luz propia para que ilumine la calle a su alrededor
-  const luz = new THREE.PointLight('#38bdf8', 6, 9, 1.6); luz.position.y = 1.4; if (!sinLuz) raiz.add(luz); // los clones no llevan luz (en celular cada luz cuesta mucho)
+  const luz = new THREE.PointLight('#38bdf8', 3.5, 9, 1.6); luz.position.y = 1.4; if (!sinLuz) raiz.add(luz); // los clones no llevan luz (en celular cada luz cuesta mucho)
 
   let fase = 0, aireU = 0, planeaU = 0;
   function update(t, dt, vel, corriendo, sal = {}) {
@@ -85,17 +85,17 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
     torso.g.rotation.x = (sal.turbo ? .45 : corriendo ? .18 : .06) * v;
     cadera.rotation.y = Math.sin(fase) * .08 * v;
     // efectos holográficos
-    holo.opacity = .28 + Math.sin(t * 9) * .03 + (Math.random() < .015 ? -.15 : 0);
+    holo.opacity = .24 + Math.sin(t * 9) * .03 + (Math.random() < .015 ? -.15 : 0);
     const p = (t * .8) % 1; pulso.scale.setScalar(1 + p * 1.6); pulso.material.opacity = .6 * (1 - p);
     scan.position.y = ((t * .9) % 1) * 1.9 + .05;
   }
 
   // aparecer por cubitos (0 = invisible, 1 = completo)
-  function aparecer(u) { const v = u < 1 ? u * 1.02 : 1.02; holo.userData.uProg.value = wire.userData.uProg.value = v; anillo.visible = pulso.visible = scan.visible = u > .5; luz.intensity = 6 * u; }
+  function aparecer(u) { const v = u < 1 ? u * 1.02 : 1.02; holo.userData.uProg.value = wire.userData.uProg.value = v; anillo.visible = pulso.visible = scan.visible = u > .5; luz.intensity = 3.5 * u; }
   // color del holograma según el nivel de destrucción (c = THREE.Color, brillo = intensidad extra)
   const blanco = new THREE.Color('#ffffff'), tmp = new THREE.Color();
   function tono(c, brillo = 0) {
-    holo.color.copy(c); holo.emissive.copy(c); holo.emissiveIntensity = .35 + brillo;
+    holo.color.copy(c); holo.emissive.copy(c); holo.emissiveIntensity = .22 + brillo * .55; // más tenue: antes deslumbraba
     wire.color.copy(tmp.copy(c).lerp(blanco, .55));
     anillo.material.color.copy(c); pulso.material.color.copy(c); scan.material.color.copy(tmp);
     luz.color.copy(c);

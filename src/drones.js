@@ -1,120 +1,322 @@
-// Drones policía: mientras más destruyes, más te buscan (★ a ★★★). Vuelan a tu alrededor, apuntan con una línea
-// roja y disparan un láser: si no te mueves, te pega. Los derribas tocándolos (salta o hazte gigante), con tus clones,
-// con DESCOMPONER o con la BOMBA. Si te teletransportas lejos, te pierden la pista un rato.
+// Policía de la ciudad. Mientras más destruyes, más te buscan:
+//   ★     drones que vuelan a tu alrededor y disparan láser
+//   ★★    drones + ROBOTS terrestres de dos ruedas que te persiguen por la calle
+//   ★★★   drones + robots + un VIGILANTE: nave gigante que flota sobre la ciudad y lanza un rayo desde el cielo
+// Todos avisan antes de disparar (línea roja o círculo en el piso): si te mueves, fallan.
+// Se derrotan tocándolos, con tus clones, con DESCOMPONER o con la BOMBA (el vigilante aguanta 3 golpes).
+// Si te teletransportas lejos, te pierden la pista un rato.
 import * as THREE from 'three';
 
-const NIVEL = [0, 20, 60, 120], MAXC = 170; // calor necesario para ★, ★★, ★★★
+const NIVEL = [0, 20, 60, 120], MAXC = 170;            // calor necesario para ★, ★★, ★★★
+const CUANTOS = { DRON: [0, 2, 3, 4], ROBOT: [0, 0, 2, 3], VIGILANTE: [0, 0, 0, 1] };
 
-export function crearDrones(S, sonido, fx) {
-  const lista = [];
+export function crearDrones(S, sonido, ciudad) {
+  const fx = ciudad.fx, lista = [];
   let calor = 0, sinRomper = 0, perdido = 0, ultX = 0, ultZ = 0, spawnT = 0;
 
-  // ---------- modelo (sin luces propias: en celular cada luz cuesta mucho) ----------
-  const mCuerpo = new THREE.MeshStandardMaterial({ color: '#141a24', emissive: '#0b1220', roughness: .4, metalness: .6 });
-  const mBorde = new THREE.LineBasicMaterial({ color: '#9fb4d0', transparent: true, opacity: .8 });
-  const gCuerpo = new THREE.BoxGeometry(.9, .28, .9), gBrazo = new THREE.BoxGeometry(1.7, .06, .1), gHelice = new THREE.RingGeometry(.22, .36, 20);
-  const gFoco = new THREE.SphereGeometry(.09, 8, 6);
-  function modelo() {
-    const g = new THREE.Group();
-    const c = new THREE.Mesh(gCuerpo, mCuerpo); c.add(new THREE.LineSegments(new THREE.EdgesGeometry(gCuerpo), mBorde)); g.add(c);
-    const b1 = new THREE.Mesh(gBrazo, mCuerpo); b1.rotation.y = Math.PI / 4; const b2 = b1.clone(); b2.rotation.y = -Math.PI / 4; g.add(b1, b2);
+  // ---------- materiales compartidos (sin luces propias: en celular cada luz cuesta mucho) ----------
+  const mGrafito = new THREE.MeshStandardMaterial({ color: '#161b24', emissive: '#0a0f18', roughness: .45, metalness: .65 });
+  const mNegro = new THREE.MeshStandardMaterial({ color: '#07090d', roughness: .8, metalness: .2 });
+  const mBorde = new THREE.LineBasicMaterial({ color: '#9fb4d0', transparent: true, opacity: .7 });
+  const mRojo = new THREE.MeshBasicMaterial({ color: '#ff2a2a' }), mAzul = new THREE.MeshBasicMaterial({ color: '#2a6bff' });
+  const mCian = new THREE.MeshBasicMaterial({ color: '#5fe8ff' });
+  const conBorde = (geo, mat, op) => { const m = new THREE.Mesh(geo, mat); const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), op ? new THREE.LineBasicMaterial({ color: op, transparent: true, opacity: .9 }) : mBorde); m.add(l); return m; };
+
+  // ---------- DRON ----------
+  const gCuerpo = new THREE.BoxGeometry(.9, .28, .9), gBrazo = new THREE.BoxGeometry(1.7, .06, .1), gHelice = new THREE.RingGeometry(.22, .36, 20), gFoco = new THREE.SphereGeometry(.09, 8, 6);
+  function modeloDron() {
+    const g = new THREE.Group(); g.add(conBorde(gCuerpo, mGrafito));
+    const b1 = new THREE.Mesh(gBrazo, mGrafito); b1.rotation.y = Math.PI / 4; const b2 = b1.clone(); b2.rotation.y = -Math.PI / 4; g.add(b1, b2);
     const helices = [];
     for (const [x, z] of [[.6, .6], [-.6, .6], [.6, -.6], [-.6, -.6]]) {
       const h = new THREE.Mesh(gHelice, new THREE.MeshBasicMaterial({ color: '#cfe6ff', transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }));
       h.rotation.x = -Math.PI / 2; h.position.set(x, .18, z); g.add(h); helices.push(h);
     }
-    const rojo = new THREE.Mesh(gFoco, new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); rojo.position.set(.25, -.18, 0);
-    const azul = new THREE.Mesh(gFoco, new THREE.MeshBasicMaterial({ color: '#2a6bff' })); azul.position.set(-.25, -.18, 0);
-    const ojo = new THREE.Mesh(gFoco, new THREE.MeshBasicMaterial({ color: '#ff5050' })); ojo.position.set(0, -.12, .46); ojo.scale.setScalar(1.3);
+    const rojo = new THREE.Mesh(gFoco, mRojo); rojo.position.set(.25, -.18, 0);
+    const azul = new THREE.Mesh(gFoco, mAzul); azul.position.set(-.25, -.18, 0);
+    const ojo = new THREE.Mesh(gFoco, mRojo); ojo.position.set(0, -.12, .46); ojo.scale.setScalar(1.3);
     g.add(rojo, azul, ojo);
-    return { g, helices, rojo, azul, ojo };
+    return { g, helices, rojo, azul, gira: [] };
   }
 
-  // línea de mira (roja delgada) y láser (grueso, se apaga rápido)
+  // ---------- ROBOT terrestre: cabeza blindada sobre dos piernas articuladas que terminan en ruedas ----------
+  const gCabeza = new THREE.BoxGeometry(1.15, .62, .9), gFranja = new THREE.BoxGeometry(.06, .64, .92), gVisor = new THREE.BoxGeometry(.7, .07, .02);
+  const gMuslo = new THREE.BoxGeometry(.2, .78, .24), gEspinilla = new THREE.BoxGeometry(.16, .78, .2), gMotor = new THREE.CylinderGeometry(.24, .24, .26, 16);
+  const gLlanta = new THREE.TorusGeometry(.32, .1, 8, 20), gRin = new THREE.CylinderGeometry(.24, .24, .12, 10);
+  function modeloRobot() {
+    const g = new THREE.Group();
+    const cuerpo = new THREE.Group(); cuerpo.position.y = 1.75; g.add(cuerpo);
+    const cab = conBorde(gCabeza, mGrafito); cuerpo.add(cab);
+    const f1 = new THREE.Mesh(gFranja, mRojo); f1.position.x = .33; cuerpo.add(f1);
+    const visor = new THREE.Mesh(gVisor, mCian); visor.position.set(0, .12, .46); cuerpo.add(visor);
+    const rojo = new THREE.Mesh(gFoco, mRojo); rojo.position.set(.3, .36, -.2); const azul = new THREE.Mesh(gFoco, mAzul); azul.position.set(-.3, .36, -.2); cuerpo.add(rojo, azul);
+    const gira = [];
+    for (const lado of [-1, 1]) {
+      const cadera = new THREE.Group(); cadera.position.set(lado * .5, -.32, 0); cuerpo.add(cadera);
+      const m = new THREE.Mesh(gMotor, mNegro); m.rotation.z = Math.PI / 2; cadera.add(m);
+      const muslo = conBorde(gMuslo, mGrafito); muslo.position.set(lado * .08, -.36, .12); muslo.rotation.x = -.35; cadera.add(muslo);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(.03, .6, .03), mRojo); fr.position.set(lado * .11, 0, .1); muslo.add(fr);
+      const rodilla = new THREE.Group(); rodilla.position.set(lado * .08, -.7, .25); cadera.add(rodilla);
+      const esp = conBorde(gEspinilla, mGrafito); esp.position.set(0, -.34, -.12); esp.rotation.x = .38; rodilla.add(esp);
+      const rueda = new THREE.Group(); rueda.position.set(lado * .06, -.7, -.2); rodilla.add(rueda);
+      const ll = new THREE.Mesh(gLlanta, mNegro); ll.rotation.y = Math.PI / 2; rueda.add(ll);
+      const rin = conBorde(gRin, mGrafito, '#ff4a4a'); rin.rotation.z = Math.PI / 2; rueda.add(rin);
+      gira.push(rueda);
+    }
+    return { g, helices: [], rojo, azul, gira, cuerpo };
+  }
+
+  // ---------- VIGILANTE: nave de guerra blindada que flota sobre tres pilares colgantes (trípode) ----------
+  // Casco largo en forma de flecha, líneas de energía naranja, un escáner rojo colgando al centro y propulsores azules
+  // al pie de cada pilar. Diseño original del juego (oscuro, imponente, con luz en las orillas).
+  const mGlow = new THREE.MeshBasicMaterial({ color: '#ff6a1f' }), mGlowL = new THREE.LineBasicMaterial({ color: '#ff8a3d', transparent: true, opacity: .95 });
+  function tira(w, h, d, x, y, z, padre) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mGlow); m.position.set(x, y, z); padre.add(m); return m; }
+  function modeloVigilante() {
+    const g = new THREE.Group();
+    // casco: silueta de flecha vista desde arriba, extruida y biselada
+    const f = new THREE.Shape();
+    f.moveTo(0, 17); f.lineTo(6, 9); f.lineTo(7.5, -6); f.lineTo(4, -13); f.lineTo(-4, -13); f.lineTo(-7.5, -6); f.lineTo(-6, 9); f.closePath();
+    const gc = new THREE.ExtrudeGeometry(f, { depth: 3.2, bevelEnabled: true, bevelThickness: .6, bevelSize: .6, bevelSegments: 1 });
+    gc.rotateX(Math.PI / 2); gc.translate(0, 1.6, 0);
+    const casco = new THREE.Mesh(gc, mGrafito); casco.add(new THREE.LineSegments(new THREE.EdgesGeometry(gc, 20), mGlowL)); g.add(casco);
+    // cabina elevada y placas de blindaje
+    const gk = new THREE.BoxGeometry(5, 1.8, 9); const cab = conBorde(gk, mGrafito, '#ff8a3d'); cab.position.set(0, 2.4, 2); g.add(cab);
+    const vent = tira(3.6, .25, .2, 0, 2.6, 6.55, g); vent.material = mCian;
+    for (const s of [-1, 1]) { tira(.2, .2, 18, s * 6.9, .2, 0, g); tira(.2, .2, 7, s * 3.2, 1.75, -9, g); }
+    tira(9, .2, .2, 0, -1.2, -12.6, g);
+    // tres pilares colgantes con propulsores
+    const pilares = [];
+    for (const [x, z] of [[0, 12], [-5.2, -9], [5.2, -9]]) {
+      const pg = new THREE.Group(); pg.position.set(x, -1.6, z); g.add(pg);
+      const gp = new THREE.CylinderGeometry(1.5, 1.9, 10, 6); const pil = conBorde(gp, mGrafito, '#ff8a3d'); pil.position.y = -5; pg.add(pil);
+      tira(.18, 8, .18, 1.55, -4.6, 0, pg); tira(.18, 8, .18, -1.55, -4.6, 0, pg);
+      const pie = conBorde(new THREE.BoxGeometry(3.6, 1.6, 4.2), mGrafito, '#ff8a3d'); pie.position.y = -10.6; pg.add(pie);
+      tira(3.7, .18, .18, 0, -10.2, 2.15, pg);
+      const llama = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#4aa8ff', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      llama.rotation.x = Math.PI; llama.position.y = -13.4; pg.add(llama); pilares.push(llama);
+    }
+    // escáner rojo colgando al centro
+    const ojo = new THREE.Mesh(new THREE.SphereGeometry(1.8, 20, 14), new THREE.MeshBasicMaterial({ color: '#ff2020' })); ojo.position.set(0, -2.4, 1); g.add(ojo);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(2.4, .2, 6, 24), mGlow); aro.rotation.x = Math.PI / 2; aro.position.set(0, -2.4, 1); g.add(aro);
+    const rojo = new THREE.Mesh(gFoco, mRojo), azul = new THREE.Mesh(gFoco, mAzul); rojo.scale.setScalar(7); azul.scale.setScalar(7);
+    rojo.position.set(7, 1, -6); azul.position.set(-7, 1, -6); g.add(rojo, azul);
+    // reflector rojo que te sigue
+    const cono = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#ff5050', transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    cono.frustumCulled = false; S.add(cono);
+    const foco = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    foco.rotation.x = -Math.PI / 2; foco.renderOrder = 11; S.add(foco);
+    return { g, helices: [], rojo, azul, gira: [], cono, foco, pilares, ojo };
+  }
+  // aviso del rayo: círculo rojo en el piso que se cierra; luego columna de luz
+  const gAviso = new THREE.RingGeometry(.88, 1, 48), gColumna = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
+
+  // ---------- utilidades ----------
   function linea(color, op) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }));
     l.frustumCulled = false; l.visible = false; S.add(l); return l;
   }
   const setLinea = (l, a, b) => { const p = l.geometry.attributes.position.array; p[0] = a.x; p[1] = a.y; p[2] = a.z; p[3] = b.x; p[4] = b.y; p[5] = b.z; l.geometry.attributes.position.needsUpdate = true; };
+  const libre = (x, z) => !ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < c.hw + .9 && Math.abs(z - c.z) < c.hd + .9) && Math.abs(x) < ciudad.limite && Math.abs(z) < ciudad.limite;
 
-  function crear(P) {
-    const a = Math.random() * 6.283, m = modelo();
-    const d = { ...m, x: P.x + Math.cos(a) * 70, z: P.z + Math.sin(a) * 70, y: 28, ang: a, R: 9 + Math.random() * 5, alt: 4.5 + Math.random() * 2,
-      modo: 'llega', tDisp: 2 + Math.random() * 2, apunta: 0, tx: 0, ty: 0, tz: 0, baja: 0, vivo: true,
-      mira: linea('#ff3030', .55), laser: linea('#ff6060', 1), laserT: 0, obj: { tipo: 'DRON', x: 0, z: 0, base: 0, w: 1.6, d: 1.6, h: .6, u: 1 } };
-    d.obj.dron = d; d.g.position.set(d.x, d.y, d.z); S.add(d.g); lista.push(d);
+  function crear(tipo, P) {
+    const a = Math.random() * 6.283;
+    let m, x = P.x + Math.cos(a) * 70, z = P.z + Math.sin(a) * 70, y = 28, obj;
+    if (tipo === 'DRON') { m = modeloDron(); obj = { w: 1.6, d: 1.6, h: .6 }; }
+    else if (tipo === 'ROBOT') {
+      m = modeloRobot(); obj = { w: 1.4, d: 1.4, h: 2.2 };
+      for (let k = 0; k < 12; k++) { const b = Math.random() * 6.283, r = 45 + Math.random() * 15; x = P.x + Math.cos(b) * r; z = P.z + Math.sin(b) * r; if (libre(x, z)) break; }
+      y = ciudad.piso(x, z);
+    } else { m = modeloVigilante(); x = P.x + Math.cos(a) * 140; z = P.z + Math.sin(a) * 140; y = 60; obj = { w: 22, d: 32, h: 20 }; }
+    const d = { ...m, tipo, x, z, y, ang: a, R: tipo === 'ROBOT' ? 7 + Math.random() * 4 : 9 + Math.random() * 5, alt: 4.5 + Math.random() * 2,
+      modo: 'llega', tDisp: 2 + Math.random() * 2, apunta: 0, tx: 0, ty: 0, tz: 0, baja: 0, vivo: true, vel: 0, hp: tipo === 'VIGILANTE' ? 3 : 1,
+      mira: linea('#ff3030', .55), laser: linea('#ff6060', 1), laserT: 0, cx: P.x, cz: P.z,
+      obj: { tipo, base: 0, u: 1, x, z, ...obj } };
+    if (tipo === 'VIGILANTE') {
+      d.aviso = new THREE.Mesh(gAviso, new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: .9, depthTest: false, side: THREE.DoubleSide }));
+      d.aviso.rotation.x = -Math.PI / 2; d.aviso.renderOrder = 12; d.aviso.visible = false; S.add(d.aviso);
+      d.columna = new THREE.Mesh(gColumna, new THREE.MeshBasicMaterial({ color: '#ff5a5a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      d.columna.visible = false; S.add(d.columna); d.tDisp = 3;
+      sonido.efecto?.('vigilante');
+    }
+    d.obj.dron = d; d.g.position.set(x, y, z); S.add(d.g); lista.push(d);
   }
-  function quitar(d) { S.remove(d.g); S.remove(d.mira); S.remove(d.laser); d.vivo = false; const i = lista.indexOf(d); if (i >= 0) lista.splice(i, 1); }
-  // derribado: explota en chispas rojas y azules
-  function derribar(d) {
-    if (!d.vivo) return;
-    for (let k = 0; k < 40; k++) fx.lanzar(d.x + (Math.random() - .5), d.y + (Math.random() - .5) * .6, d.z + (Math.random() - .5), 0, 0, 0, Math.random() < .6, true);
-    sonido.efecto?.('dron'); quitar(d);
+  function quitar(d) {
+    for (const o of [d.g, d.mira, d.laser, d.cono, d.foco, d.aviso, d.columna]) if (o) S.remove(o);
+    d.vivo = false; const i = lista.indexOf(d); if (i >= 0) lista.splice(i, 1);
+  }
+  // un golpe: los drones y robots caen con uno; el vigilante aguanta 3
+  function derribar(d, dano = 1) {
+    if (!d.vivo) return false;
+    d.hp -= dano;
+    const big = d.tipo === 'VIGILANTE', n = big ? 90 : 40, s = big ? 14 : 1;
+    for (let k = 0; k < n; k++) fx.lanzar(d.x + (Math.random() - .5) * s, d.y + (Math.random() - .5) * (big ? 4 : .8) + (d.tipo === 'ROBOT' ? 1 : 0), d.z + (Math.random() - .5) * s, 0, 0, 0, Math.random() < .6, true);
+    if (d.hp > 0) { sonido.efecto?.('golpe'); d.golpeT = .25; return false; }
+    ciudad.asustar(d.x, d.z, big ? 60 : 14);
+    if (big) { for (let k = 0; k < 200; k++) fx.lanzar(d.x + (Math.random() - .5) * 26, d.y + (Math.random() - .5) * 6, d.z + (Math.random() - .5) * 26, 0, 0, 0, true, true); sonido.explosion?.(.8); }
+    else sonido.efecto?.('dron');
+    quitar(d); return true;
   }
 
   const estrellas = () => calor >= NIVEL[3] ? 3 : calor >= NIVEL[2] ? 2 : calor >= NIVEL[1] ? 1 : 0;
   const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 
-  // ctx: { P, esc, jugando, clones, alGolpe(daño) }
+  // apunta y dispara un láser (drones y robots): 0.7 s de línea roja al lugar donde estabas; si te moviste, falla
+  function disparo(d, t, dt, ctx, ox, oy, oz) {
+    const { P, esc } = ctx;
+    if (d.apunta > 0) {
+      d.apunta -= dt;
+      tmpA.set(ox, oy, oz); tmpB.set(d.tx, d.ty, d.tz); setLinea(d.mira, tmpA, tmpB); d.mira.visible = true; d.mira.material.opacity = .3 + Math.sin(t * 40) * .25;
+      if (d.apunta <= 0) {
+        d.mira.visible = false; setLinea(d.laser, tmpA, tmpB); d.laser.visible = true; d.laserT = .15; sonido.efecto?.('laser'); ciudad.asustar(d.tx, d.tz, 9);
+        if (Math.hypot(P.x - d.tx, P.z - d.tz) < 1.3 * esc && Math.abs(P.y + esc - d.ty) < 1.6 * esc) ctx.alGolpe(7);
+        d.tDisp = (d.tipo === 'ROBOT' ? 2.2 : 1.8) + Math.random() * 1.6;
+      }
+    } else if ((d.tDisp -= dt) <= 0) { d.apunta = .7; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
+  }
+
+  // ctx: { P, esc, jugando, alGolpe(daño) }
   function update(t, dt, ctx) {
     const { P, esc } = ctx;
-    // el calor baja si dejas de destruir (y mucho más rápido si te perdieron la pista)
     sinRomper += dt;
     if (perdido > 0) { perdido -= dt; calor = Math.max(0, calor - 10 * dt); }
     else if (sinRomper > 5) calor = Math.max(0, calor - 1.5 * dt);
-    const n = estrellas(), quiere = ctx.jugando ? n * 2 : 0;
-    const activos = lista.filter(d => d.modo !== 'seva');
-    if (activos.length < quiere && t > spawnT) { crear(P); spawnT = t + 1.2; if (activos.length === 0) sonido.efecto?.('sirena'); }
-    if (activos.length > quiere) activos[activos.length - 1].modo = 'seva';
+    const n = estrellas();
+    // llegan (de uno en uno) los que faltan; si baja la búsqueda, los que sobran se van
+    if (t > spawnT) for (const tipo of ['DRON', 'ROBOT', 'VIGILANTE']) {
+      const quiere = ctx.jugando ? CUANTOS[tipo][n] : 0, act = lista.filter(d => d.tipo === tipo && d.modo !== 'seva');
+      if (act.length < quiere) { const nadie = !lista.length; crear(tipo, P); spawnT = t + 1.2; if (nadie) sonido.efecto?.('sirena'); break; }
+      if (act.length > quiere) act[act.length - 1].modo = 'seva';
+    }
 
     for (const d of [...lista]) {
-      // a dónde va: llega volando, luego te rodea; a veces baja en picada (ahí lo alcanzas)
-      d.ang += dt * (.45 + d.R * .01);
       const cx = perdido > 0 ? ultX : P.x, cz = perdido > 0 ? ultZ : P.z;
-      d.baja = Math.max(0, d.baja - dt); if (!d.baja && Math.random() < dt * .12) d.baja = 2.2;
-      let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .6), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .6);
-      let ty = P.y + (d.baja ? 2.2 : d.alt) * Math.max(1, esc * .5);
-      if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 40; tz = d.z + Math.sin(d.ang) * 40; ty = 60; }
-      const k = Math.min(1, dt * (d.modo === 'llega' ? 1.2 : 2.2));
-      d.x += (tx - d.x) * k; d.z += (tz - d.z) * k; d.y += (ty - d.y) * k;
-      if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 6) d.modo = 'orbita';
-      if (d.modo === 'seva' && d.y > 55) { quitar(d); continue; }
-      d.g.position.set(d.x, d.y + Math.sin(t * 3 + d.R) * .15, d.z);
-      d.g.lookAt(P.x, d.y, P.z); d.g.rotation.z = Math.sin(t * 2 + d.R) * .08;
-      for (const h of d.helices) h.rotation.z += dt * 40;
       const parp = Math.sin(t * 14) > 0; d.rojo.visible = parp; d.azul.visible = !parp;
-      Object.assign(d.obj, { x: d.x, z: d.z, base: d.y - .3 });
-
-      // disparo: 0.7 s apuntando (línea roja al lugar donde estabas) → láser. Si te moviste, falla.
-      if (d.modo === 'orbita' && perdido <= 0 && ctx.jugando) {
-        if (d.apunta > 0) {
-          d.apunta -= dt;
-          tmpA.set(d.x, d.y - .1, d.z); tmpB.set(d.tx, d.ty, d.tz); setLinea(d.mira, tmpA, tmpB); d.mira.visible = true; d.mira.material.opacity = .3 + Math.sin(t * 40) * .25;
-          if (d.apunta <= 0) {
-            d.mira.visible = false; setLinea(d.laser, tmpA, tmpB); d.laser.visible = true; d.laserT = .15; sonido.efecto?.('laser');
-            const r = 1.3 * esc;
-            if (Math.hypot(P.x - d.tx, P.z - d.tz) < r && Math.abs(P.y + esc - d.ty) < 1.6 * esc) ctx.alGolpe(7);
-            d.tDisp = 1.8 + Math.random() * 1.6;
-          }
-        } else if ((d.tDisp -= dt) <= 0) { d.apunta = .7; d.tx = P.x; d.ty = P.y + esc; d.tz = P.z; }
-      } else { d.mira.visible = false; d.apunta = 0; }
+      for (const h of d.helices) h.rotation.z += dt * 40;
       if (d.laserT > 0) { d.laserT -= dt; d.laser.material.opacity = Math.max(0, d.laserT / .15); if (d.laserT <= 0) d.laser.visible = false; }
+      const ataca = d.modo !== 'seva' && d.modo !== 'llega' && perdido <= 0 && ctx.jugando;
 
-      // si lo tocas (saltando o siendo gigante), lo derribas
-      const alcance = .9 + esc * .7;
-      if (Math.hypot(P.x - d.x, P.z - d.z) < alcance && d.y > P.y - .5 && d.y < P.y + 1.9 * esc + .6) derribar(d);
+      if (d.tipo === 'DRON') {
+        d.ang += dt * (.45 + d.R * .01);
+        d.baja = Math.max(0, d.baja - dt); if (!d.baja && Math.random() < dt * .12) d.baja = 2.2;
+        let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .6), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .6), ty = P.y + (d.baja ? 2.2 : d.alt) * Math.max(1, esc * .5);
+        if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 40; tz = d.z + Math.sin(d.ang) * 40; ty = 60; }
+        const k = Math.min(1, dt * (d.modo === 'llega' ? 1.2 : 2.2));
+        d.x += (tx - d.x) * k; d.z += (tz - d.z) * k; d.y += (ty - d.y) * k;
+        if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 6) d.modo = 'orbita';
+        if (d.modo === 'seva' && d.y > 55) { quitar(d); continue; }
+        d.g.position.set(d.x, d.y + Math.sin(t * 3 + d.R) * .15, d.z); d.g.lookAt(P.x, d.y, P.z); d.g.rotation.z = Math.sin(t * 2 + d.R) * .08;
+        Object.assign(d.obj, { x: d.x, z: d.z, base: d.y - .3 });
+        if (ataca) disparo(d, t, dt, ctx, d.x, d.y - .1, d.z); else { d.mira.visible = false; d.apunta = 0; }
+      }
+
+      else if (d.tipo === 'ROBOT') {
+        // rueda por la calle hasta un punto a tu alrededor y se detiene a disparar
+        d.ang += dt * .25;
+        let tx = cx + Math.cos(d.ang) * d.R * Math.max(1, esc * .5), tz = cz + Math.sin(d.ang) * d.R * Math.max(1, esc * .5);
+        if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 50; tz = d.z + Math.sin(d.ang) * 50; }
+        const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
+        const vMeta = dist > 1.2 ? Math.min(16, dist * 2) : 0; d.vel += (vMeta - d.vel) * Math.min(1, dt * 3);
+        if (dist > .05) {
+          const sx = dx / dist * d.vel * dt, sz = dz / dist * d.vel * dt;
+          if (libre(d.x + sx, d.z)) d.x += sx; else d.ang += dt * 2; // si un edificio le estorba, rodea
+          if (libre(d.x, d.z + sz)) d.z += sz; else d.ang += dt * 2;
+        }
+        if (d.modo === 'llega' && dist < 8) d.modo = 'cerca';
+        if (d.modo === 'seva' && Math.hypot(d.x - P.x, d.z - P.z) > 90) { quitar(d); continue; }
+        d.y = ciudad.piso(d.x, d.z);
+        const mira = d.vel > 2 ? Math.atan2(dx, dz) : Math.atan2(P.x - d.x, P.z - d.z);
+        let dr = mira - (d.rot || 0); dr = Math.atan2(Math.sin(dr), Math.cos(dr)); d.rot = (d.rot || 0) + dr * Math.min(1, dt * 6);
+        d.g.position.set(d.x, d.y, d.z); d.g.rotation.y = d.rot;
+        d.cuerpo.position.y = 1.75 + Math.sin(t * 9) * .03 * Math.min(1, d.vel / 4) - (d.apunta > 0 ? .12 : 0); // se agacha para apuntar
+        d.cuerpo.rotation.x = Math.min(.25, d.vel * .015);
+        for (const r of d.gira) r.rotation.x -= d.vel * dt / .38;
+        Object.assign(d.obj, { x: d.x, z: d.z, base: d.y });
+        d.y += 1.1; // para los golpes: el centro del robot
+        if (ataca && Math.hypot(d.x - P.x, d.z - P.z) < 22 * Math.max(1, esc * .5)) disparo(d, t, dt, ctx, d.x, d.y + .75, d.z); else { d.mira.visible = false; d.apunta = 0; }
+      }
+
+      else { // VIGILANTE: se pone frente a ti, a la vista, bajo e imponente; te sigue con el reflector y te caza
+        const fx0 = Math.sin(ctx.camYaw + Math.PI), fz0 = Math.cos(ctx.camYaw + Math.PI);
+        d.ang += dt * .35;
+        // delante de la cámara (así siempre lo ves), buscando un hueco entre edificios para bajar
+        if (!d.hueco || t > d.huecoT) {
+          const E = Math.max(1, esc * .5), lx = Math.cos(ctx.camYaw), lz = -Math.sin(ctx.camYaw);
+          let mejor = null;
+          for (const dist of [52, 44, 60, 36, 68]) for (const lat of [0, 10, -10, 20, -20]) {
+            const x = cx + fx0 * dist * E + lx * lat, z = cz + fz0 * dist * E + lz * lat;
+            let techo = ciudad.piso(x, z);
+            for (const c of ciudad.cajas) if (!c.off && Math.abs(x - c.x) < c.hw + 5 && Math.abs(z - c.z) < c.hd + 5) techo = Math.max(techo, c.techo);
+            if (!mejor || techo < mejor.techo - .5) mejor = { x, z, techo };
+            if (techo < P.y + 3) break;
+          }
+          d.hueco = mejor; d.huecoT = t + .8;
+        }
+        let tx = d.hueco.x + Math.cos(d.ang) * 3, tz = d.hueco.z + Math.sin(d.ang) * 3;
+        // bajo e imponente: los pies de los pilares quedan unos 3 m arriba de lo que tenga debajo
+        let ty = Math.max(P.y + 14, d.hueco.techo + 15) - (d.apunta > 0 ? 2.5 : 0);
+        if (d.modo === 'seva') { tx = d.x + Math.cos(d.ang) * 80; tz = d.z + Math.sin(d.ang) * 80; ty = 110; }
+        const k = Math.min(1, dt * (d.modo === 'llega' ? .9 : 1.4));
+        d.x += (tx - d.x) * k; d.z += (tz - d.z) * k; d.y += (ty - d.y) * Math.min(1, dt * 1.2);
+        if (d.modo === 'llega' && Math.hypot(d.x - tx, d.z - tz) < 25) { d.modo = 'vigila'; ctx.sacude?.(.6); }
+        if (d.modo === 'seva' && d.y > 100) { quitar(d); continue; }
+        // siempre te da la cara, con una inclinación hacia adelante cuando avanza
+        const rumboV = Math.atan2(P.x - d.x, P.z - d.z); let dr = rumboV - (d.rot || 0); dr = Math.atan2(Math.sin(dr), Math.cos(dr)); d.rot = (d.rot || 0) + dr * Math.min(1, dt * 2.5);
+        d.g.position.set(d.x, d.y + Math.sin(t * .9) * .5, d.z); d.g.rotation.set(Math.min(.12, Math.hypot(tx - d.x, tz - d.z) * .004), d.rot, Math.sin(t * .6) * .03);
+        if (d.golpeT > 0) { d.golpeT -= dt; d.g.position.x += (Math.random() - .5) * .9; }
+        for (const l of d.pilares) { l.scale.y = .8 + Math.random() * .4; l.material.opacity = .45 + Math.random() * .2; }
+        d.ojo.scale.setScalar(1 + (d.apunta > 0 ? Math.sin(t * 30) * .15 : 0));
+        Object.assign(d.obj, { x: d.x, z: d.z, base: d.y - 13 });
+        // reflector: te sigue con muy poco retraso
+        d.cx += (cx - d.cx) * Math.min(1, dt * 3); d.cz += (cz - d.cz) * Math.min(1, dt * 3);
+        const piso = ciudad.pisoEn(d.cx, d.cz), ox = d.x + Math.sin(d.rot) * 1, oz = d.z + Math.cos(d.rot) * 1, oy = d.y - 2.4;
+        tmpA.set(d.cx - ox, piso - oy, d.cz - oz); const L = tmpA.length();
+        d.cono.position.set((ox + d.cx) / 2, (oy + piso) / 2, (oz + d.cz) / 2); d.cono.scale.set(3.2, L, 3.2);
+        d.cono.quaternion.setFromUnitVectors(tmpB.set(0, 1, 0), tmpA.normalize().negate());
+        d.foco.position.set(d.cx, piso + .06, d.cz); d.foco.scale.setScalar(3.2);
+        const ve = d.modo !== 'seva'; d.cono.visible = d.foco.visible = ve;
+        // ataque en 3 tiempos:
+        //  1) RASTREO 1.4 s: el círculo rojo te persigue (pitido que se acelera)
+        //  2) BLOQUEO 0.6 s: el círculo se congela y parpadea — ¡muévete!
+        //  3) RAYO: columna de energía. Si sigues dentro, es letal
+        if (ataca) {
+          if (d.apunta > 0) {
+            const antes = d.apunta; d.apunta -= dt;
+            const rastreo = d.apunta > .6;
+            if (rastreo) { d.tx = P.x; d.tz = P.z; d.ty = ciudad.pisoEn(P.x, P.z); }
+            const bip = rastreo ? .35 : .1;
+            if (Math.floor(antes / bip) !== Math.floor(d.apunta / bip)) sonido.efecto?.(rastreo ? 'bip' : 'bip2');
+            d.aviso.visible = true; d.aviso.position.set(d.tx, d.ty + .1, d.tz);
+            d.aviso.scale.setScalar(d.radio * (rastreo ? 1.25 + Math.sin(t * 12) * .1 : 1));
+            d.aviso.material.color.set(rastreo ? '#ff3030' : '#ffffff'); d.aviso.material.opacity = rastreo ? .8 : (Math.sin(t * 50) > 0 ? 1 : .2);
+            if (!rastreo) { d.cono.material.opacity = .25; d.cx = d.tx; d.cz = d.tz; }
+            if (d.apunta <= 0) {
+              d.aviso.visible = false; d.columnaT = .7; sonido.efecto?.('rayo'); ciudad.asustar(d.tx, d.tz, 30); ctx.sacude?.(.9); d.cono.material.opacity = .1;
+              const alto = d.y - 2.4 - d.ty;
+              d.columna.visible = true; d.columna.position.set(d.tx, d.ty + alto / 2, d.tz); d.columna.scale.set(d.radio, alto, d.radio);
+              for (let q = 0; q < 70; q++) fx.lanzar(d.tx + (Math.random() - .5) * d.radio * 2, d.ty + Math.random() * 2, d.tz + (Math.random() - .5) * d.radio * 2, 0, 0, 0, true, true);
+              if (Math.hypot(P.x - d.tx, P.z - d.tz) < d.radio + .4 * esc) ctx.alGolpe(240); // letal
+              d.tDisp = 2.6 + Math.random() * 1.6;
+            }
+          } else if ((d.tDisp -= dt) <= 0) { d.apunta = 2; d.radio = 4 * Math.max(1, esc * .45); }
+        } else { d.aviso.visible = false; d.apunta = 0; }
+        if (d.columnaT > 0) { d.columnaT -= dt; d.columna.material.opacity = Math.max(0, d.columnaT / .7) * .9; d.columna.scale.x = d.columna.scale.z = d.radio * (1 + (.7 - d.columnaT) * .6); if (d.columnaT <= 0) d.columna.visible = false; }
+      }
+
+      // si lo tocas (corriendo encima, saltando o siendo gigante), lo derribas
+      if (d.tipo !== 'VIGILANTE') {
+        const alcance = .9 + esc * .7;
+        if (Math.hypot(P.x - d.x, P.z - d.z) < alcance && d.y > P.y - .5 && d.y < P.y + 1.9 * esc + .6) derribar(d);
+      }
     }
   }
 
   return {
-    update, derribar, lista,
-    // lo que rompes sube el calor (★)
+    update, derribar, lista, crear,
     calor(pts) { if (pts > 0) { calor = Math.min(MAXC, calor + pts); sinRomper = 0; } },
-    // teletransporte lejos: te pierden la pista 5 s y baja el calor
     despistar(x, z, dist) { if (dist > 35 && lista.length) { perdido = 5; ultX = x; ultZ = z; calor *= .6; return true; } return false; },
-    // la bomba derriba los drones que alcance
-    onda(x, z, R) { let n = 0; for (const d of [...lista]) if (Math.hypot(d.x - x, d.z - z) < R) { derribar(d); n++; } return n; },
+    // la bomba: drones y robots en el radio caen; el vigilante recibe 2 golpes (la atómica lo tumba)
+    onda(x, z, R) { let n = 0; for (const d of [...lista]) if (Math.hypot(d.x - x, d.z - z) < R) { derribar(d, d.tipo === 'VIGILANTE' ? (R > 1e5 ? 9 : 2) : 1); n++; } return n; },
     reiniciar() { calor = 0; for (const d of [...lista]) d.modo = 'seva'; },
     get estrellas() { return estrellas(); }, get perdido() { return perdido > 0; }, get calorV() { return calor; },
   };
