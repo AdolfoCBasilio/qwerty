@@ -127,9 +127,10 @@ document.addEventListener('pointerlockchange', () => { hRaton.style.opacity = ju
 
 // en celular: arrastrar con el dedo
 let arr = null;
-cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !joy.activo) arr = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+// mover la cámara con otro dedo funciona aunque estés usando el joystick (corriendo) o apuntando con la mira
+cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && (!arr || !arr.vivo)) arr = { x: e.clientX, y: e.clientY, id: e.pointerId, vivo: true }; });
 addEventListener('pointermove', e => { if (!arr || e.pointerId !== arr.id) return; camYaw -= (e.clientX - arr.x) * .005; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - arr.y) * .004, -1.55, 1.55); arr.x = e.clientX; arr.y = e.clientY; });
-addEventListener('pointerup', e => { if (arr && e.pointerId === arr.id) arr = null; });
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (arr && e.pointerId === arr.id) arr = null; });
 cv.addEventListener('wheel', e => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * .01, 3, 22); }, { passive: true });
 
 // joystick táctil
