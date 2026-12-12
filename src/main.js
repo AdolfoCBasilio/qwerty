@@ -453,6 +453,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') construir.usar();
   if (/^Digit[1-6]$/.test(e.code)) cambiaPoder(+e.code[5] - 1);
   if (poder.modo.id === 'CONSTRUIR' && (e.code === 'KeyZ' || e.code === 'KeyX')) construir[e.code === 'KeyZ' ? 'anterior' : 'siguiente']();
+  if (poder.modo.id === 'CONSTRUIR' && e.code === 'KeyC') construir.girar();
   if (e.code === 'KeyF') cambiaPoder(null);
 });
 addEventListener('keyup', e => { K[e.code] = false; luzTecla(e.code, false); if (e.code === 'Tab' && ruedaPC) { ruedaPC = null; cierraRueda(true); } });

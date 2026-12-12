@@ -83,7 +83,7 @@ export const PLANOS = [
     ['Azotea', [[caja(10.4, .5, 10.4, 0, 30.55), 'acero', 'techo'], [cil(.05, .08, 3, 3, 32.3, 3), 'acero', 'techo'], [caja(.3, .3, .3, 3, 33.9, 3), 'luz', 'techo']]],
   ] },
   // PORTAL: se ponen en pareja; entras por uno y sales por el otro (cada pareja tiene su color)
-  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, azotea: true, costo: { circuitos: 2, acero: 1 }, piezas: () => [
+  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, azotea: true, pared: true, costo: { circuitos: 2, acero: 1 }, piezas: () => [
     ['Base', [[caja(3.4, .2, 1.2, 0, .1), 'concreto']]],
     ['Anillo', [[(() => { const g = new THREE.TorusGeometry(1.5, .13, 12, 48); g.translate(0, 1.95, 0); return g; })(), 'acero']]],
     ['Núcleo de energía', [[(() => { const g = new THREE.CircleGeometry(1.38, 48); g.translate(0, 1.95, 0); return g; })(), 'portal', 'portal']]],
@@ -129,13 +129,17 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   const hPlanos = document.createElement('div'); hPlanos.id = 'planos';
   document.body.appendChild(hPlanos);
   function pintaPlanos() {
-    hPlanos.innerHTML = `<div class="tit">PLANOS <span>${MOVIL ? 'TOCA UNO' : 'Z · X CAMBIAR'}</span></div><div class="fila">` + PLANOS.map((pl, i) =>
+    hPlanos.innerHTML = `<div class="tit">PLANOS <span>${MOVIL ? 'TOCA UNO' : 'Z · X CAMBIAR · C GIRAR'}</span></div><div class="fila">` + (MOVIL ? '<button class="girar" data-girar="1"><b>↻</b><small>GIRAR</small></button>' : '') + PLANOS.map((pl, i) =>
       `<button data-i="${i}" class="${i === sel ? 'on' : ''} ${alcanza(pl) ? '' : 'falta'}"><b>${pl.id}</b><small>${Object.entries(pl.costo).map(([k, n]) => `<i style="--c:${MATS.find(m => m.id === k).c}" class="${inv[k] >= n ? '' : 'no'}">${n}</i>`).join('')}</small></button>`).join('') + '</div>';
   }
   hPlanos.addEventListener('pointerdown', e => {
     const b = e.target.closest('button'); e.stopPropagation(); if (!b) return; e.preventDefault();
+    if (b.dataset.girar) { girar(); return; }
     elegir(+b.dataset.i);
   });
+  // girar: 90° más cada vez (en un muro el portal siempre mira hacia afuera)
+  let giroExtra = 0;
+  function girar() { giroExtra = (giroExtra + 1) % 4; sonido.punto?.(3); aviso(`↻ GIRADO ${giroExtra * 90}°`); }
   function elegir(i) {
     sel = (i + PLANOS.length) % PLANOS.length; pintaPlanos(); sonido.punto?.(2);
     const pl = PLANOS[sel]; if (!alcanza(pl)) aviso(`📐 ${pl.n} · TE FALTA MATERIAL`); else aviso(`📐 ${pl.n}`);
@@ -171,32 +175,63 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       }
       if (azotea && ray.ray.intersectPlane(plano, v3p) && ray.ray.origin.distanceTo(v3p) < mejor) azotea = null; // el piso está antes
     }
-    if (!azotea && !ray.ray.intersectPlane(plano, hit)) return;
+    // los planos de muro (PORTAL) se pegan a la pared de un edificio si la ves antes que el piso o la azotea
+    let pared = null, nx = 0, nz = 0, hy = 0;
+    if (pl.pared) {
+      const o = ray.ray.origin, v = ray.ray.direction;
+      let mejor = azotea ? ray.ray.origin.distanceTo(hit) : (ray.ray.intersectPlane(plano, v3p) ? o.distanceTo(v3p) : 1e9);
+      for (const c of ciudad.cajas) {
+        if (c.off || c.techo < 3 || c.hw < 1.6 && c.hd < 1.6) continue;
+        for (const [ax, s] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) {
+          const cara = (ax === 'x' ? c.x + s * c.hw : c.z + s * c.hd), od = ax === 'x' ? o.x : o.z, vd = ax === 'x' ? v.x : v.z;
+          if (vd * s >= 0) continue; // solo las caras que te miran
+          const k = (cara - od) / vd; if (!(k > 0) || k >= mejor) continue;
+          const px = o.x + v.x * k, py = o.y + v.y * k, pz = o.z + v.z * k;
+          const dentro = ax === 'x' ? Math.abs(pz - c.z) < c.hd : Math.abs(px - c.x) < c.hw;
+          if (!dentro || py < (c.base || 0) || py > c.techo) continue;
+          mejor = k; pared = c; nx = ax === 'x' ? s : 0; nz = ax === 'z' ? s : 0; hy = py; hit.set(px, py, pz);
+        }
+      }
+      if (pared) azotea = null;
+    }
+    if (!azotea && !pared && !ray.ray.intersectPlane(plano, hit)) return;
     const d = Math.hypot(hit.x - P.x, hit.z - P.z);
-    if (d > 70 && !azotea) hit.set(P.x + (hit.x - P.x) / d * 70, 0, P.z + (hit.z - P.z) / d * 70);
-    const x = Math.round(hit.x * 2) / 2, z = Math.round(hit.z * 2) / 2;
-    // de frente a ti (en pasos de 90°)
-    const rot = Math.round(Math.atan2(P.x - x, P.z - z) / (Math.PI / 2)) * Math.PI / 2;
+    if (d > 70 && !azotea && !pared) hit.set(P.x + (hit.x - P.x) / d * 70, 0, P.z + (hit.z - P.z) / d * 70);
+    let x = Math.round(hit.x * 2) / 2, z = Math.round(hit.z * 2) / 2, y, rot, muroCorto = false;
+    if (pared) {
+      // pegado al muro, mirando hacia afuera; a lo largo del muro queda completo dentro de la pared
+      const mitad = pl.w / 2, lado = nx ? pared.hd : pared.hw; muroCorto = lado < mitad;
+      if (nx) { x = pared.x + nx * (pared.hw + pl.d / 2 + .05); z = Math.min(pared.z + lado - mitad, Math.max(pared.z - lado + mitad, hit.z)); }
+      else { z = pared.z + nz * (pared.hd + pl.d / 2 + .05); x = Math.min(pared.x + lado - mitad, Math.max(pared.x - lado + mitad, hit.x)); }
+      rot = Math.atan2(nx, nz);
+      const suelo = ciudad.piso(x, z);
+      y = Math.max(suelo, Math.min(pared.techo - pl.h, hy - pl.h / 2)); if (y < suelo + .6) y = suelo; // cerca del piso: se para en la calle
+    } else {
+      // de frente a ti (en pasos de 90°) + lo que hayas girado
+      rot = Math.round(Math.atan2(P.x - x, P.z - z) / (Math.PI / 2)) * Math.PI / 2 + giroExtra * Math.PI / 2;
+      y = azotea ? azotea.techo : ciudad.piso(x, z);
+    }
     const gira = Math.abs(Math.sin(rot)) > .5, hw = (gira ? pl.d : pl.w) / 2, hd = (gira ? pl.w : pl.d) / 2;
-    const y = azotea ? azotea.techo : ciudad.piso(x, z);
     let ok = true, motivo = '';
+    if (muroCorto) { ok = false; motivo = 'EL MURO ES MUY ANGOSTO'; }
+    else
     if (Math.abs(x) > MITAD + 40 || Math.abs(z) > MITAD + 40) { ok = false; motivo = 'FUERA DE LA CIUDAD'; }
     else if (d > 160) { ok = false; motivo = 'MUY LEJOS'; }
     else if (azotea && (Math.abs(x - azotea.x) + hw > azotea.hw + .1 || Math.abs(z - azotea.z) + hd > azotea.hd + .1)) { ok = false; motivo = 'NO CABE EN LA AZOTEA'; }
-    else if (ciudad.cajas.some(c => !c.off && c !== azotea && c.techo > y + .3 && !(c.base && c.base > y + 4) && Math.abs(x - c.x) < hw + c.hw + .3 && Math.abs(z - c.z) < hd + c.hd + .3)) { ok = false; motivo = 'NO CABE AQUÍ'; }
+    else if (ciudad.cajas.some(c => !c.off && c !== azotea && c !== pared && c.techo > y + .3 && !(c.base && c.base > y + 4) && Math.abs(x - c.x) < hw + c.hw + .3 && Math.abs(z - c.z) < hd + c.hd + .3)) { ok = false; motivo = 'NO CABE AQUÍ'; }
     else if (hechos.some(h => !h.roto && h !== cargando && Math.abs(x - h.x) < hw + (h.w || 0) / 2 + .3 && Math.abs(z - h.z) < hd + (h.d || 0) / 2 + .3)) { ok = false; motivo = 'YA HAY ALGO AQUÍ'; }
     else if (Math.abs(P.x - x) < hw + .8 && Math.abs(P.z - z) < hd + .8 && Math.abs(P.y - y) < 3) { ok = false; motivo = 'MUY CERCA DE TI'; }
     else if (!alcanza(pl)) { ok = false; motivo = 'TE FALTA MATERIAL'; }
-    lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z) };
+    lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z), pared };
     fant.visible = true; fant.position.set(x, y, z); fant.rotation.y = rot;
     const col = ok ? '#ffd60a' : '#ff4a4a'; fantM.color.set(col); fantC.color.set(col);
     fantM.opacity = .55 + Math.sin(performance.now() / 160) * .3;
   }
   function info(tecla) {
     const pl = PLANOS[sel];
-    if (!lugar) return '<span>APUNTA AL PISO</span>';
+    if (!lugar) return pl.pared ? '<span>APUNTA AL PISO O A UN MURO</span>' : '<span>APUNTA AL PISO</span>';
     if (!lugar.ok) return `${pl.n}<br><span style="color:#ff6a6a">${lugar.motivo}</span>`;
-    return `${pl.n} · ${lugar.d.toFixed(0)} m<br><span>${tecla} = CONSTRUIR</span>`;
+    return `${pl.n}${lugar.pared ? ' · EN EL MURO' : ''} · ${lugar.d.toFixed(0)} m<br><span>${tecla} = CONSTRUIR</span>`;
   }
 
   // ---------- construir ----------
@@ -251,7 +286,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     // adentro de una casa o edificio no te rompes contra él (solo cuenta por fuera)
     if (pl.interior) o.hueco = (x, z) => { const [lx, lz] = aLocal(o, x, z); return Math.abs(lx) < o.gw - .4 && Math.abs(lz) < o.gd - .4; };
     if (pl.id === 'GRÚA') { o.giroY = 0; o.carro = 14; o.largo = 21; acomodaGrua(o); }
-    if (pl.id === 'PORTAL') { o.radio = 1e5; /* siempre encendido: la ciudad no lo apaga aunque esté lejos */ o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
+    if (pl.id === 'PORTAL') { o.pared = lugar.pared; o.radio = 1e5; /* siempre encendido: la ciudad no lo apaga aunque esté lejos */ o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
     ciudad.objetos.push(o);
     ponCajas(o);
     hechos.push(o);
@@ -349,7 +384,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       const d = Math.hypot(o.x - q.x, o.z - q.z), dy = q.y - (o.base + o.h);
       if (d < md && dy > -1.5 && dy < 4) { md = d; mejor = o; }
     }
-    if (mejor) { cargando = mejor; mejor.intocable = true; const i = cayendo.indexOf(mejor); if (i >= 0) cayendo.splice(i, 1); aviso(`🏗 AGARRASTE ${mejor.tipo}`); sonido.efecto?.('reconst'); }
+    if (mejor) { cargando = mejor; mejor.pared = null; mejor.intocable = true; const i = cayendo.indexOf(mejor); if (i >= 0) cayendo.splice(i, 1); aviso(`🏗 AGARRASTE ${mejor.tipo}`); sonido.efecto?.('reconst'); }
     else aviso(MOVIL ? '🏗 BAJA EL GANCHO HASTA ALGO QUE CONSTRUISTE' : '🏗 BAJA EL GANCHO (Q) SOBRE ALGO QUE CONSTRUISTE');
     return true;
   }
@@ -373,7 +408,8 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     const ahora = performance.now() / 1000;
     for (const o of hechos) {
       if (o.tipo !== 'PORTAL') continue;
-      if (o.u >= 1 && o !== cargando && !cayendo.includes(o) && sueloBajo(o.x, o.z, o.base) < o.base - .3) { o.vy = 0; cayendo.push(o); } // se cayó el edificio de abajo
+      if (o.pared && o.pared.off) o.pared = null; // se cayó el edificio: el portal cae
+      if (o.u >= 1 && !o.pared && o !== cargando && !cayendo.includes(o) && sueloBajo(o.x, o.z, o.base) < o.base - .3) { o.vy = 0; cayendo.push(o); } // se cayó el edificio de abajo
       const m = nucleo(o); if (m && o.u >= 1) m.mat.opacity = o.pareja ? .5 + Math.sin(ahora * 4 + o.x) * .15 : .18;
     }
     if (salida && Math.hypot(P.x - salida.x, P.z - salida.z) > 2.6) salida = null; // ya te alejaste del portal por el que saliste
@@ -392,9 +428,11 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       if (!dentro) continue;
       // sales por el frente del otro portal, mirando hacia afuera
       const d = o.pareja; let x = d.x, z = d.z;
-      for (const lejos of [2.2, 3.2, 1.6, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (Math.abs(ciudad.pisoEn(x, z, d.base + 1) - d.base) < .6 && (d.base > .5 || libre(x, z))) break; }
+      let yS;
+      if (d.pared) { [x, z] = aMundo(d, 0, 2.2); yS = Math.max(ciudad.pisoEn(x, z, d.base + 1), d.base); }
+      else { for (const lejos of [2.2, 3.2, 1.6, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (Math.abs(ciudad.pisoEn(x, z, d.base + 1) - d.base) < .6 && (d.base > .5 || libre(x, z))) break; } yS = ciudad.pisoEn(x, z, d.base + 1); }
       salida = d; sonido.efecto?.('reconst');
-      alPortal?.({ x, y: ciudad.pisoEn(x, z, d.base + 1), z }, d.rotY, o, d);
+      alPortal?.({ x, y: yS, z }, d.rotY, o, d);
       return;
     }
   }
@@ -437,7 +475,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   pintaMats();
   return {
     gana, apunta, info, construir, elegir, usar, control, accion, update,
-    siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1),
+    siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1), girar,
     mostrar(on) { hPlanos.classList.toggle('ve', on); if (!on) fant.visible = false; },
     get inv() { return inv; }, get plano() { return PLANOS[sel]; }, get hechos() { return hechos; }, get usando() { return usando; }, get cargando() { return cargando; },
   };
