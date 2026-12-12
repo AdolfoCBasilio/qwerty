@@ -680,7 +680,7 @@ let recorrido = 0;
 let jugando = false, t = 0, last = performance.now(), velAct = 0;
 // salto: mientras más tiempo dejes presionado ESPACIO, más alto saltas
 // presionado = sigues subiendo sin límite (va acelerando hasta 18 m/s); al soltar, caes
-const SALTO = { v0: 5.8, g: 26, empuje: 14, subeMax: 18, caeMax: 32, techo: 160 };
+const SALTO = { v0: 9.5, g: 30, empuje: 34, subeMax: 26, caeMax: 55, caida: 26, techo: 160 }; // salto ágil; caída con gravedad real (antes flotaba despacio)
 let vy = 0, enPiso = true, sostenido = 0, espacioAntes = false, aterriza = 0, altMax = 0, ultimoSalto = 0;
 const PLANEO = 3.2; // al soltar Espacio en el aire bajas flotando a esta velocidad (Q = bajar rápido)
 let temblor = 0, pasoF = 0;
@@ -810,7 +810,7 @@ function loop(now) {
   const suelo = ciudad.pisoEn(P.x, P.z, P.y + .5);
   const espacio = jugando && !!K.Space && !construir.usando;
   if (espacio && !espacioAntes && enPiso) { vy = SALTO.v0; enPiso = false; sostenido = 0; altMax = P.y; sonido.salto(); }
-  espacioAntes = espacio;
+  const espacioSuelto = !espacio && espacioAntes; espacioAntes = espacio;
   if (!construir.usando && enPiso && suelo < P.y - .35) { enPiso = false; vy = 0; altMax = P.y; } // caminaste fuera de una azotea
   const rapido = jugando && K.KeyQ && !construir.usando; let planea = false;
   if (asiento) {
@@ -820,12 +820,11 @@ function loop(now) {
   } else if (construir.usando) { vy = 0; } else if (!enPiso) {
     if (espacio) vy = Math.min(SALTO.subeMax, Math.max(vy, 0) + SALTO.empuje * dt);
     else {
-      if (vy > 2.2) vy = 2.2;
-      if (rapido) vy = Math.max(-SALTO.caeMax, vy - SALTO.g * 1.6 * dt);
-      // planear: sin Q, la caída se frena hasta flotar despacio
-      else if (vy > -PLANEO) vy = Math.max(-PLANEO, vy - SALTO.g * dt);
-      else vy += (-PLANEO - vy) * Math.min(1, dt * 4);
-      planea = !rapido && vy < 0;
+      // soltar Espacio corta la subida (salto corto si apenas tocas); luego cae con gravedad y más rápido al bajar
+      if (vy > 4 && espacioSuelto) vy *= .55;
+      if (rapido) vy = Math.max(-SALTO.caeMax, vy - SALTO.g * 2.4 * dt);   // Q: en picada
+      else vy = Math.max(-SALTO.caida, vy - SALTO.g * (vy < 0 ? 1.35 : 1) * dt);
+      planea = !rapido && vy < -6;
     }
     P.y = Math.min(SALTO.techo, P.y + vy * dt); altMax = Math.max(altMax, P.y);
     if (P.y <= suelo && vy <= 0) {
@@ -839,7 +838,7 @@ function loop(now) {
         if (caida >= 40) { temblor = Math.max(temblor, .9); }
         boom.explotar(P.x, suelo, P.z, R, D, f); sonido.explosion(f); temblor = Math.max(temblor, .45 + f);
         if (r.n) aviso(`💥 ${r.n} DESTRUIDO${r.n > 1 ? 'S' : ''}`);
-      } else if (caida > 2.5) { boom.impacto(P.x, suelo, P.z, fuerza); sonido.aterriza(fuerza); temblor = Math.max(temblor, fuerza * .9); }
+      } else if (caida > 2.5) { boom.impacto(P.x, suelo, P.z, fuerza); sonido.aterriza(fuerza); temblor = Math.max(temblor, fuerza * .25); }
     }
   } else P.y += (suelo - P.y) * Math.min(1, dt * 14);
   S.fog.density = densBase / (1 + P.y / 35); // desde arriba se ve más lejos
