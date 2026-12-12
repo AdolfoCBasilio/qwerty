@@ -368,6 +368,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     if (!solo) alPortalSolo?.(o);
   }
   function desenlaza(o) { const q = o.pareja; o.pareja = null; if (q) { q.pareja = null; pintaPortal(q); } }
+  let previo = null;
   function portales(dt, P, activo) {
     const ahora = performance.now() / 1000;
     for (const o of hechos) {
@@ -376,11 +377,19 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       const m = nucleo(o); if (m && o.u >= 1) m.mat.opacity = o.pareja ? .5 + Math.sin(ahora * 4 + o.x) * .15 : .18;
     }
     if (salida && Math.hypot(P.x - salida.x, P.z - salida.z) > 2.6) salida = null; // ya te alejaste del portal por el que saliste
+    const prev = previo; previo = { x: P.x, z: P.z };
     if (!activo || usando) return;
     for (const o of hechos) {
       if (o.tipo !== 'PORTAL' || o === salida || o === cargando || !vivo(o) || !vivo(o.pareja)) continue;
+      if (P.y < o.base - .5 || P.y > o.base + 3.2) continue;
       const [lx, lz] = aLocal(o, P.x, P.z);
-      if (Math.abs(lx) > 1.25 || Math.abs(lz) > .5 || P.y < o.base - .5 || P.y > o.base + 3.2) continue;
+      let dentro = Math.abs(lx) < 1.25 && Math.abs(lz) < .5;
+      // corriendo rápido (o con pocos cuadros por segundo) puedes saltarte el portal en un cuadro: revisa si lo atravesaste
+      if (!dentro && prev && Math.abs(lz) < 8) {
+        const [px, pz] = aLocal(o, prev.x, prev.z);
+        if (Math.sign(pz) !== Math.sign(lz) && Math.abs(pz) < 8) { const k = pz / (pz - lz), cx = px + (lx - px) * k; dentro = Math.abs(cx) < 1.25; }
+      }
+      if (!dentro) continue;
       // sales por el frente del otro portal, mirando hacia afuera
       const d = o.pareja; let x = d.x, z = d.z;
       for (const lejos of [2.2, 3.2, 1.6, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (Math.abs(ciudad.pisoEn(x, z, d.base + 1) - d.base) < .6 && (d.base > .5 || libre(x, z))) break; }
