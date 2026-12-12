@@ -328,7 +328,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function romperRemoto(k, t) {
     if (!porClave.size || k.startsWith('c:')) { porClave.clear(); for (const o of objetos) { const c = clave(o); if (c) porClave.set(c, o); } }
     const o = porClave.get(k); if (!o || o.roto) return;
-    deOtro = true; try { destruye(o, t, 260, 20); } finally { deOtro = false; }
+    deOtro = true; try { destruye(o, Math.max(t, .001), 260, 20); /* t = 0 si aún no le das JUGAR: 0 contaría como «no roto» */ } finally { deOtro = false; }
   }
   const api = { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2, romperRemoto, alRomper: null };
   return api;
