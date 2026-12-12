@@ -21,7 +21,7 @@ function texVentanas(color) {
     const v = .35 + r() * .65; x.fillStyle = `rgba(${rgb},${v})`;
     if (color === 'c') x.fillRect(i * 16 + 1, j * 16 + 2, 14, 12); else x.fillRect(i * 16 + 3, j * 16 + 4, 10, 8);
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.anisotropy = 8; return t; // anisotropía: ventanas nítidas aunque las veas de lado
 }
 
 function texSuelo() {

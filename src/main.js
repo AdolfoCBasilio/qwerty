@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { crearCiudad, MITAD, PASO, CALLE, NOMBRE_ZONA } from './ciudad.js';
@@ -21,7 +22,7 @@ const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
 const MOVIL = matchMedia('(pointer: coarse)').matches;
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-R.setPixelRatio(Math.min(devicePixelRatio, MOVIL ? 1.25 : 2));
+R.setPixelRatio(Math.min(devicePixelRatio, MOVIL ? 1.6 : 2));
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 const S = new THREE.Scene();
 S.background = new THREE.Color('#03060b');
@@ -43,6 +44,8 @@ const comp = new EffectComposer(R);
 comp.addPass(new RenderPass(S, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(MOVIL ? 256 : 512, MOVIL ? 256 : 512), .75, .5, .72); comp.addPass(bloom);
 comp.addPass(new OutputPass());
+// el bloom dibuja en una imagen aparte y ahí se perdía el suavizado de bordes: SMAA lo devuelve (MSAA en el composer dejaba un cuadro negro)
+const smaa = new SMAAPass(innerWidth * R.getPixelRatio(), innerHeight * R.getPixelRatio()); comp.addPass(smaa);
 
 const ciudad = crearCiudad(S, { ligero: MOVIL });
 const sonido = crearSonido();
@@ -68,7 +71,7 @@ const poder = crearPoder(S, cam, ciudad, sonido, {
 });
 // capa de juego: puntos, combos, misiones, progreso, resultados, tutorial y pistas
 const juego = crearJuego({ S, cam, ciudad, sonido, aviso: txt => aviso(txt), MOVIL, MODOS, alDesbloquear: () => refrescaBloqueos() });
-const calidad = crearCalidad({ R, bloom, fx: ciudad.fx, MOVIL });
+const calidad = crearCalidad({ R, comp, smaa, bloom, fx: ciudad.fx, MOVIL });
 let hitStop = 0, nPrev = 0, ePrev = 0; // hit-stop: el mundo se congela un instante al derribar o romper algo grande
 drones.alDerribar = d => { juego.evento('derriba', d, P); construir.gana('DRON', null); hitStop = Math.max(hitStop, .06); bit.decir(d.tipo === 'VIGILANTE' ? 'derriba_vig' : d.tipo === 'ROBOT' ? 'derriba_robot' : 'derriba'); };
 // BIT, la mascota oficial, flota a tu lado: da misiones y comenta lo que haces
