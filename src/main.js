@@ -420,7 +420,7 @@ function cielo(dt) {
   estrellas.position.copy(cam.position); estrellas.material.opacity = Math.max(0, noche - .3) / .7;
 }
 const yo = crearHolograma(S);
-const multi = crearMulti({ S, aviso, alConstruir: (spec, quien, ya) => construir.remoto(spec, quien, ya), alRomper: k => ciudad.romperRemoto(k, t), mias: () => construir.mias() }); // multijugador: salas por enlace (?sala=…)
+const multi = crearMulti({ S, aviso, alConstruir: (spec, quien, ya) => construir.remoto(spec, quien, ya), alRomper: k => ciudad.romperRemoto(k, t), mias: () => construir.mias(), ciudad }); // multijugador: salas por enlace (?sala=…)
 ciudad.alRomper = k => multi.rompio(k); window.QWM = multi;
 // DUPLICAR: tres clones del holograma (sin luz propia) que te siguen en formación
 const clones = [[-2.4, -1.6], [2.4, -1.6], [0, -3.4]].map(([ox, oz]) => {
@@ -947,6 +947,7 @@ function loop(now) {
     V.obst.push({ x: P.x, z: P.z, r: .5 * esc, tu: true });
     for (const c of clones) if (c.u > .5) V.obst.push({ x: c.x, z: c.z, r: .5 * esc, tu: true });
     for (const d of drones.lista) if (d.tipo === 'ROBOT') V.obst.push({ x: d.x, z: d.z, r: .8, tu: false });
+    for (const q of multi.otrosPos) V.obst.push({ x: q.x, z: q.z, r: .5 * q.e, tu: false }); // los autos también frenan por los demás jugadores
   }
   ciudad.update(t, dt, P, jugando ? (o, d) => sonido.construye(o.h, d) : null);
   cielo(dt);

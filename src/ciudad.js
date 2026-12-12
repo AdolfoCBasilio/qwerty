@@ -239,8 +239,8 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     for (const o of objetos) {
       const dist = Math.hypot(o.x - jugador.x, o.z - jugador.z), antes = o.u;
       // lo destruido se reconstruye solo después de 20 s, cuando ya estás lejos
-      if (o.roto && !o.construido && t - o.roto > (o.espera || 20) && dist > 35) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
-      animar(o, !o.roto && dist < radio * (o.radio || 1) ? 1 : 0, dt, fx);
+      if (o.roto && !o.construido && !o.titere && t - o.roto > (o.espera || 20) && dist > 35 && lejosDeOtros(o)) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
+      animar(o, !o.roto && !o.sobra && dist < radio * (o.radio || 1) ? 1 : 0, dt, fx);
       if (antes === 0 && o.u > 0 && o.sonar && alConstruir) alConstruir(o, dist);
       if (o.vivo) o.vivo(t, dt);
     }
@@ -274,7 +274,9 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   // poder DESCOMPONER: el objeto se deshace rápido en cubitos (las partículas las pone poder.js) y vuelve a los 25 s
   // ciudad viva: main.js llena «vida» cada cuadro (dónde estás, cuánto miedo das, qué estorba a los autos)
   // y cualquier destrucción asusta a la gente cercana
-  const vida = { x: 0, z: 0, miedoR: 0, obst: [], sustos: [], pitar: null, t: 0 };
+  const vida = { x: 0, z: 0, miedoR: 0, obst: [], sustos: [], pitar: null, t: 0, otros: [] }; // otros: dónde están los demás jugadores de la sala
+  // multijugador: lo roto solo se vuelve a armar cuando NINGÚN jugador está cerca (así todos lo ven igual)
+  const lejosDeOtros = o => vida.otros.every(q => Math.hypot(o.x - q.x, o.z - q.z) > 35);
   function asustar(x, z, R, t = LUZ.t) {
     for (const s of vida.sustos) if (Math.hypot(s.x - x, s.z - z) < 8 && t - s.t < .3) { s.R = Math.max(s.R, R); return; }
     if (vida.sustos.length < 24) vida.sustos.push({ x, z, R, t });
@@ -323,14 +325,22 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   // ---------- multijugador: lo que se rompe aquí se rompe para todos ----------
   // cada cosa fija de la ciudad tiene una clave (tipo + posición); lo construido usa su id. Autos y personas no se comparten.
   let deOtro = false; const porClave = new Map();
-  const clave = o => o.nid ? 'c:' + o.nid : (o.tipo === 'AUTO' || o.tipo === 'PERSONA') ? null : o.tipo + '|' + Math.round(o.x * 2) + '|' + Math.round(o.z * 2) + '|' + Math.round(o.base);
+  const clave = o => o.nid ? 'c:' + o.nid : o.mi ? o.mi : (o.tipo === 'AUTO' || o.tipo === 'PERSONA') ? null : o.tipo + '|' + Math.round(o.x * 2) + '|' + Math.round(o.z * 2) + '|' + Math.round(o.base);
   function avisaRoto(o) { if (deOtro) return; const k = clave(o); if (k) api.alRomper?.(k); }
   function romperRemoto(k, t) {
     if (!porClave.size || k.startsWith('c:')) { porClave.clear(); for (const o of objetos) { const c = clave(o); if (c) porClave.set(c, o); } }
     const o = porClave.get(k); if (!o || o.roto) return;
     deOtro = true; try { destruye(o, Math.max(t, .001), 260, 20); /* t = 0 si aún no le das JUGAR: 0 contaría como «no roto» */ } finally { deOtro = false; }
   }
-  const api = { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2, romperRemoto, alRomper: null };
+  // tráfico compartido: el anfitrión de la sala manda dónde va cada auto y persona; los demás los mueven igual
+  function traficoAplicar(est, t) {
+    for (const [o, r] of trafico.aplicar(est, t)) {
+      if (r && !o.roto) { deOtro = true; try { destruye(o, Math.max(t, .001), 120, 20); } finally { deOtro = false; } }
+      else if (!r && o.roto) { o.roto = 0; o.prisa = 1; }
+    }
+  }
+  const rotosActuales = () => objetos.filter(o => o.roto && !o.construido && !o.mi).map(clave).filter(Boolean);
+  const api = { traficoEstado: () => trafico.estado(), traficoAplicar, limitarTrafico: (a, p) => trafico.limitar(a, p), rotosActuales, update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2, romperRemoto, alRomper: null };
   return api;
 }
 
@@ -480,6 +490,34 @@ function crearTrafico(grupo, objetos, r, ligero) {
     objetos.push(c.o); movil.push(c); c.o.rotY = g.rotation.y;
   }
 
+  // ---------- multijugador: índices, límite y «títeres» ----------
+  const autos = movil.filter(c => !c.persona), personas = movil.filter(c => c.persona);
+  autos.forEach((c, i) => { c.idx = i; c.o.mi = 'a:' + i; }); personas.forEach((c, i) => { c.idx = i; c.o.mi = 'p:' + i; });
+  // en una sala todos usan la misma cantidad (la del celular) para ver exactamente lo mismo
+  function limitar(nA, nP) { for (const c of autos) c.o.sobra = c.idx >= nA; for (const c of personas) c.o.sobra = c.idx >= nP; }
+  const r1 = v => Math.round(v * 10) / 10;
+  function estado() {
+    const fila = c => [c.eje === 'x' ? 1 : 0, c.calle, r1(c.carril), c.dir, r1(c.s), r1(c.vs || 0), c.o.roto ? 1 : 0];
+    return {
+      a: autos.filter(c => !c.o.sobra).map(fila),
+      p: personas.filter(c => !c.o.sobra).map(c => [...fila(c), c.asustada ? 1 : 0, Math.round(c.g.rotation.y * 100) / 100]),
+    };
+  }
+  // aplica lo que manda el anfitrión; regresa [objeto, roto] para que la ciudad rompa o arme lo que toque
+  function aplicar(est, t) {
+    const res = [];
+    const uno = (c, f) => {
+      if (!c || c.o.sobra || !f) return;
+      const eje = f[0] ? 'x' : 'z';
+      if (eje !== c.eje || f[1] !== c.calle || f[2] !== c.carril || f[3] !== c.dir) { c.eje = eje; c.calle = f[1]; c.carril = f[2]; c.dir = f[3]; c.s = f[4]; }
+      c.sMeta = f[4]; c.vsRem = f[5]; c.titereT = t; res.push([c.o, f[6]]);
+      if (c.persona) { c.asustada = !!f[7]; c.rotRem = f[8]; }
+    };
+    (est.a || []).forEach((f, i) => uno(autos[i], f));
+    (est.p || []).forEach((f, i) => uno(personas[i], f));
+    return res;
+  }
+
   // ---------- ciudad viva ----------
   const filas = new Map(), PANICO = 5.5;
   const posA = (c) => c.s, lat = (c) => c.calle + c.carril;
@@ -488,8 +526,18 @@ function crearTrafico(grupo, objetos, r, ligero) {
     filas.clear();
     for (const c of movil) if (!c.persona && !c.o.roto) { const k = c.eje + c.calle + '|' + c.dir; if (!filas.has(k)) filas.set(k, []); filas.get(k).push(c); }
     for (const c of movil) {
+      if (c.o.sobra) continue;
       if (c.o.congelado) continue; // lo están apuntando con el poder: se queda quieto
-      if (c.persona) persona(c, t, dt, J); else auto(c, t, dt, J);
+      const sAnt = c.s;
+      c.o.titere = c.titereT !== undefined && t - c.titereT < 1.5 && t >= c.titereT;
+      if (c.o.titere) { // lo mueve el anfitrión: sigue su posición con suavidad (y adivina entre mensaje y mensaje)
+        c.sMeta += c.vsRem * dt; const d = c.sMeta - c.s;
+        if (Math.abs(d) > 8) c.s = c.sMeta; else c.s += d * Math.min(1, dt * 5);
+        const v = Math.abs(c.vsRem), dir = Math.sign(c.vsRem) || c.dir;
+        if (c.persona) { c.vAnim = v; c.g.rotation.y = c.rotRem ?? c.g.rotation.y; }
+        else { c.vAct = v; c.g.rotation.y = c.eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI); }
+      } else if (c.persona) persona(c, t, dt, J); else auto(c, t, dt, J);
+      c.vs = dt > 0 && Math.abs(c.s - sAnt) < 30 ? (c.s - sAnt) / dt : 0;
       if (c.s > LIM) { c.s = -LIM; c.o.u = 0; } else if (c.s < -LIM) { c.s = LIM; c.o.u = 0; }
       const x = c.eje === 'x' ? c.s : c.calle + c.carril, z = c.eje === 'x' ? c.calle + c.carril : c.s;
       c.g.position.set(x, 0, z); c.o.x = x; c.o.z = z;
@@ -534,5 +582,5 @@ function crearTrafico(grupo, objetos, r, ligero) {
     c.s += v * dir * dt; c.vAnim = v; c.asustada = c.panico > 0;
     c.g.rotation.y = rot !== undefined ? rot : c.eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
   }
-  return { update };
+  return { update, estado, aplicar, limitar };
 }

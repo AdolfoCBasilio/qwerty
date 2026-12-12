@@ -10,7 +10,9 @@ const COLORES = ['#ff5a5a', '#ffb020', '#4dffa0', '#c38bff', '#ff7ad9', '#b6ff3b
 const HZ = 8, VIVO = 2, ADIOS = 6; // envíos por segundo · latido cuando estás quieto · segundos sin noticias = se fue
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
+// Fase 3: el anfitrión (el de id más bajo que esté jugando) mueve los autos y la gente para todos.
+export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
+  const N_AUTOS = 24, N_PERSONAS = 30, TRAF_HZ = 4; // en sala todos con el tráfico del celular, 4 avisos por segundo
   const configurado = !!(SUPABASE_URL && SUPABASE_KEY);
   const limpia = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   let sala = limpia(new URLSearchParams(location.search).get('sala'));
@@ -18,7 +20,7 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
   let nombre = localStorage.getItem('qwerty-nombre') || '';
   const otros = new Map();
   let canal = null, conectado = false, ultimo = 0, ultimoEstado = '', ultimoLatido = 0;
-  const rotos = new Set(); let ultRotos = 0; // lo que rompí y falta avisar (se manda en paquetes)
+  const rotos = new Set(); let ultRotos = 0, ultTraf = 0, presentes = 1; // presentes: cuántos hay en la sala (jueguen o no) // lo que rompí y falta avisar (se manda en paquetes)
 
   // ---------- botón INVITAR (va en el marcador, debajo de los materiales) ----------
   const boton = document.createElement('button'); boton.id = 'invitar';
@@ -60,14 +62,18 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
       canal.on('broadcast', { event: 'p' }, ({ payload }) => recibir(payload));
       canal.on('broadcast', { event: 'c' }, ({ payload: p }) => { if (p?.i !== id) for (const s of p?.l || []) alConstruir?.(s, p.i, !!p.ya); });
       canal.on('broadcast', { event: 'r' }, ({ payload: p }) => { if (p?.i !== id) for (const k of p?.k || []) alRomper?.(k); });
+      canal.on('broadcast', { event: 't' }, ({ payload: p }) => { if (p && p.i !== id && !soyAnfitrion()) ciudad?.traficoAplicar(p, tAhora); });
       canal.on('presence', { event: 'join' }, ({ key, newPresences }) => {
         if (key === id) return;
         aviso(`👋 ${newPresences?.[0]?.n || 'ALGUIEN'} ENTRÓ A LA SALA`);
         mandaConstrucciones(); // el que llega ve lo que ya construimos
+        const k = ciudad?.rotosActuales() || []; // y lo que ya está roto
+        for (let i = 0; i < k.length; i += 400) canal.send({ type: 'broadcast', event: 'r', payload: { i: id, k: k.slice(i, i + 400) } });
       });
+      canal.on('presence', { event: 'sync' }, () => { presentes = Object.keys(canal.presenceState()).length; });
       canal.on('presence', { event: 'leave' }, ({ key }) => quitar(key, true));
       canal.subscribe(async st => {
-        if (st === 'SUBSCRIBED') { conectado = true; await canal.track({ n: nombre || 'JUGADOR' }); aviso(`🌐 SALA ${sala} · CONECTADO`); pintaBoton(); }
+        if (st === 'SUBSCRIBED') { conectado = true; ciudad?.limitarTrafico(N_AUTOS, N_PERSONAS); await canal.track({ n: nombre || 'JUGADOR' }); aviso(`🌐 SALA ${sala} · CONECTADO`); pintaBoton(); }
         else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { conectado = false; pintaBoton(); }
       });
     } catch (e) { console.warn('multijugador', e); aviso('👥 NO SE PUDO CONECTAR'); canal = null; }
@@ -80,6 +86,14 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
   // lo que construyes o rompes se avisa a la sala
   function construyo(spec) { if (conectado) canal.send({ type: 'broadcast', event: 'c', payload: { i: id, l: [spec] } }); }
   function rompio(k) { if (conectado) rotos.add(k); }
+  // anfitrión del tráfico: el de id más bajo entre los que están jugando ahora (si se va o se duerme, toma el siguiente)
+  let yoJuego = false, tAhora = 0;
+  function soyAnfitrion() {
+    if (!yoJuego) return false;
+    const ahora = performance.now() / 1000;
+    for (const [k, o] of otros) if (k < id && ahora - o.visto < 2.5) return false;
+    return true;
+  }
 
   // ---------- los demás ----------
   function colorDe(k) { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORES[Math.abs(h) % COLORES.length]; }
@@ -113,7 +127,12 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
 
   // ---------- cada cuadro ----------
   function update(t, dt, yo) {
-    const ahora = performance.now() / 1000;
+    const ahora = performance.now() / 1000; yoJuego = yo.jugando; tAhora = t;
+    // el anfitrión manda el tráfico
+    if (conectado && (otros.size || presentes > 1) && soyAnfitrion() && ahora - ultTraf > 1 / TRAF_HZ && ciudad) {
+      ultTraf = ahora; canal.send({ type: 'broadcast', event: 't', payload: { i: id, ...ciudad.traficoEstado() } });
+    }
+    if (ciudad) ciudad.vida.otros = [...otros.values()].map(o => ({ x: o.x, z: o.z }));
     // mandar mi estado (pocos mensajes: 8 por segundo y solo si cambió)
     if (conectado && yo.jugando && ahora - ultimo > 1 / HZ) {
       const est = { i: id, n: nombre, x: +yo.x.toFixed(2), y: +yo.y.toFixed(2), z: +yo.z.toFixed(2), r: +yo.r.toFixed(2), v: +yo.v.toFixed(1), c: yo.c ? 1 : 0, a: yo.a ? 1 : 0, vy: +yo.vy.toFixed(1), al: +yo.al.toFixed(1), e: +yo.e.toFixed(2) };
@@ -140,5 +159,5 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
       o.nom.position.set(o.x, o.y + 2.35 * o.e, o.z);
     }
   }
-  return { update, invitar, construyo, rompio, get sala() { return sala; }, get conectado() { return conectado; }, get jugadores() { return otros.size + 1; } };
+  return { update, invitar, construyo, rompio, get otrosPos() { return [...otros.values()]; }, get sala() { return sala; }, get conectado() { return conectado; }, get jugadores() { return otros.size + 1; } };
 }
