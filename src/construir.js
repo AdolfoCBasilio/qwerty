@@ -238,7 +238,8 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     else if (d > 160) { ok = false; motivo = 'MUY LEJOS'; }
     else if (azotea && (Math.abs(x - azotea.x) + hw > azotea.hw + .1 || Math.abs(z - azotea.z) + hd > azotea.hd + .1)) { ok = false; motivo = 'NO CABE EN LA AZOTEA'; }
     else if (ciudad.cajas.some(c => !c.off && c !== azotea && c !== pared && c.techo > y + .3 && !(c.base && c.base > y + 4) && Math.abs(x - c.x) < hw + c.hw + .3 && Math.abs(z - c.z) < hd + c.hd + .3)) { ok = false; motivo = 'NO CABE AQUÍ'; }
-    else if (hechos.some(h => !h.roto && h !== cargando && Math.abs(x - h.x) < hw + (h.w || 0) / 2 + .3 && Math.abs(z - h.z) < hd + (h.d || 0) / 2 + .3)) { ok = false; motivo = 'YA HAY ALGO AQUÍ'; }
+    else if (hechos.some(h => !h.roto && h !== cargando && Math.abs(x - h.x) < hw + (h.w || 0) / 2 + .3 && Math.abs(z - h.z) < hd + (h.d || 0) / 2 + .3
+      && y < h.base + (h.h || 0) - .1 && h.base < y + (plano0 ? .4 : pl.h) - .1)) { ok = false; motivo = 'YA HAY ALGO AQUÍ'; } // solo si chocan también en altura (azotea, muro y calle son lugares distintos)
     else if (Math.abs(P.x - x) < hw + .8 && Math.abs(P.z - z) < hd + .8 && Math.abs(P.y - y) < 3) { ok = false; motivo = 'MUY CERCA DE TI'; }
     else if (!alcanza(pl)) { ok = false; motivo = 'TE FALTA MATERIAL'; }
     lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z), pared, acostado: plano0 };
