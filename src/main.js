@@ -663,6 +663,23 @@ function minimapa() {
   const cono = mx.createRadialGradient(C, C, 4, C, C, R * .9); cono.addColorStop(0, 'rgba(127,220,255,.35)'); cono.addColorStop(1, 'rgba(127,220,255,0)');
   mx.fillStyle = cono; mx.beginPath(); mx.moveTo(C, C); mx.arc(C, C, R * .9, -Math.PI / 2 - .55, -Math.PI / 2 + .55); mx.closePath(); mx.fill();
   mx.restore();
+  // portales: anillo del color de su pareja (gris si está solo); si está lejos, una marca en la orilla que apunta hacia él
+  for (const o of construir.hechos) {
+    if (o.tipo !== 'PORTAL' || o.roto) continue;
+    let [x, y] = aPant(o.x - P.x, o.z - P.z); const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy), col = o.pareja ? o.color : '#8C96A3';
+    mx.save(); mx.shadowColor = col; mx.shadowBlur = 10;
+    if (dist < R - 22) {
+      mx.fillStyle = 'rgba(5,8,13,.9)'; mx.beginPath(); mx.arc(x, y, 19, 0, 7); mx.fill();
+      mx.strokeStyle = col; mx.lineWidth = 7; mx.beginPath(); mx.arc(x, y, 14, 0, 7); mx.stroke();
+      mx.fillStyle = col; mx.globalAlpha = .55; mx.beginPath(); mx.arc(x, y, 9, 0, 7); mx.fill();
+    } else {
+      const k = (R - 22) / dist; x = C + dx * k; y = C + dy * k;
+      mx.translate(x, y); mx.rotate(Math.atan2(dy, dx));
+      mx.fillStyle = col; mx.strokeStyle = '#fff'; mx.lineWidth = 3;
+      mx.beginPath(); mx.moveTo(18, 0); mx.lineTo(-10, 14); mx.lineTo(-10, -14); mx.closePath(); mx.fill(); mx.stroke();
+    }
+    mx.restore();
+  }
   // aro y puntos cardinales (norte = -z)
   mx.strokeStyle = 'rgba(127,220,255,.7)'; mx.lineWidth = 3; mx.beginPath(); mx.arc(C, C, R, 0, 7); mx.stroke();
   for (const [l, dx, dz, col] of [['N', 0, -1, '#FF4A4A'], ['E', 1, 0, '#E7E8EA'], ['S', 0, 1, '#E7E8EA'], ['O', -1, 0, '#E7E8EA']]) {
