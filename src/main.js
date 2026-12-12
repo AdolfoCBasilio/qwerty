@@ -938,7 +938,7 @@ function loop(now) {
   yo.aparecer(jugando ? aparece : 0);
   const sal = { turbo, aire: !enPiso, vy, alto: P.y - suelo, aterriza, planea };
   yo.update(t, dt, velAct / esc, corre, sal);
-  multi.update(t, dt, { jugando, x: P.x, y: P.y, z: P.z, r: rumbo, v: velAct, c: corre, a: !enPiso, vy, al: P.y - suelo, e: esc });
+  multi.update(t, dt, { jugando, x: P.x, y: P.y, z: P.z, r: rumbo, v: velAct, c: corre, a: !enPiso, vy, al: P.y - suelo, e: esc, h: poder.apunte() });
   actualizaClones(t, dt, corre, sal);
   // ciudad viva: dónde estás, cuánto miedo das (tu nivel de destrucción o ser gigante) y qué estorba a los autos
   const V = ciudad.vida; V.x = P.x; V.z = P.z; V.obst.length = 0;

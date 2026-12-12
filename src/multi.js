@@ -57,7 +57,7 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
     pintaBoton();
     try {
       const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-      const cli = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 20 } } });
+      const cli = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 40 } } });
       canal = cli.channel('qwerty-' + sala, { config: { broadcast: { self: false }, presence: { key: id } } });
       canal.on('broadcast', { event: 'p' }, ({ payload }) => recibir(payload));
       canal.on('broadcast', { event: 'c' }, ({ payload: p }) => { if (p?.i !== id) for (const s of p?.l || []) alConstruir?.(s, p.i, !!p.ya); });
@@ -91,7 +91,7 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
   function soyAnfitrion() {
     if (!yoJuego) return false;
     const ahora = performance.now() / 1000;
-    for (const [k, o] of otros) if (k < id && ahora - o.visto < 2.5) return false;
+    for (const [k, o] of otros) if (k < id && ahora - o.visto < 5) return false; // 5 s: que no brinque de un jugador a otro
     return true;
   }
 
@@ -109,23 +109,32 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
   function nuevo(k, n) {
     const col = colorDe(k), h = crearHolograma(S, { sinLuz: true }); h.tono(new THREE.Color(col), .6); h.aparecer(0);
     const nom = etiqueta(n || 'JUGADOR', col); S.add(nom);
-    const o = { h, nom, n, col, u: 0, x: 0, y: 0, z: 0, r: 0, tx: 0, ty: 0, tz: 0, tr: 0, v: 0, c: 0, a: 0, vy: 0, al: 0, e: 1, visto: performance.now() / 1000, primero: true };
+    // su haz de luz: columna + anillo donde apunta, caja del objetivo y un rayo desde su mano
+    const aditivo = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
+    const haz = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 30, 16, 1, true), new THREE.MeshBasicMaterial({ ...aditivo, opacity: .25 }));
+    const anillo = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 48), new THREE.MeshBasicMaterial({ ...aditivo, opacity: .9 })); anillo.rotation.x = -Math.PI / 2;
+    const caja = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ transparent: true, opacity: .9 }));
+    const rayo = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1, 8, 1, true), new THREE.MeshBasicMaterial({ ...aditivo, opacity: .7 }));
+    for (const m of [haz, anillo, caja, rayo]) { m.visible = false; S.add(m); }
+    const o = { haz, anillo, caja, rayo, apunta: null, h, nom, n, col, u: 0, x: 0, y: 0, z: 0, r: 0, tx: 0, ty: 0, tz: 0, tr: 0, v: 0, c: 0, a: 0, vy: 0, al: 0, e: 1, visto: performance.now() / 1000, primero: true };
     otros.set(k, o); pintaBoton(); return o;
   }
   function quitar(k, avisar) {
     const o = otros.get(k); if (!o) return;
     S.remove(o.h.raiz); S.remove(o.nom); o.nom.material.map.dispose(); o.nom.material.dispose();
+    for (const m of [o.haz, o.anillo, o.caja, o.rayo]) { S.remove(m); m.geometry.dispose(); m.material.dispose(); }
     otros.delete(k); pintaBoton(); if (avisar) aviso(`👋 ${o.n || 'ALGUIEN'} SALIÓ`);
   }
   function recibir(p) {
     if (!p || p.i === id) return;
     const o = otros.get(p.i) || nuevo(p.i, p.n);
     if (p.n && p.n !== o.n) { S.remove(o.nom); o.nom = etiqueta(p.n, o.col); S.add(o.nom); o.n = p.n; }
-    Object.assign(o, { tx: p.x, ty: p.y, tz: p.z, tr: p.r, v: p.v, c: p.c, a: p.a, vy: p.vy, al: p.al, e: p.e || 1, visto: performance.now() / 1000 });
+    Object.assign(o, { tx: p.x, ty: p.y, tz: p.z, tr: p.r, v: p.v, c: p.c, a: p.a, vy: p.vy, al: p.al, e: p.e || 1, apunta: p.h || null, visto: performance.now() / 1000 });
     if (o.primero || Math.hypot(o.tx - o.x, o.tz - o.z) > 25) { o.x = o.tx; o.y = o.ty; o.z = o.tz; o.r = o.tr; o.primero = false; } // portal o teletransporte: salta directo
   }
 
   // ---------- cada cuadro ----------
+  const mano = new THREE.Vector3(), fin = new THREE.Vector3(), arriba = new THREE.Vector3(0, 1, 0);
   function update(t, dt, yo) {
     const ahora = performance.now() / 1000; yoJuego = yo.jugando; tAhora = t;
     // el anfitrión manda el tráfico
@@ -135,7 +144,7 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
     if (ciudad) ciudad.vida.otros = [...otros.values()].map(o => ({ x: o.x, z: o.z }));
     // mandar mi estado (pocos mensajes: 8 por segundo y solo si cambió)
     if (conectado && yo.jugando && ahora - ultimo > 1 / HZ) {
-      const est = { i: id, n: nombre, x: +yo.x.toFixed(2), y: +yo.y.toFixed(2), z: +yo.z.toFixed(2), r: +yo.r.toFixed(2), v: +yo.v.toFixed(1), c: yo.c ? 1 : 0, a: yo.a ? 1 : 0, vy: +yo.vy.toFixed(1), al: +yo.al.toFixed(1), e: +yo.e.toFixed(2) };
+      const est = { i: id, n: nombre, x: +yo.x.toFixed(2), y: +yo.y.toFixed(2), z: +yo.z.toFixed(2), r: +yo.r.toFixed(2), v: +yo.v.toFixed(1), c: yo.c ? 1 : 0, a: yo.a ? 1 : 0, vy: +yo.vy.toFixed(1), al: +yo.al.toFixed(1), e: +yo.e.toFixed(2), h: yo.h || 0 };
       const firma = JSON.stringify({ ...est, n: 0 });
       if (firma !== ultimoEstado || ahora - ultimoLatido > VIVO) {
         ultimo = ahora; ultimoEstado = firma; ultimoLatido = ahora;
@@ -157,6 +166,23 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
       o.h.raiz.position.set(o.x, o.y, o.z); o.h.raiz.rotation.y = o.r; o.h.raiz.scale.setScalar(o.e);
       o.h.update(t, dt, o.v / o.e, !!o.c, { turbo: !!o.c, aire: !!o.a, vy: o.vy, alto: o.al, aterriza: 0, planea: !!o.a && o.vy < -6 });
       o.nom.position.set(o.x, o.y + 2.35 * o.e, o.z);
+      // su haz de luz
+      const a = o.apunta; o.haz.visible = o.anillo.visible = o.caja.visible = o.rayo.visible = false;
+      if (a) {
+        let px, py, pz;
+        if (a.length === 5) { // columna de luz + anillo en el piso
+          const [c, x, y, z, R] = a, late = 1 + Math.sin(t * 8) * .06;
+          o.anillo.visible = o.haz.visible = true; o.anillo.material.color.set(c); o.haz.material.color.set(c);
+          o.anillo.position.set(x, y + .08, z); o.anillo.scale.setScalar(R * late);
+          o.haz.position.set(x, y + 15, z); o.haz.scale.set(R * .6, 1, R * .6); px = x; py = y; pz = z;
+        } else { // caja alrededor de lo que va a descomponer
+          const [c, x, b, z, w, hh, d] = a; o.caja.visible = true; o.caja.material.color.set(c);
+          o.caja.position.set(x, b + hh / 2, z); o.caja.scale.set(w * 1.04, hh * 1.04, d * 1.04); px = x; py = b + hh / 2; pz = z;
+        }
+        // rayo desde su pecho hasta donde apunta
+        mano.set(o.x, o.y + 1.3 * o.e, o.z); fin.set(px, py, pz); const L = mano.distanceTo(fin);
+        if (L > .5) { o.rayo.visible = true; o.rayo.material.color.set(a[0]); o.rayo.position.copy(mano).lerp(fin, .5); o.rayo.scale.set(1, L, 1); o.rayo.quaternion.setFromUnitVectors(arriba, fin.sub(mano).normalize()); }
+      }
     }
   }
   return { update, invitar, construyo, rompio, get otrosPos() { return [...otros.values()]; }, get sala() { return sala; }, get conectado() { return conectado; }, get jugadores() { return otros.size + 1; } };

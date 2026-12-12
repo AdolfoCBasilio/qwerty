@@ -367,5 +367,14 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
   // para pruebas: descomponer un objeto directo
   function forzar(o, t) { carga = { o, t0: t, tipo: o.tipo }; o.congelado = true; }
   function elegir(i) { modo = (i + MODOS.length) % MODOS.length; if (activa && !MODOS[modo].mira) cancelar(); return MODOS[modo]; }
-  return { boton, cancelar, update, forzar, elegir, siguiente: () => elegir(modo + 1), get modo() { return MODOS[modo]; }, get activa() { return activa; } };
+  // multijugador: a dónde apuntas (para que los demás vean tu haz de luz)
+  //   columna: [color, x, y, z, R] · caja del objetivo: [color, x, base, z, w, h, d]
+  function apunte() {
+    const f = v => Math.round(v * 10) / 10;
+    if (meta && marca.visible) return [MODOS[modo].c, f(meta.p.x), f(meta.p.y), f(meta.p.z), f(meta.R || 1.2)];
+    const o = carga ? carga.o : blanco && blanco.o;
+    if (o) return [carga ? '#ffffff' : '#ff4a4a', f(o.x), f(o.base), f(o.z), f(o.w), f(o.h), f(o.d)];
+    return null;
+  }
+  return { apunte, boton, cancelar, update, forzar, elegir, siguiente: () => elegir(modo + 1), get modo() { return MODOS[modo]; }, get activa() { return activa; } };
 }
