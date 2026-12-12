@@ -302,6 +302,8 @@ body.jugando #punto{display:block}
 
 /* ===== CAPA DE JUEGO: marcador, misión, combo, puntos flotantes, flechas de daño, pistas, tutorial y resultados ===== */
 #marcador{position:fixed;left:14px;top:236px;display:none;flex-direction:column;gap:6px;pointer-events:none;z-index:4;width:236px}
+#invitar{pointer-events:auto;align-self:flex-start;background:rgba(8,10,14,.82);border:1.5px solid #7fdcff;color:#7fdcff;font:800 11px Montserrat;letter-spacing:.14em;border-radius:16px;padding:7px 12px;cursor:pointer;touch-action:none}
+#invitar.on{border-color:#4dffa0;color:#4dffa0}
 body.jugando #marcador{display:flex}
 #puntos{font:900 26px Montserrat;color:#fff;letter-spacing:.02em;text-shadow:0 2px 10px rgba(0,0,0,.7)}
 #puntos::before{content:'PUNTOS';display:block;font:700 9px 'IBM Plex Mono';letter-spacing:.2em;color:#8C96A3}

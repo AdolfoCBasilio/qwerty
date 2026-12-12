@@ -11,6 +11,7 @@ import { crearSonido } from './sonido.js';
 import { crearExplosiones, ALTURA_NUCLEAR } from './explosion.js';
 import { crearPoder, MODOS } from './poder.js';
 import { crearHolograma } from './holograma.js';
+import { crearMulti } from './multi.js';
 import { crearDrones } from './drones.js';
 import { crearJuego, DESBLOQUEO } from './juego.js';
 import { crearCalidad } from './calidad.js';
@@ -418,6 +419,7 @@ function cielo(dt) {
   estrellas.position.copy(cam.position); estrellas.material.opacity = Math.max(0, noche - .3) / .7;
 }
 const yo = crearHolograma(S);
+const multi = crearMulti({ S, aviso }); // multijugador: salas por enlace (?sala=…)
 // DUPLICAR: tres clones del holograma (sin luz propia) que te siguen en formación
 const clones = [[-2.4, -1.6], [2.4, -1.6], [0, -3.4]].map(([ox, oz]) => {
   const h = crearHolograma(S, { sinLuz: true }); h.raiz.visible = false; h.aparecer(0);
@@ -934,6 +936,7 @@ function loop(now) {
   yo.aparecer(jugando ? aparece : 0);
   const sal = { turbo, aire: !enPiso, vy, alto: P.y - suelo, aterriza, planea };
   yo.update(t, dt, velAct / esc, corre, sal);
+  multi.update(t, dt, { jugando, x: P.x, y: P.y, z: P.z, r: rumbo, v: velAct, c: corre, a: !enPiso, vy, al: P.y - suelo, e: esc });
   actualizaClones(t, dt, corre, sal);
   // ciudad viva: dónde estás, cuánto miedo das (tu nivel de destrucción o ser gigante) y qué estorba a los autos
   const V = ciudad.vida; V.x = P.x; V.z = P.z; V.obst.length = 0;

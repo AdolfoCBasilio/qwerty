@@ -1,0 +1,124 @@
+// MULTIJUGADOR · salas por enlace (?sala=X7K2) con Supabase Realtime (broadcast + presence).
+// Fase 1: ves a los demás moverse (posición, saltos, caídas, gigante) como hologramas de otro color con su nombre.
+// Gasto bajo: cada jugador manda su estado 8 veces por segundo y solo si se movió (o cada 2 s para seguir «vivo»).
+import * as THREE from 'three';
+import { crearHolograma } from './holograma.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './multi-config.js';
+
+const COLORES = ['#ff5a5a', '#ffb020', '#4dffa0', '#c38bff', '#ff7ad9', '#b6ff3b', '#ffe14d', '#ff8a3d'];
+const HZ = 8, VIVO = 2, ADIOS = 6; // envíos por segundo · latido cuando estás quieto · segundos sin noticias = se fue
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function crearMulti({ S, aviso }) {
+  const configurado = !!(SUPABASE_URL && SUPABASE_KEY);
+  const limpia = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  let sala = limpia(new URLSearchParams(location.search).get('sala'));
+  const id = Math.random().toString(36).slice(2, 10);
+  let nombre = localStorage.getItem('qwerty-nombre') || '';
+  const otros = new Map();
+  let canal = null, conectado = false, ultimo = 0, ultimoEstado = '', ultimoLatido = 0;
+
+  // ---------- botón INVITAR (va en el marcador, debajo de los materiales) ----------
+  const boton = document.createElement('button'); boton.id = 'invitar';
+  document.getElementById('marcador')?.appendChild(boton);
+  function pintaBoton() {
+    const n = otros.size;
+    boton.innerHTML = !sala ? '👥 INVITAR' : conectado ? `👥 SALA ${sala}${n ? ` · ${n + 1} JUGANDO` : ' · INVITAR'}` : `👥 SALA ${sala} · CONECTANDO…`;
+    boton.classList.toggle('on', conectado);
+  }
+  pintaBoton();
+  boton.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); invitar(); });
+
+  async function invitar() {
+    if (!configurado) { aviso('👥 MULTIJUGADOR: FALTA CONECTAR SUPABASE'); return; }
+    if (!nombre) {
+      nombre = (prompt('¿Cómo te llamas? (lo verán los demás)', '') || '').trim().slice(0, 14).toUpperCase() || 'JUGADOR ' + id.slice(0, 3).toUpperCase();
+      localStorage.setItem('qwerty-nombre', nombre);
+    }
+    if (!sala) {
+      sala = Array.from({ length: 5 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
+      const u = new URL(location.href); u.searchParams.set('sala', sala); u.searchParams.delete('v'); history.replaceState(null, '', u);
+      conectar();
+    }
+    const enlace = (() => { const u = new URL(location.href); u.search = '?sala=' + sala; return u.href; })();
+    try {
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'QWERTY', text: '¡Juega conmigo en QWERTY!', url: enlace });
+      else { await navigator.clipboard.writeText(enlace); aviso('🔗 ENLACE COPIADO · MÁNDALO A TUS AMIGOS'); }
+    } catch (e) { aviso('🔗 ' + enlace); }
+  }
+
+  // ---------- conexión ----------
+  async function conectar() {
+    if (!configurado || !sala || canal) return;
+    pintaBoton();
+    try {
+      const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+      const cli = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 20 } } });
+      canal = cli.channel('qwerty-' + sala, { config: { broadcast: { self: false }, presence: { key: id } } });
+      canal.on('broadcast', { event: 'p' }, ({ payload }) => recibir(payload));
+      canal.on('presence', { event: 'join' }, ({ key, newPresences }) => { if (key !== id) aviso(`👋 ${newPresences?.[0]?.n || 'ALGUIEN'} ENTRÓ A LA SALA`); });
+      canal.on('presence', { event: 'leave' }, ({ key }) => quitar(key, true));
+      canal.subscribe(async st => {
+        if (st === 'SUBSCRIBED') { conectado = true; await canal.track({ n: nombre || 'JUGADOR' }); aviso(`🌐 SALA ${sala} · CONECTADO`); pintaBoton(); }
+        else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { conectado = false; pintaBoton(); }
+      });
+    } catch (e) { console.warn('multijugador', e); aviso('👥 NO SE PUDO CONECTAR'); canal = null; }
+  }
+  if (sala) conectar(); // entraste con un enlace de invitación
+
+  // ---------- los demás ----------
+  function colorDe(k) { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORES[Math.abs(h) % COLORES.length]; }
+  function etiqueta(texto, color) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+    x.font = '900 52px Montserrat, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const w = Math.min(500, x.measureText(texto).width + 48);
+    x.fillStyle = 'rgba(5,8,13,.78)'; x.beginPath(); x.roundRect(256 - w / 2, 10, w, 76, 22); x.fill();
+    x.strokeStyle = color; x.lineWidth = 5; x.stroke(); x.fillStyle = '#fff'; x.fillText(texto, 256, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(2.6, .49, 1); s.renderOrder = 10; return s;
+  }
+  function nuevo(k, n) {
+    const col = colorDe(k), h = crearHolograma(S, { sinLuz: true }); h.tono(new THREE.Color(col), .6); h.aparecer(0);
+    const nom = etiqueta(n || 'JUGADOR', col); S.add(nom);
+    const o = { h, nom, n, col, u: 0, x: 0, y: 0, z: 0, r: 0, tx: 0, ty: 0, tz: 0, tr: 0, v: 0, c: 0, a: 0, vy: 0, al: 0, e: 1, visto: performance.now() / 1000, primero: true };
+    otros.set(k, o); pintaBoton(); return o;
+  }
+  function quitar(k, avisar) {
+    const o = otros.get(k); if (!o) return;
+    S.remove(o.h.raiz); S.remove(o.nom); o.nom.material.map.dispose(); o.nom.material.dispose();
+    otros.delete(k); pintaBoton(); if (avisar) aviso(`👋 ${o.n || 'ALGUIEN'} SALIÓ`);
+  }
+  function recibir(p) {
+    if (!p || p.i === id) return;
+    const o = otros.get(p.i) || nuevo(p.i, p.n);
+    if (p.n && p.n !== o.n) { S.remove(o.nom); o.nom = etiqueta(p.n, o.col); S.add(o.nom); o.n = p.n; }
+    Object.assign(o, { tx: p.x, ty: p.y, tz: p.z, tr: p.r, v: p.v, c: p.c, a: p.a, vy: p.vy, al: p.al, e: p.e || 1, visto: performance.now() / 1000 });
+    if (o.primero || Math.hypot(o.tx - o.x, o.tz - o.z) > 25) { o.x = o.tx; o.y = o.ty; o.z = o.tz; o.r = o.tr; o.primero = false; } // portal o teletransporte: salta directo
+  }
+
+  // ---------- cada cuadro ----------
+  function update(t, dt, yo) {
+    const ahora = performance.now() / 1000;
+    // mandar mi estado (pocos mensajes: 8 por segundo y solo si cambió)
+    if (conectado && yo.jugando && ahora - ultimo > 1 / HZ) {
+      const est = { i: id, n: nombre, x: +yo.x.toFixed(2), y: +yo.y.toFixed(2), z: +yo.z.toFixed(2), r: +yo.r.toFixed(2), v: +yo.v.toFixed(1), c: yo.c ? 1 : 0, a: yo.a ? 1 : 0, vy: +yo.vy.toFixed(1), al: +yo.al.toFixed(1), e: +yo.e.toFixed(2) };
+      const firma = JSON.stringify({ ...est, n: 0 });
+      if (firma !== ultimoEstado || ahora - ultimoLatido > VIVO) {
+        ultimo = ahora; ultimoEstado = firma; ultimoLatido = ahora;
+        canal.send({ type: 'broadcast', event: 'p', payload: est });
+      }
+    }
+    // mover a los demás suavemente hacia su última posición
+    for (const [k, o] of otros) {
+      if (ahora - o.visto > ADIOS) { quitar(k, true); continue; }
+      const f = Math.min(1, dt * 10);
+      o.x += (o.tx - o.x) * f; o.y += (o.ty - o.y) * f; o.z += (o.tz - o.z) * f;
+      let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * f;
+      o.u = Math.min(1, o.u + dt * 1.5); o.h.aparecer(o.u);
+      o.h.raiz.position.set(o.x, o.y, o.z); o.h.raiz.rotation.y = o.r; o.h.raiz.scale.setScalar(o.e);
+      o.h.update(t, dt, o.v / o.e, !!o.c, { turbo: !!o.c, aire: !!o.a, vy: o.vy, alto: o.al, aterriza: 0, planea: !!o.a && o.vy < -6 });
+      o.nom.position.set(o.x, o.y + 2.35 * o.e, o.z);
+    }
+  }
+  return { update, invitar, get sala() { return sala; }, get conectado() { return conectado; }, get jugadores() { return otros.size + 1; } };
+}
