@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { crearHolograma } from './holograma.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './multi-config.js';
 
-const COLORES = ['#ff5a5a', '#ffb020', '#4dffa0', '#c38bff', '#ff7ad9', '#b6ff3b', '#ffe14d', '#ff8a3d'];
+const COLORES = ['#ffb020', '#4dffa0', '#c38bff', '#ff7ad9', '#b6ff3b', '#ffe14d', '#ff8a3d'];
 const HZ = 8, VIVO = 2, ADIOS = 6; // envíos por segundo · latido cuando estás quieto · segundos sin noticias = se fue
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -107,7 +107,7 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(2.6, .49, 1); s.renderOrder = 10; return s;
   }
   function nuevo(k, n) {
-    const col = colorDe(k), h = crearHolograma(S, { sinLuz: true }); h.tono(new THREE.Color(col), .6); h.aparecer(0);
+    const col = colorDe(k), h = crearHolograma(S, { sinLuz: otros.size >= 3 }); /* con su propia luz que ilumina la calle (hasta 3: en celular cada luz cuesta) */ h.tono(new THREE.Color(col), .6); h.aparecer(0);
     const nom = etiqueta(n || 'JUGADOR', col); S.add(nom);
     // su haz de luz: columna + anillo donde apunta, caja del objetivo y un rayo desde su mano
     const aditivo = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };

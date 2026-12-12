@@ -686,6 +686,25 @@ function minimapa() {
     }
     mx.restore();
   }
+  // los demás jugadores de la sala: punto de su color con su inicial y una flechita hacia donde van; lejos, flecha en la orilla
+  for (const o of multi.otrosPos) {
+    let [x, y] = aPant(o.x - P.x, o.z - P.z); const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy);
+    mx.save(); mx.shadowColor = o.col; mx.shadowBlur = 12;
+    if (dist < R - 24) {
+      const [qx, qy] = aPant(o.x - P.x + Math.sin(o.r) * 3, o.z - P.z + Math.cos(o.r) * 3);
+      mx.save(); mx.translate(x, y); mx.rotate(Math.atan2(qy - y, qx - x));
+      mx.fillStyle = o.col; mx.beginPath(); mx.moveTo(25, 0); mx.lineTo(13, 8); mx.lineTo(13, -8); mx.closePath(); mx.fill(); mx.restore();
+      mx.fillStyle = o.col; mx.strokeStyle = '#fff'; mx.lineWidth = 3; mx.beginPath(); mx.arc(x, y, 13, 0, 7); mx.fill(); mx.stroke();
+      mx.shadowBlur = 0; mx.fillStyle = '#05080d'; mx.font = '900 15px Montserrat'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText((o.n || 'J')[0], x, y + 1);
+    } else {
+      const k = (R - 24) / dist; x = C + dx * k; y = C + dy * k;
+      mx.translate(x, y); mx.rotate(Math.atan2(dy, dx));
+      mx.fillStyle = o.col; mx.strokeStyle = '#fff'; mx.lineWidth = 3;
+      mx.beginPath(); mx.arc(-4, 0, 11, 0, 7); mx.fill(); mx.stroke();
+      mx.beginPath(); mx.moveTo(18, 0); mx.lineTo(6, 8); mx.lineTo(6, -8); mx.closePath(); mx.fill();
+    }
+    mx.restore();
+  }
   // aro y puntos cardinales (norte = -z)
   mx.strokeStyle = 'rgba(127,220,255,.7)'; mx.lineWidth = 3; mx.beginPath(); mx.arc(C, C, R, 0, 7); mx.stroke();
   for (const [l, dx, dz, col] of [['N', 0, -1, '#FF4A4A'], ['E', 1, 0, '#E7E8EA'], ['S', 0, 1, '#E7E8EA'], ['O', -1, 0, '#E7E8EA']]) {
