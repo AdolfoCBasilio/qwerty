@@ -251,7 +251,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     // adentro de una casa o edificio no te rompes contra él (solo cuenta por fuera)
     if (pl.interior) o.hueco = (x, z) => { const [lx, lz] = aLocal(o, x, z); return Math.abs(lx) < o.gw - .4 && Math.abs(lz) < o.gd - .4; };
     if (pl.id === 'GRÚA') { o.giroY = 0; o.carro = 14; o.largo = 21; acomodaGrua(o); }
-    if (pl.id === 'PORTAL') { o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
+    if (pl.id === 'PORTAL') { o.radio = 1e5; /* siempre encendido: la ciudad no lo apaga aunque esté lejos */ o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
     ciudad.objetos.push(o);
     ponCajas(o);
     hechos.push(o);
