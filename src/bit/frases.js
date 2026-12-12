@@ -64,6 +64,8 @@ export const FRASES = {
   'apr_GRÚA': ['explicando', ['Torre, pluma y contrapeso: equilibrio puro.']],
   apr_TANQUE: ['explicando', ['Un tanque reparte la presión en sus paredes.']],
   apr_CHIMENEA: ['explicando', ['La chimenea saca el humo por tiro natural.']],
+  apr_PORTAL: ['explicando', ['Un portal es un atajo: dos puntas conectadas.']],
+  portal: ['idea', ['¡Cruzaste el portal!', 'Entraste aquí, saliste allá.']],
   apr_DRON: ['explicando', ['Cuatro motores y cuatro hélices.', 'Un dron gira sus hélices en pares opuestos.']],
   apr_PERSONA: ['preocupado', ['¡Oye! A la gente no.']],
 

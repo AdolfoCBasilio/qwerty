@@ -22,6 +22,7 @@ const RINDE = {
   TANQUE: () => ({ acero: 3 }),
   CHIMENEA: () => ({ concreto: 3, acero: 1 }),
   DRON: () => ({ circuitos: 2, acero: 1 }),
+  PORTAL: () => ({ circuitos: 2 }),
 };
 
 // ---------- materiales de lo que construye QWERTY (holograma sólido con orillas cian) ----------
@@ -33,6 +34,7 @@ const M = {
   llanta: new THREE.MeshStandardMaterial({ color: '#0b0d10', roughness: .9 }),
   luz: new THREE.MeshBasicMaterial({ color: '#dff6ff' }),
   rojo: new THREE.MeshStandardMaterial({ color: '#5a1014', roughness: .5, metalness: .4, emissive: '#d11c1c', emissiveIntensity: .25 }),
+  portal: new THREE.MeshBasicMaterial({ color: '#7fdcff', transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
 };
 const caja = (w, h, d, x = 0, y = 0, z = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
 const cil = (r1, r2, h, x = 0, y = 0, z = 0, rx = 0, rz = 0) => { const g = new THREE.CylinderGeometry(r1, r2, h, 14); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; };
@@ -80,6 +82,12 @@ export const PLANOS = [
       [caja(3.8, 29.4, .1, -2.9, 15.6, 4.85), 'vidrio', 'muro'], [caja(3.8, 29.4, .1, 2.9, 15.6, 4.85), 'vidrio', 'muro'], [caja(2, 27.2, .1, 0, 16.7, 4.85), 'vidrio', 'muro'], [caja(2.2, .3, .3, 0, 3.15, 4.9), 'acero']]],
     ['Azotea', [[caja(10.4, .5, 10.4, 0, 30.55), 'acero', 'techo'], [cil(.05, .08, 3, 3, 32.3, 3), 'acero', 'techo'], [caja(.3, .3, .3, 3, 33.9, 3), 'luz', 'techo']]],
   ] },
+  // PORTAL: se ponen en pareja; entras por uno y sales por el otro (cada pareja tiene su color)
+  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, costo: { circuitos: 2, acero: 1 }, piezas: () => [
+    ['Base', [[caja(3.4, .2, 1.2, 0, .1), 'concreto']]],
+    ['Anillo', [[(() => { const g = new THREE.TorusGeometry(1.5, .13, 12, 48); g.translate(0, 1.95, 0); return g; })(), 'acero']]],
+    ['Núcleo de energía', [[(() => { const g = new THREE.CircleGeometry(1.38, 48); g.translate(0, 1.95, 0); return g; })(), 'portal', 'portal']]],
+  ] },
   // la pluma, el contrapeso, la cabina y el cable giran juntos (sub-grupo «giro»); cable y gancho los mueve el operador
   { id: 'GRÚA', n: 'GRÚA TORRE', tipo: 'GRÚA', w: 3, d: 3, h: 40, costo: { acero: 16, concreto: 4 }, muros: [[0, 0, 1.6, 1.6, 1], [0, 0, .7, .7, 37]],
     gira: ['Pluma', 'Contrapeso', 'Cabina', 'Cable'], piezas: () => [
@@ -94,7 +102,7 @@ export const PLANOS = [
 const CLAVE = 'qwerty-materiales-v1';
 const INICIO = { concreto: 10, acero: 6, vidrio: 3, circuitos: 4 }; // BIT te regala lo justo para tu primera casa
 
-export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar }) {
+export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar, alPortal, alPortalSolo }) {
   // ---------- inventario ----------
   let inv = { ...INICIO };
   try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g) inv = Object.assign({ concreto: 0, acero: 0, vidrio: 0, circuitos: 0 }, g); } catch (e) {}
@@ -161,6 +169,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     let ok = true, motivo = '';
     if (Math.abs(x) > MITAD + 40 || Math.abs(z) > MITAD + 40) { ok = false; motivo = 'FUERA DE LA CIUDAD'; }
     else if (ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < hw + c.hw + .3 && Math.abs(z - c.z) < hd + c.hd + .3)) { ok = false; motivo = 'NO CABE AQUÍ'; }
+    else if (hechos.some(h => !h.roto && h !== cargando && Math.abs(x - h.x) < hw + (h.w || 0) / 2 + .3 && Math.abs(z - h.z) < hd + (h.d || 0) / 2 + .3)) { ok = false; motivo = 'YA HAY ALGO AQUÍ'; }
     else if (Math.abs(P.x - x) < hw + .8 && Math.abs(P.z - z) < hd + .8) { ok = false; motivo = 'MUY CERCA DE TI'; }
     else if (!alcanza(pl)) { ok = false; motivo = 'TE FALTA MATERIAL'; }
     lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z) };
@@ -227,6 +236,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     // adentro de una casa o edificio no te rompes contra él (solo cuenta por fuera)
     if (pl.interior) o.hueco = (x, z) => { const [lx, lz] = aLocal(o, x, z); return Math.abs(lx) < o.gw - .4 && Math.abs(lz) < o.gd - .4; };
     if (pl.id === 'GRÚA') { o.giroY = 0; o.carro = 14; o.largo = 21; acomodaGrua(o); }
+    if (pl.id === 'PORTAL') { o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
     ciudad.objetos.push(o);
     ponCajas(o);
     hechos.push(o);
@@ -247,7 +257,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   function puntaGancho(o) { o.g.updateMatrixWorld(true); return o.giro.localToWorld(v3.set(o.carro, 37 - o.largo - .5, 0)).clone(); }
   // piso debajo de un punto (azoteas o losas que estén abajo, nunca un techo más alto)
   function sueloBajo(x, z, y, m = 0) { let s = ciudad.piso(x, z); for (const c of ciudad.cajas) if (!c.off && c.techo <= y + .3 && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m) s = Math.max(s, c.techo); return s; }
-  const MOVIBLE = { AUTO: 1, POSTE: 1, 'ÁRBOL': 1 };
+  const MOVIBLE = { AUTO: 1, POSTE: 1, 'ÁRBOL': 1, PORTAL: 1 };
   const vivo = o => o && !o.roto && o.u >= 1 && !o.armando;
   function cerca() {
     const P = jugador(); let mejor = null, md = 1e9;
@@ -329,8 +339,44 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     return true;
   }
 
+  // ---------- PORTALES ----------
+  const COL_PORTAL = ['#38d6ff', '#ffb020', '#c38bff', '#4dffa0']; let parejas = 0, salida = null;
+  const nucleo = o => pieza(o, 'portal');
+  function pintaPortal(o) {
+    const m = nucleo(o); if (!m) return;
+    m.mat.color.set(o.pareja ? o.color : '#5b6b7c'); m.ed.material.color.set(o.pareja ? o.color : '#7fdcff');
+  }
+  function enlaza(o) {
+    const solo = hechos.find(h => h !== o && h.tipo === 'PORTAL' && !h.roto && !h.pareja);
+    if (solo) { o.pareja = solo; solo.pareja = o; o.color = solo.color = COL_PORTAL[parejas++ % COL_PORTAL.length]; pintaPortal(solo); }
+    pintaPortal(o);
+    if (!solo) alPortalSolo?.(o);
+  }
+  function desenlaza(o) { const q = o.pareja; o.pareja = null; if (q) { q.pareja = null; pintaPortal(q); } }
+  function portales(dt, P, activo) {
+    const ahora = performance.now() / 1000;
+    for (const o of hechos) {
+      if (o.tipo !== 'PORTAL') continue;
+      const m = nucleo(o); if (m && o.u >= 1) m.mat.opacity = o.pareja ? .5 + Math.sin(ahora * 4 + o.x) * .15 : .18;
+    }
+    if (salida && Math.hypot(P.x - salida.x, P.z - salida.z) > 2.6) salida = null; // ya te alejaste del portal por el que saliste
+    if (!activo || usando) return;
+    for (const o of hechos) {
+      if (o.tipo !== 'PORTAL' || o === salida || o === cargando || !vivo(o) || !vivo(o.pareja)) continue;
+      const [lx, lz] = aLocal(o, P.x, P.z);
+      if (Math.abs(lx) > 1.25 || Math.abs(lz) > .5 || P.y < o.base - .5 || P.y > o.base + 3.2) continue;
+      // sales por el frente del otro portal, mirando hacia afuera
+      const d = o.pareja; let x = d.x, z = d.z;
+      for (const lejos of [2.2, 3.2, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (libre(x, z)) break; }
+      salida = d; sonido.efecto?.('reconst');
+      alPortal?.({ x, y: ciudad.pisoEn(x, z, d.base + 1), z }, d.rotY, o, d);
+      return;
+    }
+  }
+
   // ---------- cada cuadro ----------
   function update(dt, P, activo) {
+    portales(dt, P, activo);
     pintaUsar(activo && !usando ? cerca() : null);
     if (!activo) { hUsar.classList.remove('ve'); hGuia.classList.remove('ve'); txtUsar = txtGuia = ''; }
     // lo que soltó la grúa cae
@@ -345,7 +391,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       const o = hechos[i];
       // lo que construiste y se rompe ya no vuelve: desaparece de la ciudad
       if (o.roto && o.u <= 0) {
-        if (o === cargando) cargando = null; if (o === usando) usar();
+        if (o === cargando) cargando = null; if (o === usando) usar(); if (o.tipo === 'PORTAL') desenlaza(o);
         S.remove(o.g); o.g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); });
         for (const c of o.cajas || []) { const k = ciudad.cajas.indexOf(c); if (k >= 0) ciudad.cajas.splice(k, 1); }
         const k = ciudad.objetos.indexOf(o); if (k >= 0) ciudad.objetos.splice(k, 1);

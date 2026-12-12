@@ -13,7 +13,7 @@ async function cargarModelo() {
 }
 
 // prioridad: 2 = urgente (policía, golpes) · 1 = importante (misiones, tutorial) · 0 = comentario
-const PRIO = { combo2: 0, combo4: 0, combo6: 0, quieto: 0, derriba: 0, derriba_robot: 0, reconstruir: 0, clones: 0, teleport: 0, gigante: 0, bomba: 0, duro: 0, duro5: 0, embestida: 0,
+const PRIO = { combo2: 0, combo4: 0, combo6: 0, quieto: 0, derriba: 0, derriba_robot: 0, reconstruir: 0, clones: 0, teleport: 0, portal: 0, gigante: 0, bomba: 0, duro: 0, duro5: 0, embestida: 0,
   golpe: 2, dorado: 2, vida_baja: 2, estrella1: 2, estrella2: 2, estrella3: 2, atomico: 2 };
 const prio = g => g.startsWith('apr_') ? 0 : PRIO[g] ?? 1;
 
