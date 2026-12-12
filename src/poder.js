@@ -275,7 +275,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
     }
     activa = false; hMira.classList.remove('ve', 'fijo');
   }
-  function cancelar() { activa = false; hMira.classList.remove('ve', 'fijo'); }
+  function cancelar(conSonido) { if (activa && conSonido) sonido.mira?.(false); activa = false; hMira.classList.remove('ve', 'fijo'); }
 
   function update(t, dt) {
     // apuntando: busca el objetivo en el centro de la pantalla
@@ -299,6 +299,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
         ? `${meta.lista.length} DESCOMPUESTO${meta.lista.length === 1 ? '' : 'S'} · ${meta.d.toFixed(0)} m<br><span>${tecla} = RECONSTRUIR</span>`
         : `DESTINO · ${meta.d.toFixed(0)} m<br><span>${tecla} = TELETRANSPORTE</span>`;
     } else blanco = null;
+    if (activa && !TACTIL) hInfo.innerHTML += '<br><span class="esc">ESC = CANCELAR</span>'; // en celular hay botón ✖
 
     // caja roja alrededor del objetivo (o del objeto que se está cargando)
     const o = carga ? carga.o : blanco && blanco.o;

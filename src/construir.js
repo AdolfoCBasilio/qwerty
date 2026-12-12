@@ -83,7 +83,7 @@ export const PLANOS = [
     ['Azotea', [[caja(10.4, .5, 10.4, 0, 30.55), 'acero', 'techo'], [cil(.05, .08, 3, 3, 32.3, 3), 'acero', 'techo'], [caja(.3, .3, .3, 3, 33.9, 3), 'luz', 'techo']]],
   ] },
   // PORTAL: se ponen en pareja; entras por uno y sales por el otro (cada pareja tiene su color)
-  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, costo: { circuitos: 2, acero: 1 }, piezas: () => [
+  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, azotea: true, costo: { circuitos: 2, acero: 1 }, piezas: () => [
     ['Base', [[caja(3.4, .2, 1.2, 0, .1), 'concreto']]],
     ['Anillo', [[(() => { const g = new THREE.TorusGeometry(1.5, .13, 12, 48); g.translate(0, 1.95, 0); return g; })(), 'acero']]],
     ['Núcleo de energía', [[(() => { const g = new THREE.CircleGeometry(1.38, 48); g.translate(0, 1.95, 0); return g; })(), 'portal', 'portal']]],
@@ -152,25 +152,40 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(pl.w + .6, pl.d + .6), fantC); piso.rotation.x = -Math.PI / 2; piso.position.y = .05; fant.add(piso);
   }
   armaFantasma();
-  const ray = new THREE.Raycaster(), dir = new THREE.Vector3(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), v3p = new THREE.Vector3(), dir = new THREE.Vector3(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   let lugar = null; // { x, z, y, rot, ok, motivo }
   function apunta(activo) {
     fant.visible = false; lugar = null; const P = jugador();
     if (!activo) return;
     cam.getWorldDirection(dir); ray.set(cam.position, dir);
-    if (!ray.ray.intersectPlane(plano, hit)) return;
-    const pl = PLANOS[sel], d = Math.hypot(hit.x - P.x, hit.z - P.z);
-    if (d > 70) hit.set(P.x + (hit.x - P.x) / d * 70, 0, P.z + (hit.z - P.z) / d * 70);
+    const pl = PLANOS[sel];
+    // los planos de azotea (PORTAL) se pueden poner encima de un edificio: gana la azotea que veas primero
+    let azotea = null;
+    if (pl.azotea) {
+      let mejor = 1e9;
+      for (const c of ciudad.cajas) {
+        if (c.off || c.techo < 2 || c.hw < 1.6 || c.hd < 1.6) continue;
+        const k = (c.techo - ray.ray.origin.y) / ray.ray.direction.y; if (!(k > 0) || k >= mejor) continue;
+        const x = ray.ray.origin.x + ray.ray.direction.x * k, z = ray.ray.origin.z + ray.ray.direction.z * k;
+        if (Math.abs(x - c.x) < c.hw && Math.abs(z - c.z) < c.hd) { mejor = k; azotea = c; hit.set(x, c.techo, z); }
+      }
+      if (azotea && ray.ray.intersectPlane(plano, v3p) && ray.ray.origin.distanceTo(v3p) < mejor) azotea = null; // el piso está antes
+    }
+    if (!azotea && !ray.ray.intersectPlane(plano, hit)) return;
+    const d = Math.hypot(hit.x - P.x, hit.z - P.z);
+    if (d > 70 && !azotea) hit.set(P.x + (hit.x - P.x) / d * 70, 0, P.z + (hit.z - P.z) / d * 70);
     const x = Math.round(hit.x * 2) / 2, z = Math.round(hit.z * 2) / 2;
     // de frente a ti (en pasos de 90°)
     const rot = Math.round(Math.atan2(P.x - x, P.z - z) / (Math.PI / 2)) * Math.PI / 2;
     const gira = Math.abs(Math.sin(rot)) > .5, hw = (gira ? pl.d : pl.w) / 2, hd = (gira ? pl.w : pl.d) / 2;
-    const y = ciudad.piso(x, z);
+    const y = azotea ? azotea.techo : ciudad.piso(x, z);
     let ok = true, motivo = '';
     if (Math.abs(x) > MITAD + 40 || Math.abs(z) > MITAD + 40) { ok = false; motivo = 'FUERA DE LA CIUDAD'; }
-    else if (ciudad.cajas.some(c => !c.off && Math.abs(x - c.x) < hw + c.hw + .3 && Math.abs(z - c.z) < hd + c.hd + .3)) { ok = false; motivo = 'NO CABE AQUÍ'; }
+    else if (d > 160) { ok = false; motivo = 'MUY LEJOS'; }
+    else if (azotea && (Math.abs(x - azotea.x) + hw > azotea.hw + .1 || Math.abs(z - azotea.z) + hd > azotea.hd + .1)) { ok = false; motivo = 'NO CABE EN LA AZOTEA'; }
+    else if (ciudad.cajas.some(c => !c.off && c !== azotea && c.techo > y + .3 && !(c.base && c.base > y + 4) && Math.abs(x - c.x) < hw + c.hw + .3 && Math.abs(z - c.z) < hd + c.hd + .3)) { ok = false; motivo = 'NO CABE AQUÍ'; }
     else if (hechos.some(h => !h.roto && h !== cargando && Math.abs(x - h.x) < hw + (h.w || 0) / 2 + .3 && Math.abs(z - h.z) < hd + (h.d || 0) / 2 + .3)) { ok = false; motivo = 'YA HAY ALGO AQUÍ'; }
-    else if (Math.abs(P.x - x) < hw + .8 && Math.abs(P.z - z) < hd + .8) { ok = false; motivo = 'MUY CERCA DE TI'; }
+    else if (Math.abs(P.x - x) < hw + .8 && Math.abs(P.z - z) < hd + .8 && Math.abs(P.y - y) < 3) { ok = false; motivo = 'MUY CERCA DE TI'; }
     else if (!alcanza(pl)) { ok = false; motivo = 'TE FALTA MATERIAL'; }
     lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z) };
     fant.visible = true; fant.position.set(x, y, z); fant.rotation.y = rot;
@@ -357,6 +372,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     const ahora = performance.now() / 1000;
     for (const o of hechos) {
       if (o.tipo !== 'PORTAL') continue;
+      if (o.u >= 1 && o !== cargando && !cayendo.includes(o) && sueloBajo(o.x, o.z, o.base) < o.base - .3) { o.vy = 0; cayendo.push(o); } // se cayó el edificio de abajo
       const m = nucleo(o); if (m && o.u >= 1) m.mat.opacity = o.pareja ? .5 + Math.sin(ahora * 4 + o.x) * .15 : .18;
     }
     if (salida && Math.hypot(P.x - salida.x, P.z - salida.z) > 2.6) salida = null; // ya te alejaste del portal por el que saliste
@@ -367,7 +383,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       if (Math.abs(lx) > 1.25 || Math.abs(lz) > .5 || P.y < o.base - .5 || P.y > o.base + 3.2) continue;
       // sales por el frente del otro portal, mirando hacia afuera
       const d = o.pareja; let x = d.x, z = d.z;
-      for (const lejos of [2.2, 3.2, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (libre(x, z)) break; }
+      for (const lejos of [2.2, 3.2, 1.6, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (Math.abs(ciudad.pisoEn(x, z, d.base + 1) - d.base) < .6 && (d.base > .5 || libre(x, z))) break; }
       salida = d; sonido.efecto?.('reconst');
       alPortal?.({ x, y: ciudad.pisoEn(x, z, d.base + 1), z }, d.rotY, o, d);
       return;

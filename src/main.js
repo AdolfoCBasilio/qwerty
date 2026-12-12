@@ -448,6 +448,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB') modoBit();
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
   if (e.code === 'KeyE') poder.boton(t);
+  if ((e.code === 'Escape' || e.code === 'Backspace') && poder.activa) { poder.cancelar(true); aviso('✖ CANCELADO'); }
   if (e.code === 'KeyR') detonar();
   if (e.code === 'KeyG') construir.usar();
   if (/^Digit[1-6]$/.test(e.code)) cambiaPoder(+e.code[5] - 1);
@@ -484,7 +485,12 @@ addEventListener('mousemove', e => {
   camPitch = THREE.MathUtils.clamp(camPitch + e.movementY * .0022, -1.55, 1.55); // de mirar el cielo a mirar el piso
 });
 const hRaton = document.getElementById('raton');
-document.addEventListener('pointerlockchange', () => { hRaton.style.opacity = jugando && document.pointerLockElement !== cv ? 1 : 0; });
+document.addEventListener('pointerlockchange', () => { hRaton.style.opacity = jugando && document.pointerLockElement !== cv ? 1 : 0;
+  // ESC suelta el ratón (lo hace el navegador): si estabas apuntando un poder, también lo cancela
+  if (document.pointerLockElement !== cv && poder.activa && !MOVIL) { poder.cancelar(true); aviso('✖ CANCELADO'); } });
+// celular: botón ✖ para cancelar el disparo mientras apuntas
+const bCancela = document.createElement('button'); bCancela.id = 'cancelaPoder'; bCancela.textContent = '✖ CANCELAR'; document.body.appendChild(bCancela);
+bCancela.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (poder.activa) { poder.cancelar(true); aviso('✖ CANCELADO'); } });
 
 // en celular: arrastrar con el dedo
 let arr = null;
@@ -975,6 +981,7 @@ function loop(now) {
   if (document.body.classList.contains('usando') !== !!construir.usando) document.body.classList.toggle('usando', !!construir.usando); // en celular los materiales solo se ven al construir
   construir.mostrar(enConstruir && !construir.usando); construir.apunta(enConstruir && poder.activa && !construir.usando);
   construir.update(dtR, P, jugando && !juego.pausa && aparece >= 1);
+  const veCancela = MOVIL && jugando && poder.activa; if (bCancela.classList.contains('ve') !== veCancela) bCancela.classList.toggle('ve', veCancela);
   bit.update(dtR, { P, esc, jugando: jugando && aparece >= 1, pausa: juego.pausa, estrellas: drones.estrellas, escondido, gigante: esc > 2, vel: velAct, apuntando: ka > .3 || poder.activa, calidad: calidad.nivel, rumbo });
   hPunto.classList.toggle('oculto', ruedaAbierta || hMiraG.classList.contains('ve')); // con la mira grande o la rueda, el punto se esconde
   comp.render();
