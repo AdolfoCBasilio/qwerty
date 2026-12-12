@@ -81,7 +81,7 @@ juego.dice = (g, x) => bit.decir(g, x);
 let portalVisto = false;
 const construir = crearConstruir({ S, cam, ciudad, sonido, jugador: () => P, libre: (x, z) => !choca(x, z),
   alUsar: (o, sale) => { if (o) { poder.cancelar(); if (escMeta > 1) alternarGigante(); aviso(o.tipo === 'AUTO' ? '🚗 MANEJANDO' : '🏗 OPERANDO LA GRÚA'); bit.decirTexto(o.tipo === 'AUTO' ? '¡Tu auto! Acelera con cuidado.' : 'Baja el gancho y agarra lo que construiste.', 'feliz'); } else if (sale) { P.set(sale.x, sale.y, sale.z); vy = 0; enPiso = true; velAct = 0; } }, aviso: txt => aviso(txt), flota: (...a) => juego.flota(...a), MOVIL,
-  alPortal: (p, r) => { teletransportar(p, 'portal'); if (r != null) { rumbo = r; camYaw = r + Math.PI; } if (!portalVisto) { portalVisto = true; bit.decirTexto('¡Cruzaste el portal! Entras aquí y sales allá.', 'emocionado'); } },
+  alPortal: (p, r) => { const v = vy; teletransportar(p, 'portal'); if (r != null) { rumbo = r; camYaw = r + Math.PI; } if (p.caida) { vy = Math.min(v, -4); enPiso = false; altMax = P.y; } /* sigues cayendo */ if (!portalVisto) { portalVisto = true; bit.decirTexto('¡Cruzaste el portal! Entras aquí y sales allá.', 'emocionado'); } },
   alPortalSolo: () => setTimeout(() => bit.decirTexto('Pon otro portal y quedan conectados.', 'idea'), 2600),
   alPieza: (nombre, i, n) => bit.decirTexto(`${nombre}… (${i + 1}/${n})`, 'explicando'),
   alConstruido: (pl, o) => { juego.evento('construye', { id: pl.id, h: pl.h, o }, P); setTimeout(() => bit.decir('construido', pl.n.toLowerCase(), true), 300); } });
@@ -201,7 +201,7 @@ function teletransportar(p, como) {
   for (let k = 0; k < 60; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5), P.y + Math.random() * 1.9 * esc, P.z + (Math.random() - .5), 0, 0, 0, false, false); }
   P.copy(p); vy = 0; altMax = P.y; enPiso = P.y <= ciudad.pisoEn(P.x, P.z) + .05;
   for (let k = 0; k < 80; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5) * 1.4, P.y + Math.random() * 2 * esc, P.z + (Math.random() - .5) * 1.4, 0, 0, 0, false, false); }
-  aparece = .25; camSalta = true; bit.decir(como === 'portal' ? 'portal' : 'teleport');
+  aparece = como === 'portal' ? .9 : .25; camSalta = true; bit.decir(como === 'portal' ? 'portal' : 'teleport'); // el portal es casi instantáneo
   if (drones.despistar(ox, oz, dist)) aviso('👁 TE PERDIERON LA PISTA');
   for (const c of clones) if (c.meta) { c.x = P.x + c.ox; c.z = P.z + c.oz; }
 }
