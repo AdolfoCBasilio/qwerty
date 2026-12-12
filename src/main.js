@@ -195,7 +195,7 @@ function teletransportar(p) {
   for (let k = 0; k < 60; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5), P.y + Math.random() * 1.9 * esc, P.z + (Math.random() - .5), 0, 0, 0, false, false); }
   P.copy(p); vy = 0; altMax = P.y; enPiso = P.y <= ciudad.pisoEn(P.x, P.z) + .05;
   for (let k = 0; k < 80; k++) { ciudad.fx.lanzar(P.x + (Math.random() - .5) * 1.4, P.y + Math.random() * 2 * esc, P.z + (Math.random() - .5) * 1.4, 0, 0, 0, false, false); }
-  aparece = .25; temblor = Math.max(temblor, .3); bit.decir('teleport');
+  aparece = .25; camSalta = true; bit.decir('teleport');
   if (drones.despistar(ox, oz, dist)) aviso('👁 TE PERDIERON LA PISTA');
   for (const c of clones) if (c.meta) { c.x = P.x + c.ox; c.z = P.z + c.oz; }
 }
@@ -204,7 +204,7 @@ let esc = 1, escMeta = 1;
 function alternarGigante() {
   if (escMeta === 1 && energia < 15) { aviso('⚡ SIN ENERGÍA'); return; }
   escMeta = escMeta > 1 ? 1 : 7; sonido.efecto?.(escMeta > 1 ? 'gigante' : 'chico');
-  temblor = Math.max(temblor, 1); aviso(escMeta > 1 ? '▲ MODO GIGANTE' : '▼ TAMAÑO NORMAL');
+  aviso(escMeta > 1 ? '▲ MODO GIGANTE' : '▼ TAMAÑO NORMAL');
 }
 // DUPLICAR: aparecen (o se van) tres clones
 function alternarClones() {
@@ -718,7 +718,7 @@ function actualizaEstela(corriendo) {
   estelaG.setDrawRange(0, Math.max(0, n - 1) * 6); bandaG.setDrawRange(0, Math.max(0, n - 1) * 6);
 }
 const hSalto = document.getElementById('salto');
-const camPos = new THREE.Vector3(), mira = new THREE.Vector3(), apunta = new THREE.Vector3(); let camY = 0, inclina = 0, ddS = 7.5;
+const camPos = new THREE.Vector3(), mira = new THREE.Vector3(), apunta = new THREE.Vector3(); let camY = 0, inclina = 0, ddS = 7.5, tapanAntes = new Set(), camSalta = false, kaHold = 0, activaAntes = false;
 let aparece = 0, lento = 1; // lento: velocidad del mundo (1 = normal) // el holograma también se materializa con partículas al empezar
 // la historia (intro de ~20 s) sale la primera vez; después, con el botón HISTORIA de la portada
 const intro = crearIntro({ sonido });
@@ -767,7 +767,10 @@ function loop(now) {
   if (hEmbT.textContent !== txtEmb) hEmbT.textContent = txtEmb;
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
   const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
-  ka += ((poder.activa ? 1 : 0) - ka) * Math.min(1, dtR * 7);
+  const enObra = poder.modo.id === 'CONSTRUIR' && poder.activa;
+  if (activaAntes && !poder.activa) kaHold = .5; activaAntes = poder.activa; if (kaHold > 0) kaHold -= dtR;
+  const kaMeta = poder.activa ? (enObra ? .45 : 1) : kaHold > 0 ? ka : 0;
+  ka += (kaMeta - ka) * Math.min(1, dtR * (kaMeta > ka ? 8 : 3.2));
   const fovMeta2 = fovMeta - 14 * ka;
   if (Math.abs(cam.fov - fovMeta2) > .05) { cam.fov += (fovMeta2 - cam.fov) * Math.min(1, dtR * 6); cam.updateProjectionMatrix(); }
   if (m > .05) {
@@ -901,7 +904,7 @@ function loop(now) {
   cielo(dt);
 
   // cámara en tercera persona, sin atravesar edificios
-  const altCam = Math.max(0, P.y - ciudad.piso(P.x, P.z));
+  const altCam = Math.max(0, P.y - ciudad.piso(P.x, P.z) - 5); // los saltos chicos no mueven el zoom ni la inclinación
   // desde arriba la cámara se inclina hacia abajo. Antes se prendía de golpe al cruzar el horizonte (salto);
   // ahora entra poco a poco según hacia dónde miras y se suaviza en el tiempo
   const mezcla = THREE.MathUtils.smoothstep(camPitch, -.35, .45);
@@ -912,17 +915,30 @@ function loop(now) {
   const pitch = THREE.MathUtils.lerp(Math.max(-.08, pitchTot), .1, kb), alzar = Math.max(0, -.08 - pitchTot);
   // tras una explosión grande la cámara se aleja; en cuanto te mueves (flechas, WASD o joystick) regresa rápido a la vista normal
   if (camBoom > 0) camBoom = (m > .05 || K.Space) ? Math.max(0, camBoom - camBoom * Math.min(1, dtR * 4) - dtR * 15) : Math.max(0, camBoom - dtR * (camBoom > 60 ? 4 : 9));
-  const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom + (esc - 1) * 3.4 + (asiento ? asiento.lejos : 0);
-  camY += (P.y - camY) * Math.min(1, dtR * 5);
+  const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom + (esc - 1) * 3.4 + (asiento ? asiento.lejos : 0) + (enObra ? Math.min(22, construir.plano.h * .45 + construir.plano.w * .4) : 0); // construyendo: se ve el plano completo
+  // en un salto chico la cámara sube solo la mitad (el horizonte no brinca); al volar alto sigue al personaje
+  const sobre = Math.max(0, P.y - suelo), yMeta = suelo + (sobre < 5 ? sobre * .45 : sobre - 2.75 * Math.max(0, 1 - (sobre - 5) / 5));
+  camY += (yMeta - camY) * Math.min(1, dtR * (sobre < 5 ? 7 : 5));
   mira.set(P.x, 1.5 * esc + camY + kb * 55 + (MOVIL ? 0 : 1.2 * esc * (1 - ka)), P.z);
   let dd = dist;
   for (let k = 1; k <= 12; k++) { const f = k / 12 * dist; const x = P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * f, z = P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * f; const y = 1.5 * esc + camY + Math.sin(pitch) * f;
-    if (y < 80 && ciudad.cajas.some(c => !c.off && !(refVisto && c === refVisto.caja) && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < (ciudad.edificios.find(b => b.x === c.x && b.z === c.z)?.h || 0) + .5)) { dd = Math.max(1.6, f - .8); break; } }
+    if (esc < 2 && y < 80 && ciudad.cajas.some(c => !c.off && !(refVisto && c === refVisto.caja) && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < c.techo + .3 && (c.hw > 1.5 || c.hd > 1.5) && !(c.base && y < c.base) && !(c.dueno && c.dueno.corte != null))) { dd = Math.max(1.6, f - .8); break; } }
   ddS += (dd - ddS) * Math.min(1, dtR * (dd < ddS ? 10 : 2.5)); dd = ddS;
   const objetivo = new THREE.Vector3(P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * dd, 1.5 * esc + camY + Math.sin(pitch) * dd, P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * dd);
   objetivo.y = Math.max(objetivo.y, ciudad.piso(objetivo.x, objetivo.z) + .35);
   if (ka > .001) { objetivo.x += Math.cos(camYaw + Math.PI) * 1.5 * ka; objetivo.z -= Math.sin(camYaw + Math.PI) * 1.5 * ka; } // sobre el hombro derecho
+  // al teletransportarte la cámara salta contigo (antes cruzaba la ciudad atravesando edificios)
+  if (camSalta) { camSalta = false; camY = yMeta; camPos.copy(objetivo); }
   camPos.lerp(objetivo, t < .1 ? 1 : Math.min(1, dtR * 6)); cam.position.copy(camPos);
+  // de gigante, los edificios que quedan entre la cámara y tú se vuelven transparentes (si no, te tapan)
+  const tapan = new Set(); // los que tapan ahora; tapanAntes = los que se están desvaneciendo o volviendo
+  if (esc > 2 && jugando) for (const b of ciudad.edificios) {
+    if (b.roto || b.u < .5 || (refVisto && refVisto.b === b) || Math.abs(b.x - P.x) > 80 || Math.abs(b.z - P.z) > 80) continue;
+    for (let k = 1; k <= 10; k++) { const f = k / 11, x = camPos.x + (P.x - camPos.x) * f, z = camPos.z + (P.z - camPos.z) * f, y = camPos.y + (P.y + 4 * esc - camPos.y) * f;
+      if (y < b.h && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2) { tapan.add(b); break; } }
+  }
+  for (const b of tapan) tapanAntes.add(b);
+  for (const b of tapanAntes) { b.velo = Math.max(0, Math.min(1, (b.velo || 0) + (tapan.has(b) ? dtR * 4 : -dtR * 2.5))); if (!b.velo) tapanAntes.delete(b); }
   if (alzar > 0) {
     const dx = mira.x - camPos.x, dz = mira.z - camPos.z, h = Math.hypot(dx, dz) || 1;
     const el = Math.min(1.55, Math.atan2(mira.y - camPos.y, h) + alzar);
@@ -934,7 +950,7 @@ function loop(now) {
     apunta.set(camPos.x + Math.sin(f) * Math.cos(el) * 60, camPos.y + Math.sin(el) * 60, camPos.z + Math.cos(f) * Math.cos(el) * 60);
     cam.lookAt(mira.clone().lerp(apunta, ka));
   }
-  if (temblor > .001) { const a = Math.min(1, temblor) ** 2 * .9; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.rotation.z += (Math.random() - .5) * a * .05; temblor = Math.max(0, temblor - dtR * (temblor > 1 ? .55 : 1.6)); }
+  if (temblor > .001) { const a = Math.min(1, temblor) ** 2 * .22; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.rotation.z += (Math.random() - .5) * a * .02; temblor = Math.max(0, temblor - dtR * (temblor > 1 ? .55 : 1.6)); }
 
   // HUD
   hDist.textContent = recorrido.toFixed(0).padStart(4, '0') + ' m';

@@ -83,12 +83,12 @@ export function crearBit({ S, cam, sonido, MOVIL }) {
 
     // a dónde va
     der.setFromMatrixColumn(cam.matrixWorld, 0); der.y = 0; der.normalize();
-    const k = e.esc, lado = e.apuntando ? -2 : 1.25;
+    const k = e.esc, lado = e.apuntando ? -2.5 : 1.25;
     meta.set(e.P.x, e.P.y, e.P.z).addScaledVector(der, lado * k);
-    meta.y += (e.escondido ? 1.2 : e.apuntando ? 2.4 : 1.75) * k + Math.sin(t * 1.3) * .08 * k;
+    meta.y += (e.escondido ? 1.2 : e.apuntando ? .7 : 1.75) * k + Math.sin(t * 1.3) * .08 * k;
     if (!colocado || pos.distanceTo(meta) > 25 * k) { pos.copy(meta); colocado = true; }
     pos.lerp(meta, 1 - Math.exp(-dt * 5));
-    raiz.position.copy(pos); raiz.scale.setScalar(k * (e.escondido ? .8 : 1));
+    raiz.position.copy(pos); raiz.scale.setScalar((1 + (k - 1) * .35) * (e.escondido ? .8 : 1)); // de gigante BIT crece poco (si no, tapa la pantalla)
     // mira hacia el frente, igual que el personaje (gira suave)
     let dr = e.rumbo - raiz.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); raiz.rotation.set(0, raiz.rotation.y + dr * (1 - Math.exp(-dt * 6)), 0);
 

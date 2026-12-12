@@ -183,7 +183,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     for (const c of o.cajas || []) { const i = ciudad.cajas.indexOf(c); if (i >= 0) ciudad.cajas.splice(i, 1); }
     o.cajas = (o.pl.muros || []).map(([x, z, hw, hd, techo, base]) => {
       const [wx, wz] = aMundo(o, x, z), gira = Math.abs(Math.sin(o.rotY)) > .5, a = gira ? hd : hw, b = gira ? hw : hd;
-      const c = { x: wx, z: wz, w: a + .45, d: b + .45, hw: a, hd: b, techo: o.base + techo, construida: true };
+      const c = { x: wx, z: wz, w: a + .45, d: b + .45, hw: a, hd: b, techo: o.base + techo, construida: true, dueno: o };
       if (base) c.base = o.base + base;
       ciudad.cajas.push(c); return c;
     });

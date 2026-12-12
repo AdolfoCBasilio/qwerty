@@ -150,6 +150,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
       let uc = Math.min(1, Math.max(0, (u - .12) / .88));
       // en construcción: se queda a medias y sigue «armándose» (cubitos que parpadean en la orilla)
       if (b.obra < 1) uc = Math.min(uc, b.obra + Math.sin(LUZ.t * .7 + b.tono * 9) * .04);
+      if (b.velo) uc *= 1 - .88 * b.velo; // te tapa (de gigante): se queda casi solo el contorno
       mm.userData.uProg.value = uc < 1 ? uc * 1.02 : 1.02;
       m.visible = uc > .001;
       // las ventanas se prenden una por una al anochecer
