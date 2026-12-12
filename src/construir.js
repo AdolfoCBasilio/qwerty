@@ -58,33 +58,43 @@ export const PLANOS = [
     ['Carrocería', [[caja(1.9, .5, 4.2, 0, .78), 'rojo'], [caja(1.7, .08, 2, 0, 1.52, -.3), 'rojo']]],
     ['Cristales', [[caja(1.72, .46, 1.95, 0, 1.25, -.3), 'vidrio']]],
   ] },
-  { id: 'CASA', n: 'CASA', tipo: 'CASA', w: 8, d: 8, h: 4, costo: { concreto: 8, vidrio: 2, acero: 1 }, caja: true, piezas: () => [
+  // muros = cajas de choque en coordenadas del plano [x, z, mitadAncho, mitadFondo, techo, base?]; la puerta queda libre
+  { id: 'CASA', n: 'CASA', tipo: 'CASA', w: 8, d: 8, h: 4, costo: { concreto: 8, vidrio: 2, acero: 1 }, interior: true,
+    muros: [[0, -3.88, 4, .15, 3.3], [-3.88, 0, .15, 4, 3.3], [3.88, 0, .15, 4, 3.3], [-1.375, 3.88, 2.625, .15, 3.3], [3.175, 3.88, .825, .15, 3.3], [0, 0, 4.3, 4.3, 3.6, 3.3]],
+    piezas: () => [
     ['Cimentación', [[caja(8.4, .3, 8.4, 0, .15), 'concreto']]],
-    ['Muros', [[caja(8, 3, .25, 0, 1.8, 3.88), 'concreto'], [caja(8, 3, .25, 0, 1.8, -3.88), 'concreto'], [caja(.25, 3, 7.5, 3.88, 1.8), 'concreto'], [caja(.25, 3, 7.5, -3.88, 1.8), 'concreto']]],
+    ['Muros', [[caja(8, 3, .25, 0, 1.8, -3.88), 'concreto', 'muro'], [caja(.25, 3, 7.5, 3.88, 1.8), 'concreto', 'muro'], [caja(.25, 3, 7.5, -3.88, 1.8), 'concreto', 'muro'],
+      [caja(5.25, 3, .25, -1.375, 1.8, 3.88), 'concreto', 'muro'], [caja(1.65, 3, .25, 3.175, 1.8, 3.88), 'concreto', 'muro'], [caja(1.1, .9, .25, 1.8, 2.85, 3.88), 'concreto', 'muro']]],
     ['Ventanas', [[caja(2, 1.2, .3, -2, 2, 3.9), 'vidrio'], [caja(2, 1.2, .3, 2.2, 2, -3.9), 'vidrio'], [caja(.3, 1.2, 2, 3.9, 2), 'vidrio']]],
-    ['Puerta', [[caja(1.1, 2.1, .3, 1.8, 1.35, 3.92), 'acero']]],
-    ['Losa', [[caja(8.6, .3, 8.6, 0, 3.45), 'concreto'], [caja(8.6, .5, .15, 0, 3.85, 4.25), 'concreto']]],
+    ['Puerta', [[caja(.08, 2.1, 1.05, 1.27, 1.35, 4.45), 'acero']]],
+    ['Losa', [[caja(8.6, .3, 8.6, 0, 3.45), 'concreto', 'techo'], [caja(8.6, .5, .15, 0, 3.85, 4.25), 'concreto', 'techo']]],
   ] },
-  { id: 'EDIFICIO', n: 'EDIFICIO DE 10 PISOS', tipo: 'EDIFICIO', w: 10, d: 10, h: 31, costo: { concreto: 24, acero: 12, vidrio: 8 }, caja: true, piezas: () => [
+  { id: 'EDIFICIO', n: 'EDIFICIO DE 10 PISOS', tipo: 'EDIFICIO', w: 10, d: 10, h: 31, costo: { concreto: 24, acero: 12, vidrio: 8 }, interior: true,
+    muros: [[0, -4.85, 4.9, .15, 30.3], [-4.85, 0, .15, 4.9, 30.3], [4.85, 0, .15, 4.9, 30.3], [-2.9, 4.85, 1.95, .15, 30.3], [2.9, 4.85, 1.95, .15, 30.3], [0, 4.85, 1, .15, 30.3, 3.1], [0, 0, .3, .3, 30.3],
+      ...Array.from({ length: 9 }, (_, i) => [0, 0, 4.75, 4.75, 3.45 + i * 3, 3.15 + i * 3]), [0, 0, 5.2, 5.2, 30.8, 30.3]],
+    piezas: () => [
     ['Cimentación', [[caja(11, .6, 11, 0, .3), 'concreto']]],
-    ['Columnas', [-4.4, 0, 4.4].flatMap(x => [-4.4, 0, 4.4].map(z => [caja(.6, 30, .6, x, 15.6, z), 'concreto']))],
-    ['Losas', Array.from({ length: 10 }, (_, i) => [caja(10, .3, 10, 0, 3.3 + i * 3), 'concreto'])],
-    ['Fachada de vidrio', [[caja(9.6, 29.4, .1, 0, 15.6, 4.85), 'vidrio'], [caja(9.6, 29.4, .1, 0, 15.6, -4.85), 'vidrio'], [caja(.1, 29.4, 9.6, 4.85, 15.6), 'vidrio'], [caja(.1, 29.4, 9.6, -4.85, 15.6), 'vidrio']]],
-    ['Azotea', [[caja(10.4, .5, 10.4, 0, 30.55), 'acero'], [cil(.05, .08, 3, 3, 32.3, 3), 'acero'], [caja(.3, .3, .3, 3, 33.9, 3), 'luz']]],
+    ['Columnas', [-4.4, 0, 4.4].flatMap(x => [-4.4, 0, 4.4].filter(z => !(x === 0 && z === 4.4)).map(z => [caja(.6, 30, .6, x, 15.6, z), 'concreto']))],
+    ['Losas', Array.from({ length: 9 }, (_, i) => [caja(9.6, .3, 9.6, 0, 3.3 + i * 3), 'concreto', 'techo'])],
+    ['Fachada de vidrio', [[caja(9.6, 29.4, .1, 0, 15.6, -4.85), 'vidrio', 'muro'], [caja(.1, 29.4, 9.6, 4.85, 15.6), 'vidrio', 'muro'], [caja(.1, 29.4, 9.6, -4.85, 15.6), 'vidrio', 'muro'],
+      [caja(3.8, 29.4, .1, -2.9, 15.6, 4.85), 'vidrio', 'muro'], [caja(3.8, 29.4, .1, 2.9, 15.6, 4.85), 'vidrio', 'muro'], [caja(2, 27.2, .1, 0, 16.7, 4.85), 'vidrio', 'muro'], [caja(2.2, .3, .3, 0, 3.15, 4.9), 'acero']]],
+    ['Azotea', [[caja(10.4, .5, 10.4, 0, 30.55), 'acero', 'techo'], [cil(.05, .08, 3, 3, 32.3, 3), 'acero', 'techo'], [caja(.3, .3, .3, 3, 33.9, 3), 'luz', 'techo']]],
   ] },
-  { id: 'GRÚA', n: 'GRÚA TORRE', tipo: 'GRÚA', w: 3, d: 3, h: 40, costo: { acero: 16, concreto: 4 }, piezas: () => [
+  // la pluma, el contrapeso, la cabina y el cable giran juntos (sub-grupo «giro»); cable y gancho los mueve el operador
+  { id: 'GRÚA', n: 'GRÚA TORRE', tipo: 'GRÚA', w: 3, d: 3, h: 40, costo: { acero: 16, concreto: 4 }, muros: [[0, 0, 1.6, 1.6, 1], [0, 0, .7, .7, 37]],
+    gira: ['Pluma', 'Contrapeso', 'Cabina', 'Cable'], piezas: () => [
     ['Base de concreto', [[caja(3.2, 1, 3.2, 0, .5), 'concreto']]],
     ['Torre', [[caja(1.4, 36, 1.4, 0, 19), 'rojo']]],
     ['Pluma', [[caja(20, .9, .9, 7, 37.5), 'rojo']]],
     ['Contrapeso', [[caja(2.2, 1.6, 1.6, -4.5, 36.6), 'concreto'], [caja(5, .7, .7, -2.5, 37.5), 'rojo']]],
     ['Cabina', [[caja(1.6, 1.4, 1.6, 1.2, 36.2), 'vidrio']]],
-    ['Cable', [[cil(.03, .03, 22, 14, 26.5), 'acero'], [caja(.8, .5, .8, 14, 15.3), 'acero']]],
+    ['Cable', [[cil(.04, .04, 1, 0, -.5), 'acero', 'cable'], [caja(.9, .5, .9, 0, -.25), 'luz', 'gancho']]],
   ] },
 ];
 const CLAVE = 'qwerty-materiales-v1';
 const INICIO = { concreto: 10, acero: 6, vidrio: 3, circuitos: 4 }; // BIT te regala lo justo para tu primera casa
 
-export function crearConstruir({ S, cam, ciudad, sonido, jugador, aviso, flota, MOVIL, alPieza, alConstruido }) {
+export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar }) {
   // ---------- inventario ----------
   let inv = { ...INICIO };
   try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g) inv = Object.assign({ concreto: 0, acero: 0, vidrio: 0, circuitos: 0 }, g); } catch (e) {}
@@ -130,7 +140,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, aviso, flota, 
   const fantC = new THREE.MeshBasicMaterial({ color: '#ffd60a', transparent: true, opacity: .1, depthWrite: false });
   function armaFantasma() {
     fant.clear(); const pl = PLANOS[sel];
-    for (const [, partes] of pl.piezas()) for (const [g] of partes) { fant.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), fantM)); g.dispose?.(); }
+    for (const [, partes] of pl.piezas()) for (const [g, , rol] of partes) { if (rol === 'cable' || rol === 'gancho') continue; fant.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), fantM)); g.dispose?.(); }
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(pl.w + .6, pl.d + .6), fantC); piso.rotation.x = -Math.PI / 2; piso.position.y = .05; fant.add(piso);
   }
   armaFantasma();
@@ -167,6 +177,17 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, aviso, flota, 
 
   // ---------- construir ----------
   const hechos = [];
+  const aMundo = (o, x, z) => { const c = Math.cos(o.rotY), s = Math.sin(o.rotY); return [o.x + x * c + z * s, o.z - x * s + z * c]; };
+  const aLocal = (o, x, z) => { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.rotY), s = Math.sin(o.rotY); return [dx * c - dz * s, dx * s + dz * c]; };
+  function ponCajas(o) {
+    for (const c of o.cajas || []) { const i = ciudad.cajas.indexOf(c); if (i >= 0) ciudad.cajas.splice(i, 1); }
+    o.cajas = (o.pl.muros || []).map(([x, z, hw, hd, techo, base]) => {
+      const [wx, wz] = aMundo(o, x, z), gira = Math.abs(Math.sin(o.rotY)) > .5, a = gira ? hd : hw, b = gira ? hw : hd;
+      const c = { x: wx, z: wz, w: a + .45, d: b + .45, hw: a, hd: b, techo: o.base + techo, construida: true };
+      if (base) c.base = o.base + base;
+      ciudad.cajas.push(c); return c;
+    });
+  }
   function construir(t) {
     if (!lugar) return false;
     const pl = PLANOS[sel];
@@ -174,12 +195,14 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, aviso, flota, 
     for (const [k, n] of Object.entries(pl.costo)) inv[k] -= n;
     guarda(); pintaMats();
     const g = new THREE.Group(); g.position.set(lugar.x, lugar.y, lugar.z); g.rotation.y = lugar.rot; S.add(g);
+    const giro = new THREE.Group(); g.add(giro);
     const piezas = pl.piezas().map(([nombre, partes]) => {
-      const meshes = partes.map(([geo, m]) => {
+      const meshes = partes.map(([geo, m, rol]) => {
         const mat = disolvente(M[m], m === 'rojo' ? '#ff6a6a' : '#7fdcff');
-        const mesh = new THREE.Mesh(geo, mat); mesh.visible = false; g.add(mesh);
-        const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: '#7fdcff', transparent: true, opacity: 0 })); ed.visible = false; g.add(ed);
-        return { mesh, mat, ed };
+        const mesh = new THREE.Mesh(geo, mat); mesh.visible = false; (pl.gira?.includes(nombre) ? giro : g).add(mesh);
+        const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: '#7fdcff', transparent: true, opacity: 0 })); mesh.add(ed);
+        geo.computeBoundingBox(); const cy = (geo.boundingBox.min.y + geo.boundingBox.max.y) / 2;
+        return { mesh, mat, ed, rol, cy, opa: mat.opacity };
       });
       return { nombre, meshes };
     });
@@ -190,8 +213,8 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, aviso, flota, 
       piezas.forEach((p, i) => {
         const pu = Math.min(1, Math.max(0, (k - i) * 1.15));
         for (const m of p.meshes) {
-          m.mesh.visible = pu > .001; m.mat.userData.uProg.value = pu < 1 ? pu * 1.02 : 1.02;
-          m.ed.visible = pu > .001; m.ed.material.opacity = pu < 1 ? .9 : .5;
+          m.mesh.visible = pu > .001 && !(o.corte != null && m.rol === 'techo' && m.cy > o.corte); m.mat.userData.uProg.value = pu < 1 ? pu * 1.02 : 1.02;
+          m.ed.material.opacity = pu < 1 ? .9 : .5;
         }
       });
       if (o.armando) {
@@ -200,19 +223,151 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, aviso, flota, 
         if (u >= 1) { o.armando = false; o.dur = 1.2 + pl.h / 55; alConstruido?.(pl, o); }
       }
     } });
-    o.armando = true; o.dur = Math.max(3, n * 1.1); o.construido = true;
+    Object.assign(o, { armando: true, dur: Math.max(3, n * 1.1), construido: true, pl, g, giro, piezas, rotY: lugar.rot, gw: pl.w / 2, gd: pl.d / 2 });
+    // adentro de una casa o edificio no te rompes contra él (solo cuenta por fuera)
+    if (pl.interior) o.hueco = (x, z) => { const [lx, lz] = aLocal(o, x, z); return Math.abs(lx) < o.gw - .4 && Math.abs(lz) < o.gd - .4; };
+    if (pl.id === 'GRÚA') { o.giroY = 0; o.carro = 14; o.largo = 21; acomodaGrua(o); }
     ciudad.objetos.push(o);
-    if (pl.caja) { const c = { x: lugar.x, z: lugar.z, w: lugar.hw + .45, d: lugar.hd + .45, hw: lugar.hw, hd: lugar.hd, techo: lugar.y + pl.h }; ciudad.cajas.push(c); o.caja = c; }
+    ponCajas(o);
     hechos.push(o);
     sonido.efecto?.('reconst');
     return true;
   }
 
+  // ---------- USAR lo construido: manejar el auto, operar la grúa ----------
+  const v3 = new THREE.Vector3();
+  let usando = null, cargando = null; const cayendo = [];
+  const pieza = (o, rol) => o.piezas.flatMap(p => p.meshes).find(m => m.rol === rol);
+  function acomodaGrua(o) {
+    o.giro.rotation.y = o.giroY;
+    const cable = pieza(o, 'cable'), gancho = pieza(o, 'gancho');
+    cable.mesh.position.set(o.carro, 37, 0); cable.mesh.scale.y = o.largo;
+    gancho.mesh.position.set(o.carro, 37 - o.largo, 0);
+  }
+  function puntaGancho(o) { o.g.updateMatrixWorld(true); return o.giro.localToWorld(v3.set(o.carro, 37 - o.largo - .5, 0)).clone(); }
+  // piso debajo de un punto (azoteas o losas que estén abajo, nunca un techo más alto)
+  function sueloBajo(x, z, y, m = 0) { let s = ciudad.piso(x, z); for (const c of ciudad.cajas) if (!c.off && c.techo <= y + .3 && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m) s = Math.max(s, c.techo); return s; }
+  const MOVIBLE = { AUTO: 1, POSTE: 1, 'ÁRBOL': 1 };
+  const vivo = o => o && !o.roto && o.u >= 1 && !o.armando;
+  function cerca() {
+    const P = jugador(); let mejor = null, md = 1e9;
+    for (const o of hechos) {
+      if (!vivo(o) || o === cargando || (o.tipo !== 'AUTO' && o.tipo !== 'GRÚA')) continue;
+      const d = Math.hypot(o.x - P.x, o.z - P.z) - (o.tipo === 'GRÚA' ? 1.5 : 0);
+      if (d < 4.2 && Math.abs(P.y - o.base) < 3 && d < md) { md = d; mejor = o; }
+    }
+    return mejor;
+  }
+  // botón / letrero de USAR (en celular se toca; en computadora es la tecla G)
+  const hUsar = document.createElement('button'); hUsar.id = 'usar'; document.body.appendChild(hUsar);
+  const hGuia = document.createElement('div'); hGuia.id = 'usarGuia'; document.body.appendChild(hGuia);
+  hUsar.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); usar(); });
+  let txtUsar = '', txtGuia = '';
+  function pintaUsar(cual) {
+    let t = '', gu = '';
+    if (usando?.tipo === 'AUTO') { t = MOVIL ? '🚪 BAJAR' : 'G · BAJAR DEL AUTO'; gu = MOVIL ? 'JOYSTICK = MANEJAR' : 'W/S ACELERAR · A/D GIRAR · SHIFT TURBO'; }
+    else if (usando?.tipo === 'GRÚA') { t = MOVIL ? '🚪 BAJAR' : 'G · BAJAR DE LA GRÚA'; gu = MOVIL ? `JOYSTICK = GIRAR Y MOVER · SALTAR/CAER = GANCHO · PODER = ${cargando ? 'SOLTAR' : 'AGARRAR'}` : `A/D GIRAR · W/S CARRO · ESPACIO/Q GANCHO · E = ${cargando ? 'SOLTAR' : 'AGARRAR'}`; }
+    else if (cual) { t = cual.tipo === 'AUTO' ? (MOVIL ? '🚗 MANEJAR' : 'G · MANEJAR') : (MOVIL ? '🏗 OPERAR GRÚA' : 'G · OPERAR GRÚA'); }
+    if (t !== txtUsar) { txtUsar = t; hUsar.textContent = t; hUsar.classList.toggle('ve', !!t); }
+    if (gu !== txtGuia) { txtGuia = gu; hGuia.textContent = gu; hGuia.classList.toggle('ve', !!gu); }
+  }
+  function usar() {
+    const P = jugador();
+    if (usando) { // bajar
+      const o = usando; usando = null; o.intocable = false; o.vel = 0;
+      const lados = o.tipo === 'AUTO' ? [[-2.2, 0], [2.2, 0], [0, -3.4], [0, 3.4]] : [[0, 3], [3, 0], [0, -3], [-3, 0]];
+      let sitio = [o.x, o.z];
+      for (const [lx, lz] of lados) { const [x, z] = aMundo(o, lx, lz); if (libre(x, z)) { sitio = [x, z]; break; } }
+      alUsar?.(null, { x: sitio[0], y: ciudad.pisoEn(sitio[0], sitio[1], o.base + 1), z: sitio[1] });
+      sonido.efecto?.('bip'); return;
+    }
+    const o = cerca(); if (!o) return;
+    usando = o; o.intocable = true; o.vel = 0;
+    alUsar?.(o); sonido.efecto?.('reconst');
+  }
+  // cada cuadro, mientras usas algo: devuelve dónde va tu cámara (asiento del auto o el gancho de la grúa)
+  function control(dt, t, ix, iz, sube, baja, turbo) {
+    const o = usando; if (!o) return null;
+    if (!vivo(o)) { usar(); return null; }
+    if (o.tipo === 'AUTO') {
+      const max = turbo ? 38 : 22, acel = iz > 0 ? 16 : iz < 0 ? (o.vel > 1 ? 30 : 10) : 0;
+      if (iz) o.vel += Math.sign(iz) * acel * dt * Math.min(1, Math.abs(iz) * 1.4); else o.vel -= Math.sign(o.vel) * Math.min(Math.abs(o.vel), 7 * dt);
+      o.vel = Math.max(-8, Math.min(max, o.vel)); if (!turbo && o.vel > 22) o.vel -= 20 * dt;
+      o.rotY -= ix * dt * 1.9 * Math.min(1, Math.abs(o.vel) / 5) * Math.sign(o.vel || 1);
+      const s = Math.sin(o.rotY), c = Math.cos(o.rotY), nx = o.x + s * o.vel * dt, nz = o.z + c * o.vel * dt, fr = Math.sign(o.vel || 1) * 2.3;
+      if (libre(nx + s * fr, nz + c * fr) && libre(nx, nz)) { o.x = nx; o.z = nz; }
+      else { if (Math.abs(o.vel) > 10) { sonido.choque?.(2); aviso('💥 ¡CHOQUE!'); } o.vel *= -.25; }
+      // a buena velocidad el auto arrolla lo pequeño (postes, árboles, gente…)
+      if (Math.abs(o.vel) > 12 && ciudad.romper(o.x + s * fr, o.z + c * fr, o.base + .3, 1.3, t, 1.4, Math.abs(o.vel) > 26 ? 2 : 1)) sonido.destruye?.(.4);
+      o.base = ciudad.piso(o.x, o.z);
+      o.g.position.set(o.x, o.base, o.z); o.g.rotation.y = o.rotY;
+      return { x: o.x, y: o.base + .7, z: o.z, rumbo: o.rotY, vel: o.vel, lejos: 3 };
+    }
+    // GRÚA: A/D gira la pluma, W/S mueve el carro, ESPACIO sube el gancho, Q lo baja
+    o.giroY -= ix * dt * .9; o.carro = Math.max(3, Math.min(16.5, o.carro + iz * dt * 5));
+    o.largo = Math.max(1.5, Math.min(36, o.largo + ((baja ? 1 : 0) - (sube ? 1 : 0)) * dt * 8));
+    const p = puntaGancho(o), carga = cargando ? cargando.h + .1 : 0, suelo = sueloBajo(p.x, p.z, p.y - carga, cargando ? 1 : 0) + carga;
+    if (p.y < suelo + .3) { o.largo -= (suelo + .3 - p.y); }
+    acomodaGrua(o);
+    const q = puntaGancho(o);
+    if (cargando) { cargando.x = q.x; cargando.z = q.z; cargando.base = q.y - cargando.h - .1; cargando.g.position.set(q.x, cargando.base, q.z); cargando.g.rotation.y = cargando.rotY; }
+    return { x: q.x, y: Math.max(q.y - 1.5, ciudad.piso(q.x, q.z)), z: q.z, rumbo: o.rotY + o.giroY + Math.PI / 2, vel: 0, lejos: 16 };
+  }
+  // E / PODER mientras usas algo: en la grúa agarra o suelta; siempre se come la tecla para no disparar poderes
+  function accion() {
+    if (!usando) return false;
+    if (usando.tipo !== 'GRÚA') return true;
+    if (cargando) { cayendo.push(cargando); cargando.vy = 0; cargando.intocable = false; aviso(`🏗 SOLTASTE ${cargando.tipo}`); cargando = null; sonido.efecto?.('bip'); return true; }
+    const q = puntaGancho(usando); let mejor = null, md = 3.5;
+    for (const o of hechos) {
+      if (!vivo(o) || !MOVIBLE[o.tipo] || o === usando) continue;
+      const d = Math.hypot(o.x - q.x, o.z - q.z), dy = q.y - (o.base + o.h);
+      if (d < md && dy > -1.5 && dy < 4) { md = d; mejor = o; }
+    }
+    if (mejor) { cargando = mejor; mejor.intocable = true; const i = cayendo.indexOf(mejor); if (i >= 0) cayendo.splice(i, 1); aviso(`🏗 AGARRASTE ${mejor.tipo}`); sonido.efecto?.('reconst'); }
+    else aviso(MOVIL ? '🏗 BAJA EL GANCHO HASTA ALGO QUE CONSTRUISTE' : '🏗 BAJA EL GANCHO (Q) SOBRE ALGO QUE CONSTRUISTE');
+    return true;
+  }
+
+  // ---------- cada cuadro ----------
+  function update(dt, P, activo) {
+    pintaUsar(activo && !usando ? cerca() : null);
+    if (!activo) { hUsar.classList.remove('ve'); hGuia.classList.remove('ve'); txtUsar = txtGuia = ''; }
+    // lo que soltó la grúa cae
+    for (let i = cayendo.length - 1; i >= 0; i--) {
+      const o = cayendo[i]; if (o.roto) { cayendo.splice(i, 1); continue; }
+      const piso = sueloBajo(o.x, o.z, o.base);
+      o.vy -= 22 * dt; o.base += o.vy * dt;
+      if (o.base <= piso) { o.base = piso; if (o.vy < -12) { sonido.aterriza?.(.5); ciudad.fx.lanzar(o.x, o.base, o.z, 0, 0, 0, false, true); } cayendo.splice(i, 1); }
+      o.g.position.y = o.base;
+    }
+    for (let i = hechos.length - 1; i >= 0; i--) {
+      const o = hechos[i];
+      // lo que construiste y se rompe ya no vuelve: desaparece de la ciudad
+      if (o.roto && o.u <= 0) {
+        if (o === cargando) cargando = null; if (o === usando) usar();
+        S.remove(o.g); o.g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); });
+        for (const c of o.cajas || []) { const k = ciudad.cajas.indexOf(c); if (k >= 0) ciudad.cajas.splice(k, 1); }
+        const k = ciudad.objetos.indexOf(o); if (k >= 0) ciudad.objetos.splice(k, 1);
+        hechos.splice(i, 1); continue;
+      }
+      // adentro de una casa o edificio: se quitan los techos de arriba y los muros se ven transparentes
+      if (o.pl.interior) {
+        const dentro = !o.roto && o.hueco(P.x, P.z) && P.y < o.base + o.h;
+        const corte = dentro ? P.y + 2.4 : null;
+        if (corte !== o.corte) {
+          if ((corte == null) !== (o.corte == null)) for (const p of o.piezas) for (const m of p.meshes) if (m.rol === 'muro') { m.mat.transparent = !!dentro || m.opa < 1; m.mat.opacity = dentro ? .18 : m.opa; m.mat.depthWrite = !dentro && m.opa >= 1; m.mat.needsUpdate = true; }
+          o.corte = corte;
+        }
+      }
+    }
+  }
+
   pintaMats();
   return {
-    gana, apunta, info, construir, elegir,
+    gana, apunta, info, construir, elegir, usar, control, accion, update,
     siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1),
     mostrar(on) { hPlanos.classList.toggle('ve', on); if (!on) fant.visible = false; },
-    get inv() { return inv; }, get plano() { return PLANOS[sel]; }, get hechos() { return hechos; },
+    get inv() { return inv; }, get plano() { return PLANOS[sel]; }, get hechos() { return hechos; }, get usando() { return usando; }, get cargando() { return cargando; },
   };
 }

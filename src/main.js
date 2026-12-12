@@ -61,6 +61,7 @@ const poder = crearPoder(S, cam, ciudad, sonido, {
   derribar: d => drones.derribar(d),
   DUPLICAR: () => alternarClones(),
   alReconstruir: n => { juego.evento('reconst', n, P); if (n) bit.decir('reconstruir'); },
+  accion: () => construir.accion(),
   alDescomponer: (tipo, o) => { construir.gana(tipo, o); bit.decir('apr_' + tipo); },
   construir: t => { const ok = construir.construir(t); if (!ok && construir.plano && !Object.entries(construir.plano.costo).every(([k, n]) => construir.inv[k] >= n)) bit.decir('sin_material'); return ok; },
   infoConstruir: tecla => construir.info(tecla),
@@ -74,7 +75,8 @@ drones.alDerribar = d => { juego.evento('derriba', d, P); construir.gana('DRON',
 const bit = crearBit({ S, cam, sonido, MOVIL });
 juego.dice = (g, x) => bit.decir(g, x);
 // CONSTRUIR: planos, materiales (los da DESCOMPONER) y armado pieza por pieza con BIT nombrando cada pieza
-const construir = crearConstruir({ S, cam, ciudad, sonido, jugador: () => P, aviso: txt => aviso(txt), flota: (...a) => juego.flota(...a), MOVIL,
+const construir = crearConstruir({ S, cam, ciudad, sonido, jugador: () => P, libre: (x, z) => !choca(x, z),
+  alUsar: (o, sale) => { if (o) { poder.cancelar(); if (escMeta > 1) alternarGigante(); aviso(o.tipo === 'AUTO' ? '🚗 MANEJANDO' : '🏗 OPERANDO LA GRÚA'); bit.decirTexto(o.tipo === 'AUTO' ? '¡Tu auto! Acelera con cuidado.' : 'Baja el gancho y agarra lo que construiste.', 'feliz'); } else if (sale) { P.set(sale.x, sale.y, sale.z); vy = 0; enPiso = true; velAct = 0; } }, aviso: txt => aviso(txt), flota: (...a) => juego.flota(...a), MOVIL,
   alPieza: (nombre, i, n) => bit.decirTexto(`${nombre}… (${i + 1}/${n})`, 'explicando'),
   alConstruido: (pl, o) => { juego.evento('construye', { id: pl.id, h: pl.h, o }, P); setTimeout(() => bit.decir('construido', pl.n.toLowerCase(), true), 300); } });
 let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
@@ -441,6 +443,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT') hora = (hora + 1) % 24;
   if (e.code === 'KeyE') poder.boton(t);
   if (e.code === 'KeyR') detonar();
+  if (e.code === 'KeyG') construir.usar();
   if (/^Digit[1-6]$/.test(e.code)) cambiaPoder(+e.code[5] - 1);
   if (poder.modo.id === 'CONSTRUIR' && (e.code === 'KeyZ' || e.code === 'KeyX')) construir[e.code === 'KeyZ' ? 'anterior' : 'siguiente']();
   if (e.code === 'KeyF') cambiaPoder(null);
@@ -607,7 +610,7 @@ function choca(x, z) {
   // un edificio solo estorba si vas más abajo que su azotea
   // gigante también choca con lo que no pudo romper (antes se subía a las azoteas)
   const m = .45 + (esc > 1.2 ? esc * .3 : 0);
-  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m && !(esc < 2 && ciudad.enTunel(c, x, z, .4))) return true;
+  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && !(c.base && P.y + 1.7 * esc < c.base) && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m && !(esc < 2 && ciudad.enTunel(c, x, z, .4))) return true;
   return Math.abs(x) > ciudad.limite || Math.abs(z) > ciudad.limite;
 }
 
@@ -740,6 +743,9 @@ function loop(now) {
     if (K.KeyA || K.ArrowLeft) ix -= 1; if (K.KeyD || K.ArrowRight) ix += 1;
     if (joy.activo) { ix += joy.x; iz -= joy.y; }
   }
+  // manejando el auto o en la grúa: el joystick y las teclas mueven el vehículo, no al holograma
+  const asiento = jugando && !juego.pausa ? construir.control(dt, t, Math.max(-1, Math.min(1, ix)), Math.max(-1, Math.min(1, iz)), !!K.Space, !!K.KeyQ, !!(K.ShiftLeft || K.ShiftRight || (joy.activo && Math.hypot(joy.x, joy.y) > .9))) : null;
+  if (construir.usando) { ix = 0; iz = 0; }
   const m = Math.min(1, Math.hypot(ix, iz));
   // tres velocidades: caminar · correr (Shift) · TURBO (Command, mucho más rápido)
   // dos velocidades: caminar · correr con Shift (rápido: 86 km/h)
@@ -801,13 +807,17 @@ function loop(now) {
   if (m > .05 && !arr && !miraDedo && !raton && !camJoy.activo) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
   if (!jugando) camYaw += dt * .15;
 
-  const suelo = ciudad.pisoEn(P.x, P.z);
-  const espacio = jugando && !!K.Space;
+  const suelo = ciudad.pisoEn(P.x, P.z, P.y + .5);
+  const espacio = jugando && !!K.Space && !construir.usando;
   if (espacio && !espacioAntes && enPiso) { vy = SALTO.v0; enPiso = false; sostenido = 0; altMax = P.y; sonido.salto(); }
   espacioAntes = espacio;
-  if (enPiso && suelo < P.y - .35) { enPiso = false; vy = 0; altMax = P.y; } // caminaste fuera de una azotea
-  const rapido = jugando && K.KeyQ; let planea = false;
-  if (!enPiso) {
+  if (!construir.usando && enPiso && suelo < P.y - .35) { enPiso = false; vy = 0; altMax = P.y; } // caminaste fuera de una azotea
+  const rapido = jugando && K.KeyQ && !construir.usando; let planea = false;
+  if (asiento) {
+    P.set(asiento.x, asiento.y, asiento.z); vy = 0; enPiso = true; altMax = P.y; velAct = Math.abs(asiento.vel);
+    let d = asiento.rumbo - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); rumbo += d * Math.min(1, dtR * 8);
+    if (!camJoy.activo && !arr && (Math.abs(asiento.vel) > 2 || asiento.lejos > 10)) { let e = rumbo + Math.PI - camYaw; e = Math.atan2(Math.sin(e), Math.cos(e)); camYaw += e * Math.min(1, dtR * (asiento.lejos > 10 ? 1.5 : 2.2)); }
+  } else if (construir.usando) { vy = 0; } else if (!enPiso) {
     if (espacio) vy = Math.min(SALTO.subeMax, Math.max(vy, 0) + SALTO.empuje * dt);
     else {
       if (vy > 2.2) vy = 2.2;
@@ -870,6 +880,7 @@ function loop(now) {
   sonido.velocidad(velAct + (enPiso ? 0 : Math.abs(vy) * .6), !enPiso);
   aterriza = Math.max(0, aterriza - dt * 4);
   esc += (escMeta - esc) * Math.min(1, dtR * 3); if (Math.abs(escMeta - esc) < .01) esc = escMeta;
+  yo.raiz.visible = !construir.usando;
   yo.raiz.position.copy(P); yo.raiz.rotation.y = rumbo; yo.raiz.scale.setScalar(esc);
   if (aparece > 0 && aparece < 1) {
     aparece = Math.min(1, aparece + dt / 1.3);
@@ -902,7 +913,7 @@ function loop(now) {
   const pitch = THREE.MathUtils.lerp(Math.max(-.08, pitchTot), .1, kb), alzar = Math.max(0, -.08 - pitchTot);
   // tras una explosión grande la cámara se aleja; en cuanto te mueves (flechas, WASD o joystick) regresa rápido a la vista normal
   if (camBoom > 0) camBoom = (m > .05 || K.Space) ? Math.max(0, camBoom - camBoom * Math.min(1, dtR * 4) - dtR * 15) : Math.max(0, camBoom - dtR * (camBoom > 60 ? 4 : 9));
-  const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom + (esc - 1) * 3.4;
+  const dist = THREE.MathUtils.lerp((jugando ? camDist : 14) + Math.min(14, altCam * .12), 5, ka) + camBoom + (esc - 1) * 3.4 + (asiento ? asiento.lejos : 0);
   camY += (P.y - camY) * Math.min(1, dtR * 5);
   mira.set(P.x, 1.5 * esc + camY + kb * 55 + (MOVIL ? 0 : 1.2 * esc * (1 - ka)), P.z);
   let dd = dist;
@@ -939,7 +950,8 @@ function loop(now) {
   sonido.ritmo?.(jugando && !juego.pausa ? drones.estrellas : 0);
   calidad.update(dtR);
   const enConstruir = jugando && !juego.pausa && poder.modo.id === 'CONSTRUIR';
-  construir.mostrar(enConstruir); construir.apunta(enConstruir && poder.activa);
+  construir.mostrar(enConstruir && !construir.usando); construir.apunta(enConstruir && poder.activa && !construir.usando);
+  construir.update(dtR, P, jugando && !juego.pausa && aparece >= 1);
   bit.update(dtR, { P, esc, jugando: jugando && aparece >= 1, pausa: juego.pausa, estrellas: drones.estrellas, escondido, gigante: esc > 2, vel: velAct, apuntando: ka > .3 || poder.activa, calidad: calidad.nivel, rumbo });
   hPunto.classList.toggle('oculto', ruedaAbierta || hMiraG.classList.contains('ve')); // con la mira grande o la rueda, el punto se esconde
   comp.render();
@@ -951,4 +963,4 @@ requestAnimationFrame(loop);
 // BIT platicador o callado (solo misiones y avisos importantes): tecla B, o el botón en resultados
 function modoBit() { const on = bit.alternar(); document.querySelectorAll('.bitModo').forEach(b => b.textContent = on ? 'BIT PLATICADOR' : 'BIT CALLADO'); aviso(on ? '🤖 BIT PLATICADOR' : '🤖 BIT CALLADO · SOLO MISIONES'); }
 document.querySelectorAll('.bitModo').forEach(b => { b.textContent = bit.platicador ? 'BIT PLATICADOR' : 'BIT CALLADO'; b.addEventListener('click', modoBit); });
-window.QW = { P, bit, ciudad, R, S, comp, cam, clones, drones, juego, calidad, poder, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
+window.QW = { P, bit, construir, ciudad, R, S, comp, cam, clones, drones, juego, calidad, poder, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };

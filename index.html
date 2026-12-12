@@ -106,6 +106,7 @@ body.sinPant #bSonido{left:calc(50% - 54px)}body.sinPant #bHora{left:calc(50% - 
 #girar .tel{width:46px;height:78px;border:3px solid #E7E8EA;border-radius:9px;animation:gira 1.6s ease-in-out infinite}
 @keyframes gira{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (pointer:coarse){
+  body #usar{bottom:calc(64px + env(safe-area-inset-bottom));padding:7px 13px;font-size:11px}body #usarGuia{bottom:calc(30px + env(safe-area-inset-bottom));font-size:8.5px}
   body #planos{bottom:calc(10px + env(safe-area-inset-bottom))}body #planos .tit{font-size:9px}body #planos .tit span{display:none}body #planos button{min-width:0;padding:4px 5px 3px}body #planos button b{font-size:8.5px}body #planos button small i{font-size:8px}
   body #bitGlobo{max-width:190px;font-size:12px;padding:6px 10px;border-radius:11px}
   #joy{display:block}#zonaJoy{display:block}#brinco{display:block}.ayuda{display:none}
@@ -358,6 +359,12 @@ body.jugando #marcador{display:flex}
 #planos button small i.no{background:#3a3f48;color:#ff8a8a}
 #planos button.on{border-color:#ffd60a;box-shadow:0 0 12px rgba(255,214,10,.35)}
 #planos button.falta b{opacity:.55}
+/* USAR lo construido: manejar el auto, operar la grúa */
+#usar{position:fixed;left:50%;bottom:168px;transform:translateX(-50%);z-index:13;display:none;background:rgba(8,10,14,.85);border:2px solid #ffd60a;border-radius:10px;padding:9px 16px;font:800 13px Montserrat;letter-spacing:.12em;color:#ffd60a;cursor:pointer;touch-action:none;box-shadow:0 0 16px rgba(255,214,10,.3);animation:usarLate 1.4s ease-in-out infinite}
+#usar.ve{display:block}
+@keyframes usarLate{50%{box-shadow:0 0 26px rgba(255,214,10,.6)}}
+#usarGuia{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:12;display:none;font:700 11px 'IBM Plex Mono';letter-spacing:.08em;color:#F5F8FB;background:rgba(8,10,14,.7);border-radius:6px;padding:4px 10px;white-space:nowrap;pointer-events:none}
+#usarGuia.ve{display:block}
 #bitBtn{display:block;margin:12px auto 0;background:none;border:1px solid rgba(127,220,255,.45);color:#7fdcff;font:700 11px 'IBM Plex Mono';letter-spacing:.12em;padding:7px 14px;border-radius:20px;cursor:pointer}
 /* globo de texto de BIT */
 #bitGlobo{position:fixed;left:0;top:0;z-index:16;pointer-events:none;display:none;max-width:250px;padding:8px 13px;border-radius:14px;background:rgba(8,14,24,.88);border:1.5px solid #38bdf8;color:#f4f8ff;font:700 15px Montserrat,system-ui;line-height:1.25;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.45);will-change:transform}

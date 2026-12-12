@@ -258,6 +258,7 @@ export function crearPoder(S, cam, ciudad, sonido, acc = {}) {
 
   // E: primera vez pone la mira; segunda vez descompone lo que apuntas
   function boton(t) {
+    if (acc.accion?.()) return; // manejando o en la grúa: E / PODER es la acción del vehículo
     if (carga) return;
     const M = MODOS[modo];
     if (!M.mira) { acc[M.id]?.(t); return; }

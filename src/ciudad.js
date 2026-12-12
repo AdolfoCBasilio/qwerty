@@ -238,7 +238,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     for (const o of objetos) {
       const dist = Math.hypot(o.x - jugador.x, o.z - jugador.z), antes = o.u;
       // lo destruido se reconstruye solo después de 20 s, cuando ya estás lejos
-      if (o.roto && t - o.roto > (o.espera || 20) && dist > 35) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
+      if (o.roto && !o.construido && t - o.roto > (o.espera || 20) && dist > 35) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
       animar(o, !o.roto && dist < radio * (o.radio || 1) ? 1 : 0, dt, fx);
       if (antes === 0 && o.u > 0 && o.sonar && alConstruir) alConstruir(o, dist);
       if (o.vivo) o.vivo(t, dt);
@@ -254,13 +254,14 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function piso(x, z) { const u = ((x + MITAD) % PASO + PASO) % PASO, v = ((z + MITAD) % PASO + PASO) % PASO; const m = CALLE / 2;
     return (u > m && u < PASO - m && v > m && v < PASO - m) ? .25 : 0; }
   // altura del piso contando las azoteas: sobre un edificio, el piso es su techo
-  function pisoEn(x, z) { for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3 && !enTunel(c, x, z)) return c.techo; return piso(x, z); }
+  // las cajas con «base» (losas de lo que construyes) solo son piso si estás encima de ellas: adentro se camina por debajo
+  function pisoEn(x, z, y = 1e9) { let m = -1e9; for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3 && !(c.base && y < c.base - .1) && !enTunel(c, x, z)) m = Math.max(m, c.techo); return m > -1e9 ? m : piso(x, z); }
   // ---------- destrucción ----------
   // rompe lo que toque un círculo (x, z, radio) a la altura y: se deshace en cubitos y estalla en partículas
   function romper(x, z, y, radio, t, alto = 1.8, fuerza = 9) {
     let n = 0; romper.duro = null;
     for (const o of objetos) {
-      if (o.roto || o.u < .3) continue;
+      if (o.roto || o.u < .3 || o.intocable || (o.hueco && o.hueco(x, z))) continue;
       const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2);
       if (ex * ex + ez * ez > radio * radio) continue;
       if (y > o.base + o.h - .05 || y + alto < o.base) continue;
@@ -289,11 +290,11 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   romper.duro = null; // lo último que no pudiste romper (para rebotar)
   function desintegrar(o, t) {
     if (o.roto) return false;
-    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; suma(o); return true;
+    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; if (o.cajas) for (const c of o.cajas) c.off = true; suma(o); return true;
   }
   function destruye(o, t, parts, espera) {
     if (o.roto) return false;
-    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; suma(o); asustar(o.x, o.z, 14, t);
+    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; if (o.cajas) for (const c of o.cajas) c.off = true; suma(o); asustar(o.x, o.z, 14, t);
     if (o.u > .3 && parts > 0) {
       const k = Math.min(parts, 40 + o.w * o.d * Math.min(o.h, 40) * .08);
       for (let i = 0; i < k; i++) fx.lanzar(o.x + (Math.random() - .5) * o.w, o.base + Math.random() * o.h, o.z + (Math.random() - .5) * o.d, 0, 0, 0, o.rojo || Math.random() < .2, true);
