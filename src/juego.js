@@ -96,7 +96,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
       mExtra.azotea = o.b; ponBaliza(o.b.x, o.b.h + .3, o.b.z, '#ffe14d');
     } else baliza.visible = false;
     hMision.classList.add('ve'); hMision.classList.remove('ok', 'mal'); hMisT.textContent = M.txt;
-    aviso('🎯 MISIÓN · ' + M.txt.toUpperCase());
+    if (!MOVIL) aviso('🎯 MISIÓN · ' + M.txt.toUpperCase()); // en celular ya la dicen BIT y la línea de misión
     setTimeout(() => { if (M) dice(M.id === 'azotea' ? 'azotea' : 'mision', M.txt.toLowerCase()); }, 900);
   }
   function terminaMision(ok, e) {

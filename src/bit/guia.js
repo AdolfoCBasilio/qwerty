@@ -42,22 +42,27 @@ export function crearBit({ S, cam, sonido, MOVIL }) {
 
   // globo de texto
   const globo = document.createElement('div'); globo.id = 'bitGlobo'; document.body.appendChild(globo);
-  let platicador = true;
-  try { platicador = localStorage.getItem('qwerty-bit') !== 'callado'; } catch (e) {}
+  // por defecto BIT solo habla en momentos clave (misiones, peligro, poderes nuevos, construir); «platicador» comenta todo
+  let platicador = false;
+  try { platicador = localStorage.getItem('qwerty-bit2') === 'platicador'; } catch (e) {}
+  const aprendido = new Set(); let golpeT = -99;
 
   let emo = 'saludando', emoT = 0, hablaT = 0, ultimo = -99, ultPrio = 0, t = 0, quietoT = 0, cuadro = 0, visible = false;
   const ultFrase = {};
   function decir(grupo, x, forzar) {
     const G = FRASES[grupo]; if (!G) return false;
     const p = prio(grupo);
-    if (!platicador && p === 0) return false;
+    // lo que aprende al descomponer: solo la primera vez de cada cosa; los golpes, máximo uno cada 15 s
+    if (!platicador && grupo.startsWith('apr_')) { if (aprendido.has(grupo)) return false; }
+    else if (!platicador && p === 0) return false;
+    if (!platicador && grupo === 'golpe') { if (t - golpeT < 15) return false; golpeT = t; }
     // no interrumpe algo más importante; los comentarios esperan 9 s entre sí
     if (hablaT > 0 && p < ultPrio && !forzar) return false;
     const espera = p === 2 ? 1.5 : p === 1 ? 2.5 : grupo.startsWith('apr_') ? 4 : 9; // aprender (el pilar de la marca) sale más seguido
     if (t - ultimo < espera && !forzar && !(p > ultPrio)) return false;
     const lista = G[1]; let i = Math.floor(Math.random() * lista.length);
     if (lista.length > 1 && i === ultFrase[grupo]) i = (i + 1) % lista.length;
-    ultFrase[grupo] = i;
+    ultFrase[grupo] = i; if (grupo.startsWith('apr_')) aprendido.add(grupo);
     const txt = lista[i].replace('{x}', x ?? '');
     globo.textContent = txt; globo.className = 've p' + p;
     emo = G[0]; emoT = hablaT = 2.2 + txt.length * .055; ultimo = t; ultPrio = p; quietoT = 0;
@@ -102,7 +107,8 @@ export function crearBit({ S, cam, sonido, MOVIL }) {
     }
 
     // globo sobre la cabeza
-    if (hablaT > 0) {
+    if (hablaT > 0 && MOVIL) { globo.style.opacity = Math.min(1, hablaT * 3); globo.style.transform = ''; }
+    else if (hablaT > 0) {
       v.copy(pos); v.y += 1.05 * k; v.project(cam);
       if (v.z > 1) globo.style.opacity = 0;
       else {
@@ -120,6 +126,6 @@ export function crearBit({ S, cam, sonido, MOVIL }) {
     emo = emocion; emoT = hablaT = 1.1 + txt.length * .05; ultimo = t; ultPrio = p; quietoT = 0;
     sonido.bip?.(1);
   }
-  function alternar() { platicador = !platicador; try { localStorage.setItem('qwerty-bit', platicador ? 'platicador' : 'callado'); } catch (e) {} return platicador; }
+  function alternar() { platicador = !platicador; try { localStorage.setItem('qwerty-bit2', platicador ? 'platicador' : 'callado'); } catch (e) {} return platicador; }
   return { decir, decirTexto, update, alternar, get platicador() { return platicador; }, raiz };
 }

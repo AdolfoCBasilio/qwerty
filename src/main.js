@@ -391,7 +391,7 @@ function detonar() {
   }
   carga = 0;
 }
-function aviso(txt) { hAviso.textContent = txt; hAviso.classList.add('ve'); avisoT = 2.6; }
+function aviso(txt) { hAviso.textContent = txt; hAviso.classList.add('ve'); avisoT = MOVIL ? 1.6 : 2.6; }
 const cTmp = new THREE.Color(), dirSol = new THREE.Vector3(), DIR_LUNA = new THREE.Vector3(.45, .55, -.7).normalize().multiplyScalar(470);
 function cielo(dt) {
   hora = (hora + dt / SEG_HORA) % 24;
@@ -968,6 +968,8 @@ function loop(now) {
   sonido.ritmo?.(jugando && !juego.pausa ? drones.estrellas : 0);
   calidad.update(dtR);
   const enConstruir = jugando && !juego.pausa && poder.modo.id === 'CONSTRUIR';
+  if (document.body.classList.contains('obra') !== enConstruir) document.body.classList.toggle('obra', enConstruir);
+  if (document.body.classList.contains('usando') !== !!construir.usando) document.body.classList.toggle('usando', !!construir.usando); // en celular los materiales solo se ven al construir
   construir.mostrar(enConstruir && !construir.usando); construir.apunta(enConstruir && poder.activa && !construir.usando);
   construir.update(dtR, P, jugando && !juego.pausa && aparece >= 1);
   bit.update(dtR, { P, esc, jugando: jugando && aparece >= 1, pausa: juego.pausa, estrellas: drones.estrellas, escondido, gigante: esc > 2, vel: velAct, apuntando: ka > .3 || poder.activa, calidad: calidad.nivel, rumbo });
@@ -979,6 +981,6 @@ requestAnimationFrame(loop);
 
 // para pruebas desde la consola
 // BIT platicador o callado (solo misiones y avisos importantes): tecla B, o el botón en resultados
-function modoBit() { const on = bit.alternar(); document.querySelectorAll('.bitModo').forEach(b => b.textContent = on ? 'BIT PLATICADOR' : 'BIT CALLADO'); aviso(on ? '🤖 BIT PLATICADOR' : '🤖 BIT CALLADO · SOLO MISIONES'); }
-document.querySelectorAll('.bitModo').forEach(b => { b.textContent = bit.platicador ? 'BIT PLATICADOR' : 'BIT CALLADO'; b.addEventListener('click', modoBit); });
+function modoBit() { const on = bit.alternar(); document.querySelectorAll('.bitModo').forEach(b => b.textContent = on ? 'BIT: COMENTA TODO' : 'BIT: SOLO LO IMPORTANTE'); aviso(on ? '🤖 BIT COMENTA TODO' : '🤖 BIT SOLO HABLA LO IMPORTANTE'); }
+document.querySelectorAll('.bitModo').forEach(b => { b.textContent = bit.platicador ? 'BIT: COMENTA TODO' : 'BIT: SOLO LO IMPORTANTE'; b.addEventListener('click', modoBit); });
 window.QW = { P, bit, construir, ciudad, R, S, comp, cam, clones, drones, juego, calidad, poder, get t() { return t; }, set hora(v) { hora = v; }, get camBoom() { return camBoom; }, get rumbo() { return rumbo; }, set camPitch(v) { camPitch = v; }, descomponer(o) { poder.forzar(o, t); }, set camBoom(v) { camBoom = v; } };
