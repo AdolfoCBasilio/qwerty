@@ -83,7 +83,12 @@ export const PLANOS = [
     ['Azotea', [[caja(10.4, .5, 10.4, 0, 30.55), 'acero', 'techo'], [cil(.05, .08, 3, 3, 32.3, 3), 'acero', 'techo'], [caja(.3, .3, .3, 3, 33.9, 3), 'luz', 'techo']]],
   ] },
   // PORTAL: se ponen en pareja; entras por uno y sales por el otro (cada pareja tiene su color)
-  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, azotea: true, pared: true, costo: { circuitos: 2, acero: 1 }, piezas: () => [
+  { id: 'PORTAL', n: 'PORTAL', tipo: 'PORTAL', w: 3.4, d: 1.2, h: 4, azotea: true, pared: true, acostable: true, costo: { circuitos: 2, acero: 1 }, piezas: (acostado) => acostado ? [
+    // acostado: como un hoyo en el piso o en la azotea; te dejas caer dentro
+    ['Base', [[caja(3.6, .08, 3.6, 0, .04), 'concreto']]],
+    ['Anillo', [[(() => { const g = new THREE.TorusGeometry(1.5, .13, 12, 48); g.rotateX(Math.PI / 2); g.translate(0, .2, 0); return g; })(), 'acero']]],
+    ['Núcleo de energía', [[(() => { const g = new THREE.CircleGeometry(1.38, 48); g.rotateX(-Math.PI / 2); g.translate(0, .18, 0); return g; })(), 'portal', 'portal']]],
+  ] : [
     ['Base', [[caja(3.4, .2, 1.2, 0, .1), 'concreto']]],
     ['Anillo', [[(() => { const g = new THREE.TorusGeometry(1.5, .13, 12, 48); g.translate(0, 1.95, 0); return g; })(), 'acero']]],
     ['Núcleo de energía', [[(() => { const g = new THREE.CircleGeometry(1.38, 48); g.translate(0, 1.95, 0); return g; })(), 'portal', 'portal']]],
@@ -129,17 +134,24 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   const hPlanos = document.createElement('div'); hPlanos.id = 'planos';
   document.body.appendChild(hPlanos);
   function pintaPlanos() {
-    hPlanos.innerHTML = `<div class="tit">PLANOS <span>${MOVIL ? 'TOCA UNO' : 'Z · X CAMBIAR · C GIRAR'}</span></div><div class="fila">` + (MOVIL ? '<button class="girar" data-girar="1"><b>↻</b><small>GIRAR</small></button>' : '') + PLANOS.map((pl, i) =>
+    hPlanos.innerHTML = `<div class="tit">PLANOS <span>${MOVIL ? 'TOCA UNO' : 'Z · X CAMBIAR · C GIRAR · V ACOSTAR PORTAL'}</span></div><div class="fila">` + (MOVIL ? '<button class="girar" data-girar="1"><b>↻</b><small>GIRAR</small></button>' + (PLANOS[sel].acostable ? `<button class="girar${acostado ? ' on' : ''}" data-acostar="1"><b>${acostado ? '⤒' : '⤓'}</b><small>${acostado ? 'PARAR' : 'ACOSTAR'}</small></button>` : '') : '') + PLANOS.map((pl, i) =>
       `<button data-i="${i}" class="${i === sel ? 'on' : ''} ${alcanza(pl) ? '' : 'falta'}"><b>${pl.id}</b><small>${Object.entries(pl.costo).map(([k, n]) => `<i style="--c:${MATS.find(m => m.id === k).c}" class="${inv[k] >= n ? '' : 'no'}">${n}</i>`).join('')}</small></button>`).join('') + '</div>';
   }
   hPlanos.addEventListener('pointerdown', e => {
     const b = e.target.closest('button'); e.stopPropagation(); if (!b) return; e.preventDefault();
     if (b.dataset.girar) { girar(); return; }
+    if (b.dataset.acostar) { acostar(); return; }
     elegir(+b.dataset.i);
   });
   // girar: 90° más cada vez (en un muro el portal siempre mira hacia afuera)
   let giroExtra = 0;
   function girar() { giroExtra = (giroExtra + 1) % 4; sonido.punto?.(3); aviso(`↻ GIRADO ${giroExtra * 90}°`); }
+  // acostar: el portal queda plano (en el piso o en una azotea) para dejarte caer dentro
+  let acostado = false;
+  function acostar() {
+    if (!PLANOS[sel].acostable) { aviso('📐 SOLO EL PORTAL SE PUEDE ACOSTAR'); return; }
+    acostado = !acostado; sonido.punto?.(4); aviso(acostado ? '⤓ PORTAL ACOSTADO' : '⤒ PORTAL PARADO'); armaFantasma(); pintaPlanos();
+  }
   function elegir(i) {
     sel = (i + PLANOS.length) % PLANOS.length; pintaPlanos(); sonido.punto?.(2);
     const pl = PLANOS[sel]; if (!alcanza(pl)) aviso(`📐 ${pl.n} · TE FALTA MATERIAL`); else aviso(`📐 ${pl.n}`);
@@ -152,7 +164,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   const fantC = new THREE.MeshBasicMaterial({ color: '#ffd60a', transparent: true, opacity: .1, depthWrite: false });
   function armaFantasma() {
     fant.clear(); const pl = PLANOS[sel];
-    for (const [, partes] of pl.piezas()) for (const [g, , rol] of partes) { if (rol === 'cable' || rol === 'gancho') continue; fant.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), fantM)); g.dispose?.(); }
+    for (const [, partes] of pl.piezas(pl.acostable && acostado)) for (const [g, , rol] of partes) { if (rol === 'cable' || rol === 'gancho') continue; fant.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), fantM)); g.dispose?.(); }
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(pl.w + .6, pl.d + .6), fantC); piso.rotation.x = -Math.PI / 2; piso.position.y = .05; fant.add(piso);
   }
   armaFantasma();
@@ -177,6 +189,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     }
     // los planos de muro (PORTAL) se pegan a la pared de un edificio si la ves antes que el piso o la azotea
     let pared = null, nx = 0, nz = 0, hy = 0;
+    const plano0 = pl.acostable && acostado;
     if (pl.pared) {
       const o = ray.ray.origin, v = ray.ray.direction;
       let mejor = azotea ? ray.ray.origin.distanceTo(hit) : (ray.ray.intersectPlane(plano, v3p) ? o.distanceTo(v3p) : 1e9);
@@ -200,18 +213,24 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     let x = Math.round(hit.x * 2) / 2, z = Math.round(hit.z * 2) / 2, y, rot, muroCorto = false;
     if (pared) {
       // pegado al muro, mirando hacia afuera; a lo largo del muro queda completo dentro de la pared
-      const mitad = pl.w / 2, lado = nx ? pared.hd : pared.hw; muroCorto = lado < mitad;
-      if (nx) { x = pared.x + nx * (pared.hw + pl.d / 2 + .05); z = Math.min(pared.z + lado - mitad, Math.max(pared.z - lado + mitad, hit.z)); }
-      else { z = pared.z + nz * (pared.hd + pl.d / 2 + .05); x = Math.min(pared.x + lado - mitad, Math.max(pared.x - lado + mitad, hit.x)); }
+      const mitad = plano0 ? 1.8 : pl.w / 2, sale = plano0 ? 1.85 : pl.d / 2 + .05, lado = nx ? pared.hd : pared.hw; muroCorto = lado < mitad;
+      if (nx) { x = pared.x + nx * (pared.hw + sale); z = Math.min(pared.z + lado - mitad, Math.max(pared.z - lado + mitad, hit.z)); }
+      else { z = pared.z + nz * (pared.hd + sale); x = Math.min(pared.x + lado - mitad, Math.max(pared.x - lado + mitad, hit.x)); }
       rot = Math.atan2(nx, nz);
       const suelo = ciudad.piso(x, z);
-      y = Math.max(suelo, Math.min(pared.techo - pl.h, hy - pl.h / 2)); if (y < suelo + .6) y = suelo; // cerca del piso: se para en la calle
+      if (plano0) { y = Math.max(suelo, Math.min(pared.techo - .3, hy)); if (y < suelo + .6) y = suelo; } // acostado: repisa a la altura donde apuntes
+      else { y = Math.max(suelo, Math.min(pared.techo - pl.h, hy - pl.h / 2)); if (y < suelo + .6) y = suelo; } // cerca del piso: se para en la calle
     } else {
       // de frente a ti (en pasos de 90°) + lo que hayas girado
       rot = Math.round(Math.atan2(P.x - x, P.z - z) / (Math.PI / 2)) * Math.PI / 2 + giroExtra * Math.PI / 2;
       y = azotea ? azotea.techo : ciudad.piso(x, z);
     }
-    const gira = Math.abs(Math.sin(rot)) > .5, hw = (gira ? pl.d : pl.w) / 2, hd = (gira ? pl.w : pl.d) / 2;
+    if (azotea) { // en la azotea: si te pasas de la orilla, se recorre hacia dentro
+      const g = Math.abs(Math.sin(rot)) > .5, ax = plano0 ? 1.8 : (g ? pl.d : pl.w) / 2, az = plano0 ? 1.8 : (g ? pl.w : pl.d) / 2;
+      if (azotea.hw >= ax && azotea.hd >= az) { x = Math.min(azotea.x + azotea.hw - ax, Math.max(azotea.x - azotea.hw + ax, x)); z = Math.min(azotea.z + azotea.hd - az, Math.max(azotea.z - azotea.hd + az, z)); }
+    }
+    const gira = Math.abs(Math.sin(rot)) > .5; let hw = (gira ? pl.d : pl.w) / 2, hd = (gira ? pl.w : pl.d) / 2;
+    if (plano0) hw = hd = 1.8;
     let ok = true, motivo = '';
     if (muroCorto) { ok = false; motivo = 'EL MURO ES MUY ANGOSTO'; }
     else
@@ -222,7 +241,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     else if (hechos.some(h => !h.roto && h !== cargando && Math.abs(x - h.x) < hw + (h.w || 0) / 2 + .3 && Math.abs(z - h.z) < hd + (h.d || 0) / 2 + .3)) { ok = false; motivo = 'YA HAY ALGO AQUÍ'; }
     else if (Math.abs(P.x - x) < hw + .8 && Math.abs(P.z - z) < hd + .8 && Math.abs(P.y - y) < 3) { ok = false; motivo = 'MUY CERCA DE TI'; }
     else if (!alcanza(pl)) { ok = false; motivo = 'TE FALTA MATERIAL'; }
-    lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z), pared };
+    lugar = { x, z, y, rot, hw, hd, ok, motivo, d: Math.hypot(x - P.x, z - P.z), pared, acostado: plano0 };
     fant.visible = true; fant.position.set(x, y, z); fant.rotation.y = rot;
     const col = ok ? '#ffd60a' : '#ff4a4a'; fantM.color.set(col); fantC.color.set(col);
     fantM.opacity = .55 + Math.sin(performance.now() / 160) * .3;
@@ -231,7 +250,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     const pl = PLANOS[sel];
     if (!lugar) return pl.pared ? '<span>APUNTA AL PISO O A UN MURO</span>' : '<span>APUNTA AL PISO</span>';
     if (!lugar.ok) return `${pl.n}<br><span style="color:#ff6a6a">${lugar.motivo}</span>`;
-    return `${pl.n}${lugar.pared ? ' · EN EL MURO' : ''} · ${lugar.d.toFixed(0)} m<br><span>${tecla} = CONSTRUIR</span>`;
+    return `${pl.n}${lugar.pared ? ' · EN EL MURO' : lugar.acostado ? ' · ACOSTADO' : ''} · ${lugar.d.toFixed(0)} m<br><span>${tecla} = CONSTRUIR</span>`;
   }
 
   // ---------- construir ----------
@@ -255,7 +274,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     guarda(); pintaMats();
     const g = new THREE.Group(); g.position.set(lugar.x, lugar.y, lugar.z); g.rotation.y = lugar.rot; S.add(g);
     const giro = new THREE.Group(); g.add(giro);
-    const piezas = pl.piezas().map(([nombre, partes]) => {
+    const piezas = pl.piezas(lugar.acostado).map(([nombre, partes]) => {
       const meshes = partes.map(([geo, m, rol]) => {
         const mat = disolvente(M[m], m === 'rojo' ? '#ff6a6a' : '#7fdcff');
         const mesh = new THREE.Mesh(geo, mat); mesh.visible = false; (pl.gira?.includes(nombre) ? giro : g).add(mesh);
@@ -266,7 +285,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       return { nombre, meshes };
     });
     const n = piezas.length; let ultPieza = -1;
-    const o = materializable({ tipo: pl.tipo, x: lugar.x, z: lugar.z, base: lugar.y, w: lugar.hw * 2, d: lugar.hd * 2, h: pl.h, porSeg: 1.5, crecer: (u) => {
+    const o = materializable({ tipo: pl.tipo, x: lugar.x, z: lugar.z, base: lugar.y, w: lugar.hw * 2, d: lugar.hd * 2, h: lugar.acostado ? .4 : pl.h, porSeg: 1.5, crecer: (u) => {
       g.visible = u > .001;
       const k = u * n;
       piezas.forEach((p, i) => {
@@ -286,7 +305,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     // adentro de una casa o edificio no te rompes contra él (solo cuenta por fuera)
     if (pl.interior) o.hueco = (x, z) => { const [lx, lz] = aLocal(o, x, z); return Math.abs(lx) < o.gw - .4 && Math.abs(lz) < o.gd - .4; };
     if (pl.id === 'GRÚA') { o.giroY = 0; o.carro = 14; o.largo = 21; acomodaGrua(o); }
-    if (pl.id === 'PORTAL') { o.pared = lugar.pared; o.radio = 1e5; /* siempre encendido: la ciudad no lo apaga aunque esté lejos */ o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
+    if (pl.id === 'PORTAL') { o.pared = lugar.pared; o.acostado = lugar.acostado; o.radio = 1e5; /* siempre encendido: la ciudad no lo apaga aunque esté lejos */ o.hueco = () => true; enlaza(o); } // no se rompe al cruzarlo: solo con DESCOMPONER
     ciudad.objetos.push(o);
     ponCajas(o);
     hechos.push(o);
@@ -413,10 +432,16 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       const m = nucleo(o); if (m && o.u >= 1) m.mat.opacity = o.pareja ? .5 + Math.sin(ahora * 4 + o.x) * .15 : .18;
     }
     if (salida && Math.hypot(P.x - salida.x, P.z - salida.z) > 2.6) salida = null; // ya te alejaste del portal por el que saliste
-    const prev = previo; previo = { x: P.x, z: P.z };
+    const prev = previo; previo = { x: P.x, y: P.y, z: P.z };
     if (!activo || usando) return;
     for (const o of hechos) {
       if (o.tipo !== 'PORTAL' || o === salida || o === cargando || !vivo(o) || !vivo(o.pareja)) continue;
+      if (o.acostado) {
+        // acostado: entras al pisarlo o al caer dentro (aunque caigas muy rápido)
+        const r = Math.hypot(P.x - o.x, P.z - o.z), tope = o.base + 1.2;
+        const cae = prev && prev.y > tope && P.y <= tope && Math.hypot(prev.x - o.x, prev.z - o.z) < 1.6;
+        if (!(r < 1.35 && P.y > o.base - .6 && P.y < tope) && !cae) continue;
+      } else {
       if (P.y < o.base - .5 || P.y > o.base + 3.2) continue;
       const [lx, lz] = aLocal(o, P.x, P.z);
       let dentro = Math.abs(lx) < 1.25 && Math.abs(lz) < .5;
@@ -426,13 +451,15 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
         if (Math.sign(pz) !== Math.sign(lz) && Math.abs(pz) < 8) { const k = pz / (pz - lz), cx = px + (lx - px) * k; dentro = Math.abs(cx) < 1.25; }
       }
       if (!dentro) continue;
+      }
       // sales por el frente del otro portal, mirando hacia afuera
       const d = o.pareja; let x = d.x, z = d.z;
       let yS;
-      if (d.pared) { [x, z] = aMundo(d, 0, 2.2); yS = Math.max(ciudad.pisoEn(x, z, d.base + 1), d.base); }
+      if (d.acostado) { x = d.x; z = d.z; yS = d.base + .5; } // sales parado encima del otro portal
+      else if (d.pared) { [x, z] = aMundo(d, 0, 2.2); yS = Math.max(ciudad.pisoEn(x, z, d.base + 1), d.base); }
       else { for (const lejos of [2.2, 3.2, 1.6, 4.4]) { [x, z] = aMundo(d, 0, lejos); if (Math.abs(ciudad.pisoEn(x, z, d.base + 1) - d.base) < .6 && (d.base > .5 || libre(x, z))) break; } yS = ciudad.pisoEn(x, z, d.base + 1); }
       salida = d; sonido.efecto?.('reconst');
-      alPortal?.({ x, y: yS, z }, d.rotY, o, d);
+      alPortal?.({ x, y: yS, z }, d.acostado ? null : d.rotY, o, d);
       return;
     }
   }
@@ -475,7 +502,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   pintaMats();
   return {
     gana, apunta, info, construir, elegir, usar, control, accion, update,
-    siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1), girar,
+    siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1), girar, acostar,
     mostrar(on) { hPlanos.classList.toggle('ve', on); if (!on) fant.visible = false; },
     get inv() { return inv; }, get plano() { return PLANOS[sel]; }, get hechos() { return hechos; }, get usando() { return usando; }, get cargando() { return cargando; },
   };
