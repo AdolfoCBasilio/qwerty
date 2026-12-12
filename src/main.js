@@ -85,6 +85,7 @@ const construir = crearConstruir({ S, cam, ciudad, sonido, jugador: () => P, lib
   alPortal: (p, r) => { const v = t - tPortal < .5 ? Math.min(vy, vyPortal) : vy; teletransportar(p, 'portal'); if (r != null) { rumbo = r; camYaw = r + Math.PI; } if (p.caida) { vy = Math.min(v, -4); enPiso = false; altMax = P.y; } /* sigues cayendo */ if (!portalVisto) { portalVisto = true; bit.decirTexto('¡Cruzaste el portal! Entras aquí y sales allá.', 'emocionado'); } },
   alPortalSolo: () => setTimeout(() => bit.decirTexto('Pon otro portal y quedan conectados.', 'idea'), 2600),
   alPieza: (nombre, i, n) => bit.decirTexto(`${nombre}… (${i + 1}/${n})`, 'explicando'),
+  alConstruir: spec => multi.construyo(spec),
   alConstruido: (pl, o) => { juego.evento('construye', { id: pl.id, h: pl.h, o }, P); setTimeout(() => bit.decir('construido', pl.n.toLowerCase(), true), 300); } });
 let ka = 0; // 0 = cámara normal · 1 = apuntando (sobre el hombro)
 
@@ -419,7 +420,8 @@ function cielo(dt) {
   estrellas.position.copy(cam.position); estrellas.material.opacity = Math.max(0, noche - .3) / .7;
 }
 const yo = crearHolograma(S);
-const multi = crearMulti({ S, aviso }); // multijugador: salas por enlace (?sala=…)
+const multi = crearMulti({ S, aviso, alConstruir: (spec, quien, ya) => construir.remoto(spec, quien, ya), alRomper: k => ciudad.romperRemoto(k, t), mias: () => construir.mias() }); // multijugador: salas por enlace (?sala=…)
+ciudad.alRomper = k => multi.rompio(k); window.QWM = multi;
 // DUPLICAR: tres clones del holograma (sin luz propia) que te siguen en formación
 const clones = [[-2.4, -1.6], [2.4, -1.6], [0, -3.4]].map(([ox, oz]) => {
   const h = crearHolograma(S, { sinLuz: true }); h.raiz.visible = false; h.aparecer(0);

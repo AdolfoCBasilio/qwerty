@@ -291,11 +291,11 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   romper.duro = null; // lo último que no pudiste romper (para rebotar)
   function desintegrar(o, t) {
     if (o.roto) return false;
-    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; if (o.cajas) for (const c of o.cajas) c.off = true; suma(o); return true;
+    o.roto = t; o.espera = 25; o.prisa = 9; if (o.caja) o.caja.off = true; if (o.cajas) for (const c of o.cajas) c.off = true; suma(o); avisaRoto(o); return true;
   }
   function destruye(o, t, parts, espera) {
     if (o.roto) return false;
-    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; if (o.cajas) for (const c of o.cajas) c.off = true; suma(o); asustar(o.x, o.z, 14, t);
+    o.roto = t; o.espera = espera; o.prisa = 5; if (o.caja) o.caja.off = true; if (o.cajas) for (const c of o.cajas) c.off = true; suma(o); asustar(o.x, o.z, 14, t); avisaRoto(o);
     if (o.u > .3 && parts > 0) {
       const k = Math.min(parts, 40 + o.w * o.d * Math.min(o.h, 40) * .08);
       for (let i = 0; i < k; i++) fx.lanzar(o.x + (Math.random() - .5) * o.w, o.base + Math.random() * o.h, o.z + (Math.random() - .5) * o.d, 0, 0, 0, o.rojo || Math.random() < .2, true);
@@ -320,7 +320,18 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
-  return { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2 };
+  // ---------- multijugador: lo que se rompe aquí se rompe para todos ----------
+  // cada cosa fija de la ciudad tiene una clave (tipo + posición); lo construido usa su id. Autos y personas no se comparten.
+  let deOtro = false; const porClave = new Map();
+  const clave = o => o.nid ? 'c:' + o.nid : (o.tipo === 'AUTO' || o.tipo === 'PERSONA') ? null : o.tipo + '|' + Math.round(o.x * 2) + '|' + Math.round(o.z * 2) + '|' + Math.round(o.base);
+  function avisaRoto(o) { if (deOtro) return; const k = clave(o); if (k) api.alRomper?.(k); }
+  function romperRemoto(k, t) {
+    if (!porClave.size || k.startsWith('c:')) { porClave.clear(); for (const o of objetos) { const c = clave(o); if (c) porClave.set(c, o); } }
+    const o = porClave.get(k); if (!o || o.roto) return;
+    deOtro = true; try { destruye(o, t, 260, 20); } finally { deOtro = false; }
+  }
+  const api = { update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2, romperRemoto, alRomper: null };
+  return api;
 }
 
 

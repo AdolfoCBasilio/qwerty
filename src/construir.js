@@ -107,7 +107,7 @@ export const PLANOS = [
 const CLAVE = 'qwerty-materiales-v1';
 const INICIO = { concreto: 10, acero: 6, vidrio: 3, circuitos: 4 }; // BIT te regala lo justo para tu primera casa
 
-export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar, alPortal, alPortalSolo }) {
+export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar, alPortal, alPortalSolo, alConstruir }) {
   // ---------- inventario ----------
   let inv = { ...INICIO };
   try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g) inv = Object.assign({ concreto: 0, acero: 0, vidrio: 0, circuitos: 0 }, g); } catch (e) {}
@@ -284,6 +284,16 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     if (!lugar.ok) { aviso(`📐 ${lugar.motivo}`); sonido.efecto?.('bip'); return false; }
     for (const [k, n] of Object.entries(pl.costo)) inv[k] -= n;
     guarda(); pintaMats();
+    // la «receta» de lo construido: con ella los demás jugadores de la sala levantan lo mismo
+    const L = lugar, spec = { id: Math.random().toString(36).slice(2, 10), p: pl.id, x: +L.x.toFixed(2), y: +L.y.toFixed(2), z: +L.z.toFixed(2), rot: +L.rot.toFixed(4), hw: L.hw, hd: L.hd, acostado: !!L.acostado, bocaAbajo: !!L.bocaAbajo, pared: !!L.pared };
+    levantar(spec, 'yo');
+    alConstruir?.(spec);
+    return true;
+  }
+  // levanta una construcción a partir de su receta (tuya o de otro jugador: dueno = su id)
+  function levantar(spec, dueno) {
+    const pl = PLANOS.find(p => p.id === spec.p); if (!pl) return null;
+    const lugar = spec, remoto = dueno !== 'yo';
     const g = new THREE.Group(); g.position.set(lugar.x, lugar.y + (lugar.bocaAbajo ? .4 : 0), lugar.z); g.rotation.set(lugar.bocaAbajo ? Math.PI : 0, lugar.rot, 0); S.add(g);
     const giro = new THREE.Group(); g.add(giro);
     const piezas = pl.piezas(lugar.acostado).map(([nombre, partes]) => {
@@ -309,11 +319,11 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
       });
       if (o.armando) {
         const i = Math.min(n - 1, Math.floor(k));
-        if (i !== ultPieza && u < 1) { ultPieza = i; alPieza?.(piezas[i].nombre, i, n, o); sonido.punto?.(2 + i); }
-        if (u >= 1) { o.armando = false; o.dur = 1.2 + pl.h / 55; alConstruido?.(pl, o); }
+        if (i !== ultPieza && u < 1) { ultPieza = i; if (!remoto) { alPieza?.(piezas[i].nombre, i, n, o); sonido.punto?.(2 + i); } }
+        if (u >= 1) { o.armando = false; o.dur = 1.2 + pl.h / 55; if (!remoto) alConstruido?.(pl, o); }
       }
     } });
-    Object.assign(o, { armando: true, dur: Math.max(3, n * 1.1), construido: true, pl, g, giro, piezas, rotY: lugar.rot, gw: pl.w / 2, gd: pl.d / 2 });
+    Object.assign(o, { armando: true, dur: Math.max(3, n * 1.1), construido: true, pl, g, giro, piezas, rotY: lugar.rot, gw: pl.w / 2, gd: pl.d / 2, nid: spec.id, spec, dueno, remoto });
     // adentro de una casa o edificio no te rompes contra él (solo cuenta por fuera)
     if (pl.interior) o.hueco = (x, z) => { const [lx, lz] = aLocal(o, x, z); return Math.abs(lx) < o.gw - .4 && Math.abs(lz) < o.gd - .4; };
     if (pl.id === 'GRÚA') { o.giroY = 0; o.carro = 14; o.largo = 21; acomodaGrua(o); }
@@ -321,8 +331,8 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     ciudad.objetos.push(o);
     ponCajas(o);
     hechos.push(o);
-    sonido.efecto?.('reconst');
-    return true;
+    if (!remoto) sonido.efecto?.('reconst');
+    return o;
   }
 
   // ---------- USAR lo construido: manejar el auto, operar la grúa ----------
@@ -428,10 +438,10 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     m.mat.color.set(o.pareja ? o.color : '#5b6b7c'); m.ed.material.color.set(o.pareja ? o.color : '#7fdcff');
   }
   function enlaza(o) {
-    const solo = hechos.find(h => h !== o && h.tipo === 'PORTAL' && !h.roto && !h.pareja);
+    const solo = hechos.find(h => h !== o && h.tipo === 'PORTAL' && !h.roto && !h.pareja && h.dueno === o.dueno); // cada jugador une sus propios portales
     if (solo) { o.pareja = solo; solo.pareja = o; o.color = solo.color = COL_PORTAL[parejas++ % COL_PORTAL.length]; pintaPortal(solo); }
     pintaPortal(o);
-    if (!solo) alPortalSolo?.(o);
+    if (!solo && !o.remoto) alPortalSolo?.(o);
   }
   function desenlaza(o) { const q = o.pareja; o.pareja = null; if (q) { q.pareja = null; pintaPortal(q); } }
   let previo = null;
@@ -521,6 +531,9 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   pintaMats();
   return {
     gana, apunta, info, construir, elegir, usar, control, accion, update,
+    // multijugador: levantar lo que construyó otro jugador · mis construcciones vivas (para quien entra después)
+    remoto: (spec, dueno, ya) => { if (!spec || hechos.some(o => o.nid === spec.id)) return; const o = levantar(spec, dueno); if (o && ya) { o.armando = false; o.dur = 1.2 + o.pl.h / 55; } }, // ya = existía antes de que entraras: aparece rápido, sin armarse pieza por pieza
+    mias: () => hechos.filter(o => o.dueno === 'yo' && !o.roto).map(o => o.spec),
     siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1), girar, acostar,
     portalEn: (x, z, y) => hechos.some(o => o.tipo === 'PORTAL' && o.acostado && !o.bocaAbajo && o !== salida && vivo(o) && vivo(o.pareja) && Math.hypot(x - o.x, z - o.z) < 1.35 && Math.abs(o.base - y) < .7),
     mostrar(on) { hPlanos.classList.toggle('ve', on); if (!on) fant.visible = false; },

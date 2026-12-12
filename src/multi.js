@@ -1,5 +1,6 @@
 // MULTIJUGADOR · salas por enlace (?sala=X7K2) con Supabase Realtime (broadcast + presence).
 // Fase 1: ves a los demás moverse (posición, saltos, caídas, gigante) como hologramas de otro color con su nombre.
+// Fase 2: lo que alguien construye (portales incluidos) y lo que rompe aparece igual para todos; quien entra tarde recibe lo ya construido.
 // Gasto bajo: cada jugador manda su estado 8 veces por segundo y solo si se movió (o cada 2 s para seguir «vivo»).
 import * as THREE from 'three';
 import { crearHolograma } from './holograma.js';
@@ -9,7 +10,7 @@ const COLORES = ['#ff5a5a', '#ffb020', '#4dffa0', '#c38bff', '#ff7ad9', '#b6ff3b
 const HZ = 8, VIVO = 2, ADIOS = 6; // envíos por segundo · latido cuando estás quieto · segundos sin noticias = se fue
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export function crearMulti({ S, aviso }) {
+export function crearMulti({ S, aviso, alConstruir, alRomper, mias }) {
   const configurado = !!(SUPABASE_URL && SUPABASE_KEY);
   const limpia = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   let sala = limpia(new URLSearchParams(location.search).get('sala'));
@@ -17,6 +18,7 @@ export function crearMulti({ S, aviso }) {
   let nombre = localStorage.getItem('qwerty-nombre') || '';
   const otros = new Map();
   let canal = null, conectado = false, ultimo = 0, ultimoEstado = '', ultimoLatido = 0;
+  const rotos = new Set(); let ultRotos = 0; // lo que rompí y falta avisar (se manda en paquetes)
 
   // ---------- botón INVITAR (va en el marcador, debajo de los materiales) ----------
   const boton = document.createElement('button'); boton.id = 'invitar';
@@ -56,7 +58,13 @@ export function crearMulti({ S, aviso }) {
       const cli = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 20 } } });
       canal = cli.channel('qwerty-' + sala, { config: { broadcast: { self: false }, presence: { key: id } } });
       canal.on('broadcast', { event: 'p' }, ({ payload }) => recibir(payload));
-      canal.on('presence', { event: 'join' }, ({ key, newPresences }) => { if (key !== id) aviso(`👋 ${newPresences?.[0]?.n || 'ALGUIEN'} ENTRÓ A LA SALA`); });
+      canal.on('broadcast', { event: 'c' }, ({ payload: p }) => { if (p?.i !== id) for (const s of p?.l || []) alConstruir?.(s, p.i, !!p.ya); });
+      canal.on('broadcast', { event: 'r' }, ({ payload: p }) => { if (p?.i !== id) for (const k of p?.k || []) alRomper?.(k); });
+      canal.on('presence', { event: 'join' }, ({ key, newPresences }) => {
+        if (key === id) return;
+        aviso(`👋 ${newPresences?.[0]?.n || 'ALGUIEN'} ENTRÓ A LA SALA`);
+        mandaConstrucciones(); // el que llega ve lo que ya construimos
+      });
       canal.on('presence', { event: 'leave' }, ({ key }) => quitar(key, true));
       canal.subscribe(async st => {
         if (st === 'SUBSCRIBED') { conectado = true; await canal.track({ n: nombre || 'JUGADOR' }); aviso(`🌐 SALA ${sala} · CONECTADO`); pintaBoton(); }
@@ -65,6 +73,13 @@ export function crearMulti({ S, aviso }) {
     } catch (e) { console.warn('multijugador', e); aviso('👥 NO SE PUDO CONECTAR'); canal = null; }
   }
   if (sala) conectar(); // entraste con un enlace de invitación
+  function mandaConstrucciones() {
+    const l = mias?.() || [];
+    for (let i = 0; i < l.length; i += 40) canal?.send({ type: 'broadcast', event: 'c', payload: { i: id, l: l.slice(i, i + 40), ya: 1 } });
+  }
+  // lo que construyes o rompes se avisa a la sala
+  function construyo(spec) { if (conectado) canal.send({ type: 'broadcast', event: 'c', payload: { i: id, l: [spec] } }); }
+  function rompio(k) { if (conectado) rotos.add(k); }
 
   // ---------- los demás ----------
   function colorDe(k) { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORES[Math.abs(h) % COLORES.length]; }
@@ -108,6 +123,11 @@ export function crearMulti({ S, aviso }) {
         canal.send({ type: 'broadcast', event: 'p', payload: est });
       }
     }
+    // lo roto se manda en paquetes cada 0.2 s (una bomba rompe cientos de cosas: van juntas)
+    if (conectado && rotos.size && ahora - ultRotos > .2) {
+      ultRotos = ahora; const k = [...rotos].slice(0, 400); for (const x of k) rotos.delete(x);
+      canal.send({ type: 'broadcast', event: 'r', payload: { i: id, k } });
+    }
     // mover a los demás suavemente hacia su última posición
     for (const [k, o] of otros) {
       if (ahora - o.visto > ADIOS) { quitar(k, true); continue; }
@@ -120,5 +140,5 @@ export function crearMulti({ S, aviso }) {
       o.nom.position.set(o.x, o.y + 2.35 * o.e, o.z);
     }
   }
-  return { update, invitar, get sala() { return sala; }, get conectado() { return conectado; }, get jugadores() { return otros.size + 1; } };
+  return { update, invitar, construyo, rompio, get sala() { return sala; }, get conectado() { return conectado; }, get jugadores() { return otros.size + 1; } };
 }
