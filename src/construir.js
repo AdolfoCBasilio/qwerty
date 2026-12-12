@@ -522,6 +522,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
   return {
     gana, apunta, info, construir, elegir, usar, control, accion, update,
     siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1), girar, acostar,
+    portalEn: (x, z, y) => hechos.some(o => o.tipo === 'PORTAL' && o.acostado && !o.bocaAbajo && o !== salida && vivo(o) && vivo(o.pareja) && Math.hypot(x - o.x, z - o.z) < 1.35 && Math.abs(o.base - y) < .7),
     mostrar(on) { hPlanos.classList.toggle('ve', on); if (!on) fant.visible = false; },
     get inv() { return inv; }, get plano() { return PLANOS[sel]; }, get hechos() { return hechos; }, get usando() { return usando; }, get cargando() { return cargando; },
   };

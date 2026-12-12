@@ -81,7 +81,7 @@ juego.dice = (g, x) => bit.decir(g, x);
 let portalVisto = false;
 const construir = crearConstruir({ S, cam, ciudad, sonido, jugador: () => P, libre: (x, z) => !choca(x, z),
   alUsar: (o, sale) => { if (o) { poder.cancelar(); if (escMeta > 1) alternarGigante(); aviso(o.tipo === 'AUTO' ? '🚗 MANEJANDO' : '🏗 OPERANDO LA GRÚA'); bit.decirTexto(o.tipo === 'AUTO' ? '¡Tu auto! Acelera con cuidado.' : 'Baja el gancho y agarra lo que construiste.', 'feliz'); } else if (sale) { P.set(sale.x, sale.y, sale.z); vy = 0; enPiso = true; velAct = 0; } }, aviso: txt => aviso(txt), flota: (...a) => juego.flota(...a), MOVIL,
-  alPortal: (p, r) => { const v = vy; teletransportar(p, 'portal'); if (r != null) { rumbo = r; camYaw = r + Math.PI; } if (p.caida) { vy = Math.min(v, -4); enPiso = false; altMax = P.y; } /* sigues cayendo */ if (!portalVisto) { portalVisto = true; bit.decirTexto('¡Cruzaste el portal! Entras aquí y sales allá.', 'emocionado'); } },
+  alPortal: (p, r) => { const v = t - tPortal < .5 ? Math.min(vy, vyPortal) : vy; teletransportar(p, 'portal'); if (r != null) { rumbo = r; camYaw = r + Math.PI; } if (p.caida) { vy = Math.min(v, -4); enPiso = false; altMax = P.y; } /* sigues cayendo */ if (!portalVisto) { portalVisto = true; bit.decirTexto('¡Cruzaste el portal! Entras aquí y sales allá.', 'emocionado'); } },
   alPortalSolo: () => setTimeout(() => bit.decirTexto('Pon otro portal y quedan conectados.', 'idea'), 2600),
   alPieza: (nombre, i, n) => bit.decirTexto(`${nombre}… (${i + 1}/${n})`, 'explicando'),
   alConstruido: (pl, o) => { juego.evento('construye', { id: pl.id, h: pl.h, o }, P); setTimeout(() => bit.decir('construido', pl.n.toLowerCase(), true), 300); } });
@@ -712,6 +712,7 @@ let jugando = false, t = 0, last = performance.now(), velAct = 0;
 // salto: mientras más tiempo dejes presionado ESPACIO, más alto saltas
 // presionado = sigues subiendo sin límite (va acelerando hasta 18 m/s); al soltar, caes
 const SALTO = { v0: 9.5, g: 30, empuje: 34, subeMax: 26, caeMax: 55, caida: 26, techo: 160 }; // salto ágil; caída con gravedad real (antes flotaba despacio)
+let vyPortal = 0, tPortal = -9;
 let vy = 0, enPiso = true, sostenido = 0, espacioAntes = false, aterriza = 0, altMax = 0, ultimoSalto = 0;
 const PLANEO = 3.2; // al soltar Espacio en el aire bajas flotando a esta velocidad (Q = bajar rápido)
 let temblor = 0, pasoF = 0;
@@ -856,12 +857,16 @@ function loop(now) {
     else {
       // soltar Espacio corta la subida (salto corto si apenas tocas); luego cae con gravedad y más rápido al bajar
       if (vy > 4 && espacioSuelto) vy *= .55;
-      if (rapido) vy = Math.max(-SALTO.caeMax, vy - SALTO.g * 2.4 * dt);   // Q: en picada
-      else vy = Math.max(-SALTO.caida, vy - SALTO.g * (vy < 0 ? 1.35 : 1) * dt);
+      // sin tope de velocidad al caer: mientras más caes, más rápido vas (los portales no la frenan)
+      if (rapido) vy = vy - SALTO.g * 2.4 * dt;   // Q: en picada
+      else vy = vy - SALTO.g * (vy < 0 ? 1.35 : 1) * dt;
       planea = !rapido && vy < -6;
     }
     P.y = Math.min(SALTO.techo, P.y + vy * dt); altMax = Math.max(altMax, P.y);
-    if (P.y <= suelo && vy <= 0) {
+    if (P.y <= suelo && vy <= 0 && construir.portalEn(P.x, P.z, suelo)) {
+      // caíste en un portal acostado: no es un aterrizaje, guardas tu velocidad para salir por el otro
+      vyPortal = vy; tPortal = t; P.y = suelo; vy = 0; enPiso = true; altMax = P.y;
+    } else if (P.y <= suelo && vy <= 0) {
       const caida = altMax - suelo, fuerza = Math.min(1, Math.max(caida / 45, -vy / 30));
       aterriza = Math.min(1, .3 + Math.min(-vy, 30) * .025); P.y = suelo; vy = 0; enPiso = true; ultimoSalto = altMax;
       if (caida > 2.5 && rapido) {
@@ -986,7 +991,7 @@ function loop(now) {
   // HUD
   hDist.textContent = recorrido.toFixed(0).padStart(4, '0') + ' m';
   hSalto.textContent = P.y.toFixed(1) + ' m';
-  hVel.textContent = (velAct * 3.6).toFixed(0).padStart(2, '0') + ' km/h';
+  hVel.textContent = (Math.hypot(velAct, enPiso ? 0 : vy) * 3.6).toFixed(0).padStart(2, '0') + ' km/h'; // cayendo cuenta también la caída
   const cx = Math.floor((P.x + MITAD) / PASO), cz = Math.floor((P.z + MITAD) / PASO);
   hZona.textContent = `SECTOR ${String.fromCharCode(65 + cx)}-${cz + 1} · ${NOMBRE_ZONA[ciudad.zonaEn(P.x, P.z)]}`;
   hHora.textContent = String(Math.floor(hora)).padStart(2, '0') + ':' + String(Math.floor(hora % 1 * 60)).padStart(2, '0');
