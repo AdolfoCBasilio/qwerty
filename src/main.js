@@ -712,7 +712,7 @@ let jugando = false, t = 0, last = performance.now(), velAct = 0;
 // salto: mientras más tiempo dejes presionado ESPACIO, más alto saltas
 // presionado = sigues subiendo sin límite (va acelerando hasta 18 m/s); al soltar, caes
 const SALTO = { v0: 9.5, g: 30, empuje: 34, subeMax: 26, caeMax: 55, caida: 26, techo: 160 }; // salto ágil; caída con gravedad real (antes flotaba despacio)
-let vyPortal = 0, tPortal = -9;
+let vyPortal = 0, tPortal = -9, impulso = 0; // impulso: lo que ganas corriendo sin parar (sin tope)
 let vy = 0, enPiso = true, sostenido = 0, espacioAntes = false, aterriza = 0, altMax = 0, ultimoSalto = 0;
 const PLANEO = 3.2; // al soltar Espacio en el aire bajas flotando a esta velocidad (Q = bajar rápido)
 let temblor = 0, pasoF = 0;
@@ -780,13 +780,15 @@ function loop(now) {
   if (construir.usando) { ix = 0; iz = 0; }
   const m = Math.min(1, Math.hypot(ix, iz));
   // tres velocidades: caminar · correr (Shift) · TURBO (Command, mucho más rápido)
-  // dos velocidades: caminar · correr con Shift (rápido: 86 km/h)
+  // dos velocidades: caminar · correr con Shift (empieza en 86 km/h y sigue acelerando mientras no pares: sin tope)
   const corre = jugando && (K.ShiftLeft || K.ShiftRight || (joy.activo && Math.hypot(joy.x, joy.y) > .9));
   const turbo = corre;
   if (lentoT > 0) lentoT -= dtR;
   // láser dorado: te frena de golpe al 35 % y en ~2 s se te pasa poco a poco
   const freno = 1 - .65 * Math.min(1, Math.max(0, lentoT) / .9);
-  const velMeta = m * (corre ? 24 : 4.2) * (1 + (esc - 1) * .25) * freno; // gigante: pasos más largos
+  if (jugando && corre && m > .5 && velAct > 20) impulso += dtR * 6; // +21 km/h cada segundo que sigues corriendo
+  else impulso = Math.max(0, impulso - dtR * 40);                    // si sueltas o paras, lo pierdes rápido
+  const velMeta = m * (corre ? 24 + impulso : 4.2) * (1 + (esc - 1) * .25) * freno; // gigante: pasos más largos
   velAct += (velMeta - velAct) * Math.min(1, dt * (corre ? 4 : 8));
   // EMBESTIDA: corre 2 s a toda velocidad sin parar y se carga (fuerza 3); se pierde si te detienes o chocas con algo más duro
   if (jugando && corre && velAct > 18 && enPiso) {
@@ -798,7 +800,7 @@ function loop(now) {
     : emb ? '⚡ EMBESTIDA LISTA · ROMPE EDIFICIOS BAJOS' : embCarga > .02 ? 'NO PARES… CARGANDO EMBESTIDA ' + Math.round(embCarga * 100) + ' %' : 'CORRE SIN PARAR PARA CARGAR LA EMBESTIDA';
   if (hEmbT.textContent !== txtEmb) hEmbT.textContent = txtEmb;
   // cámara: se abre el ángulo y sube un poco con la velocidad (sensación de rapidez)
-  const fovMeta = 58 + Math.max(0, velAct - 8.5) * .9;
+  const fovMeta = Math.min(105, 58 + Math.max(0, velAct - 8.5) * .9);
   const enObra = poder.modo.id === 'CONSTRUIR' && poder.activa;
   if (activaAntes && !poder.activa) kaHold = .5; activaAntes = poder.activa; if (kaHold > 0) kaHold -= dtR;
   const kaMeta = poder.activa ? (enObra ? .45 : 1) : kaHold > 0 ? ka : 0;
@@ -823,15 +825,20 @@ function loop(now) {
       // algo apenas más duro (un auto sin ir a tope): solo te frena, sin rebote
       if (duro && velAct > 12 && ciudad.dureza(duro) <= 2) { velAct += (6 - velAct) * Math.min(1, dt * 3); } // un auto: te frena suave
       else if (duro && velAct > 12 && t > reboteT) {
-        reboteT = t + .6; emb = false; embCarga = 0; // sin empujón ni frenazo: solo chispas leves (lo otro mareaba)
+        reboteT = t + .6; emb = false; embCarga = 0; impulso = 0; // sin empujón ni frenazo: solo chispas leves (lo otro mareaba)
         for (let k = 0; k < 7; k++) ciudad.fx.lanzar(fx + (Math.random() - .5) * 1.5, P.y + .5 + Math.random() * 1.8, fz + (Math.random() - .5) * 1.5, 0, 0, 0, false, true);
         const d = ciudad.dureza(duro), nec = d - (esc > 2 ? 2 : 0); sonido.choque?.(d);
         if (performance.now() - avisoDuroT > 2500) { avisoDuroT = performance.now(); bit.decir(d >= 5 ? 'duro5' : 'duro', d); aviso(`🛡 ${duro.tipo} · DUREZA ${d} — ${nec <= 2 ? 'CORRE A TODA VELOCIDAD' : nec <= 3 ? 'CARGA LA EMBESTIDA' : nec <= 4 ? 'CAE DESDE MUY ALTO O HAZTE GIGANTE' : 'HAZTE GIGANTE O USA LA BOMBA'}`); }
       }
     }
-    const bx = choca(P.x + dx, P.z), bz = choca(P.x, P.z + dz);
-    if (!bx) P.x += dx; if (!bz) P.z += dz;
-    if (bx && bz) velAct += (0 - velAct) * Math.min(1, dt * 3); // contra una pared: frena suave, sin saltos
+    // a mucha velocidad avanza en pasos cortos para no atravesar paredes
+    const pasos = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 1.2)); let bx = false, bz = false;
+    for (let k = 0; k < pasos; k++) {
+      bx = choca(P.x + dx / pasos, P.z); bz = choca(P.x, P.z + dz / pasos);
+      if (!bx) P.x += dx / pasos; if (!bz) P.z += dz / pasos;
+      if (bx && bz) break;
+    }
+    if (bx && bz) { velAct += (0 - velAct) * Math.min(1, dt * 3); impulso = 0; } // contra una pared: frena suave, sin saltos
     recorrido += Math.hypot(dx, dz);
   }
   // la cámara se va colocando detrás del holograma cuando caminas
