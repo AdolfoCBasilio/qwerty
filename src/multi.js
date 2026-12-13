@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { crearHolograma } from './holograma.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './multi-config.js';
+import { cerca } from './ciudad.js';
 
 const COLORES = ['#ffb020', '#4dffa0', '#c38bff', '#ff7ad9', '#b6ff3b', '#ffe14d', '#ff8a3d'];
 const HZ = 8, VIVO = 2, ADIOS = 6; // envíos por segundo · latido cuando estás quieto · segundos sin noticias = se fue
@@ -163,24 +164,25 @@ export function crearMulti({ S, aviso, alConstruir, alRomper, mias, ciudad }) {
       o.x += (o.tx - o.x) * f; o.y += (o.ty - o.y) * f; o.z += (o.tz - o.z) * f;
       let d = o.tr - o.r; d = Math.atan2(Math.sin(d), Math.cos(d)); o.r += d * f;
       o.u = Math.min(1, o.u + dt * 1.5); o.h.aparecer(o.u);
-      o.h.raiz.position.set(o.x, o.y, o.z); o.h.raiz.rotation.y = o.r; o.h.raiz.scale.setScalar(o.e);
+      const vx = cerca(o.x, yo.x), vz = cerca(o.z, yo.z); // mundo sin orillas: en la copia más cercana a ti
+      o.h.raiz.position.set(vx, o.y, vz); o.h.raiz.rotation.y = o.r; o.h.raiz.scale.setScalar(o.e);
       o.h.update(t, dt, o.v / o.e, !!o.c, { turbo: !!o.c, aire: !!o.a, vy: o.vy, alto: o.al, aterriza: 0, planea: !!o.a && o.vy < -6 });
-      o.nom.position.set(o.x, o.y + 2.35 * o.e, o.z);
+      o.nom.position.set(vx, o.y + 2.35 * o.e, vz);
       // su haz de luz
       const a = o.apunta; o.haz.visible = o.anillo.visible = o.caja.visible = o.rayo.visible = false;
       if (a) {
         let px, py, pz;
         if (a.length === 5) { // columna de luz + anillo en el piso
-          const [c, x, y, z, R] = a, late = 1 + Math.sin(t * 8) * .06;
+          const [c, x0, y, z0, R] = a, x = cerca(x0, yo.x), z = cerca(z0, yo.z), late = 1 + Math.sin(t * 8) * .06;
           o.anillo.visible = o.haz.visible = true; o.anillo.material.color.set(c); o.haz.material.color.set(c);
           o.anillo.position.set(x, y + .08, z); o.anillo.scale.setScalar(R * late);
           o.haz.position.set(x, y + 15, z); o.haz.scale.set(R * .6, 1, R * .6); px = x; py = y; pz = z;
         } else { // caja alrededor de lo que va a descomponer
-          const [c, x, b, z, w, hh, d] = a; o.caja.visible = true; o.caja.material.color.set(c);
+          const [c, x0, b, z0, w, hh, d] = a, x = cerca(x0, yo.x), z = cerca(z0, yo.z); o.caja.visible = true; o.caja.material.color.set(c);
           o.caja.position.set(x, b + hh / 2, z); o.caja.scale.set(w * 1.04, hh * 1.04, d * 1.04); px = x; py = b + hh / 2; pz = z;
         }
         // rayo desde su pecho hasta donde apunta
-        mano.set(o.x, o.y + 1.3 * o.e, o.z); fin.set(px, py, pz); const L = mano.distanceTo(fin);
+        mano.set(vx, o.y + 1.3 * o.e, vz); fin.set(px, py, pz); const L = mano.distanceTo(fin);
         if (L > .5) { o.rayo.visible = true; o.rayo.material.color.set(a[0]); o.rayo.position.copy(mano).lerp(fin, .5); o.rayo.scale.set(1, L, 1); o.rayo.quaternion.setFromUnitVectors(arriba, fin.sub(mano).normalize()); }
       }
     }

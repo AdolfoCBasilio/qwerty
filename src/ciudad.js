@@ -7,6 +7,12 @@ export const CALLE = 10;       // ancho de calle
 export const N = 9;            // manzanas por lado
 export const PASO = BLOQUE + CALLE;
 export const MITAD = (N * PASO) / 2;
+// MUNDO SIN ORILLAS: la ciudad se repite cada VUELTA metros (la orilla cae a media calle, así que empata sola).
+// La lógica vive en coordenadas «canónicas» (-MITAD…MITAD); lo que se dibuja se pone en la copia más cercana a ti.
+export const VUELTA = N * PASO;
+export const envD = d => d - VUELTA * Math.round(d / VUELTA); // diferencia más corta dando la vuelta al mundo
+export const envC = x => envD(x);                              // posición canónica
+export const cerca = (x, ref) => ref + envD(x - ref);          // la copia de x más cercana a ref
 
 function rnd(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
 
@@ -30,7 +36,7 @@ function texSuelo() {
   x.strokeStyle = 'rgba(56,189,248,.22)'; x.lineWidth = 1;
   for (let i = 0; i <= 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); }
   x.strokeStyle = 'rgba(56,189,248,.5)'; x.lineWidth = 2; x.strokeRect(0, 0, 256, 256);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(N * PASO / 8, N * PASO / 8); t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3 * N * PASO / 18, 3 * N * PASO / 18); t.anisotropy = 8; return t; // celdas de 18 m: empatan con la vuelta del mundo
 }
 
 // Escala las UV de una caja para que las ventanas tengan tamaño real (una ventana ≈ 0.5 m)
@@ -60,7 +66,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const edificios = []; const cajas = [];
 
   // suelo con retícula CAD
-  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(N * PASO + 400, N * PASO + 400),
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(3 * N * PASO, 3 * N * PASO, 162, 162), /* cuadritos de 6 m: así se curva parejo con el horizonte de planeta */
     new THREE.MeshStandardMaterial({ color: '#0a0f16', roughness: .7, metalness: .2, map: texSuelo(), envMapIntensity: .25 }));
   suelo.rotation.x = -Math.PI / 2; grupo.add(suelo);
 
@@ -130,6 +136,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const faros = [];
 
   const fx = crearParticulas(scene);
+  const yoRef = { x: 0, z: 0 }; fx.cerca = (v, eje) => cerca(v, yoRef[eje]); // las partículas salen donde las ves
   const LUZ = { noche: 1, neon: 1, t: 0 }; // lo controla el ciclo de día y noche
   const objetos = []; // todo lo que se materializa
   const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -197,7 +204,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     }
   }
   // ¿el punto está dentro del túnel de un refugio? (m = margen hacia adentro, para el cuerpo del jugador)
-  const enTunel = (c, x, z, m = 0) => { const T = c.tunel; if (!T) return false; return T.nx ? (x > T.x0 && x < T.x1 && z > T.z0 + m && z < T.z1 - m) : (x > T.x0 + m && x < T.x1 - m && z > T.z0 && z < T.z1); };
+  const enTunel = (c, x, z, m = 0) => { const T = c.tunel; if (!T) return false; x = c.x + envD(x - c.x); z = c.z + envD(z - c.z); return T.nx ? (x > T.x0 && x < T.x1 && z > T.z0 + m && z < T.z1 - m) : (x > T.x0 + m && x < T.x1 - m && z > T.z0 && z < T.z1); };
   // qué tan adentro del edificio estás (metros pasando la puerta)
   const fondoTunel = (T, x, z) => -((x - T.fx) * T.nx + (z - T.fz) * T.nz);
 
@@ -219,6 +226,8 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   }
 
   extras({ scene, grupo, r, objetos, cajas, fx, LUZ, arboles, chimeneas, tanques, gruas });
+  // todo lo fijo de la ciudad: cada cuadro se coloca en la copia más cercana al jugador (el suelo es grande y se queda)
+  const fijos = grupo.children.filter(o => o !== suelo).map(o => ({ o, x: o.position.x, z: o.position.z }));
   const trafico = crearTrafico(grupo, objetos, r, ligero);
 
   // partículas de datos que suben
@@ -231,13 +240,15 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const RADIO = ligero ? 70 : 90; // a esta distancia los edificios se materializan
   function update(t, dt, jugador, alConstruir) {
     LUZ.t = t;
+    yoRef.x = jugador.x; yoRef.z = jugador.z;
+    for (const f of fijos) { f.o.position.x = cerca(f.x, jugador.x); f.o.position.z = cerca(f.z, jugador.z); }
     for (const f of refugios) { f.vivo = !f.b.obj.roto && f.b.u > .6; f.g.visible = f.vivo; if (f.vivo) f.p.material.opacity = .25 + Math.sin(t * 3) * .1; }
     // onda expansiva en camino: cada cosa se rompe cuando el frente de la onda la alcanza
     for (let i = cola.length - 1; i >= 0; i--) if (t >= cola[i].cuando) { const c = cola[i]; destruye(c.o, t, c.parts, c.espera); cola.splice(i, 1); }
     trafico.update(t, dt, vida); for (let i = vida.sustos.length - 1; i >= 0; i--) if (t - vida.sustos[i].t > .4) vida.sustos.splice(i, 1);
     const radio = RADIO + Math.max(0, jugador.y) * 2; // desde arriba se materializa más ciudad
     for (const o of objetos) {
-      const dist = Math.hypot(o.x - jugador.x, o.z - jugador.z), antes = o.u;
+      const dist = Math.hypot(envD(o.x - jugador.x), envD(o.z - jugador.z)), antes = o.u;
       // lo destruido se reconstruye solo después de 20 s, cuando ya estás lejos
       if (o.roto && !o.construido && !o.titere && t - o.roto > (o.espera || 20) && dist > 35 && lejosDeOtros(o)) { o.roto = 0; o.prisa = 1; if (o.caja) o.caja.off = false; }
       animar(o, !o.roto && !o.sobra && dist < radio * (o.radio || 1) ? 1 : 0, dt, fx);
@@ -247,7 +258,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     fx.update(t);
     for (const { f, fase, b } of faros) f.visible = b.u > .98 && Math.sin(t * 2.4 + fase) > .2;
     const a = pg.attributes.position.array;
-    for (let i = 0; i < NP; i++) { a[i * 3 + 1] += sp[i] * dt; if (a[i * 3 + 1] > 60) a[i * 3 + 1] = 0; }
+    for (let i = 0; i < NP; i++) { a[i * 3 + 1] += sp[i] * dt; if (a[i * 3 + 1] > 60) a[i * 3 + 1] = 0; a[i * 3] = cerca(a[i * 3], jugador.x); a[i * 3 + 2] = cerca(a[i * 3 + 2], jugador.z); }
     pg.attributes.position.needsUpdate = true;
   }
 
@@ -256,14 +267,14 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     return (u > m && u < PASO - m && v > m && v < PASO - m) ? .25 : 0; }
   // altura del piso contando las azoteas: sobre un edificio, el piso es su techo
   // las cajas con «base» (losas de lo que construyes) solo son piso si estás encima de ellas: adentro se camina por debajo
-  function pisoEn(x, z, y = 1e9) { let m = -1e9; for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3 && !(c.base && y < c.base - .1) && !enTunel(c, x, z)) m = Math.max(m, c.techo); return m > -1e9 ? m : piso(x, z); }
+  function pisoEn(x, z, y = 1e9) { x = envC(x); z = envC(z); let m = -1e9; for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3 && !(c.base && y < c.base - .1) && !enTunel(c, x, z)) m = Math.max(m, c.techo); return m > -1e9 ? m : piso(x, z); }
   // ---------- destrucción ----------
   // rompe lo que toque un círculo (x, z, radio) a la altura y: se deshace en cubitos y estalla en partículas
   function romper(x, z, y, radio, t, alto = 1.8, fuerza = 9) {
     let n = 0; romper.duro = null;
     for (const o of objetos) {
-      if (o.roto || o.u < .3 || o.intocable || (o.hueco && o.hueco(x, z))) continue;
-      const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2);
+      if (o.roto || o.u < .3 || o.intocable || (o.hueco && o.hueco(cerca(x, o.x), cerca(z, o.z)))) continue;
+      const ex = Math.max(0, Math.abs(envD(x - o.x)) - o.w / 2), ez = Math.max(0, Math.abs(envD(z - o.z)) - o.d / 2);
       if (ex * ex + ez * ez > radio * radio) continue;
       if (y > o.base + o.h - .05 || y + alto < o.base) continue;
       if (dureza(o) > fuerza) { if (!romper.duro || dureza(o) > dureza(romper.duro)) romper.duro = o; continue; }
@@ -276,7 +287,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   // y cualquier destrucción asusta a la gente cercana
   const vida = { x: 0, z: 0, miedoR: 0, obst: [], sustos: [], pitar: null, t: 0, otros: [] }; // otros: dónde están los demás jugadores de la sala
   // multijugador: lo roto solo se vuelve a armar cuando NINGÚN jugador está cerca (así todos lo ven igual)
-  const lejosDeOtros = o => vida.otros.every(q => Math.hypot(o.x - q.x, o.z - q.z) > 35);
+  const lejosDeOtros = o => vida.otros.every(q => Math.hypot(envD(o.x - q.x), envD(o.z - q.z)) > 35);
   function asustar(x, z, R, t = LUZ.t) {
     for (const s of vida.sustos) if (Math.hypot(s.x - x, s.z - z) < 8 && t - s.t < .3) { s.R = Math.max(s.R, R); return; }
     if (vida.sustos.length < 24) vida.sustos.push({ x, z, R, t });
@@ -311,7 +322,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     let lista = [];
     for (const o of objetos) {
       if (o.roto || (!cuota && o.u < .3) || dureza(o) > fuerza) continue;
-      const ex = Math.max(0, Math.abs(x - o.x) - o.w / 2), ez = Math.max(0, Math.abs(z - o.z) - o.d / 2), d = Math.hypot(ex, ez);
+      const ex = Math.max(0, Math.abs(envD(x - o.x)) - o.w / 2), ez = Math.max(0, Math.abs(envD(z - o.z)) - o.d / 2), d = Math.hypot(ex, ez);
       if (!cuota && (d > R || y > o.base + o.h - .05 || y + alto < o.base)) continue;
       lista.push([o, d]);
     }
@@ -319,7 +330,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     for (const [o, d] of lista) cola.push({ o, cuando: t + D * (1 - Math.cbrt(Math.max(0, 1 - d / R))), parts: cuota ? 30 : 300, espera: cuota ? 28 + Math.random() * 16 : 20 });
     return { n: lista.length, R };
   }
-  function zonaEn(x, z) { const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
+  function zonaEn(x, z) { x = envC(x); z = envC(z); const i = Math.floor((x + MITAD) / PASO), j = Math.floor((z + MITAD) / PASO); return zonaDe(Math.max(0, Math.min(N - 1, i)), Math.max(0, Math.min(N - 1, j))); }
   // ciclo de día y noche: noche 0 = pleno día, 1 = noche; neon = brillo de las líneas
   function luz(noche) { LUZ.noche = noche; LUZ.neon = .55 + .45 * noche; pasto.emissiveIntensity = .2 + .4 * noche; }
   // ---------- multijugador: lo que se rompe aquí se rompe para todos ----------
@@ -340,7 +351,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     }
   }
   const rotosActuales = () => objetos.filter(o => o.roto && !o.construido && !o.mi).map(clave).filter(Boolean);
-  const api = { traficoEstado: () => trafico.estado(), traficoAplicar, limitarTrafico: (a, p) => trafico.limitar(a, p), rotosActuales, update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: MITAD - 2, romperRemoto, alRomper: null };
+  const api = { traficoEstado: () => trafico.estado(), traficoAplicar, limitarTrafico: (a, p) => trafico.limitar(a, p), rotosActuales, update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: 1e9 /* sin orillas */, romperRemoto, alRomper: null };
   return api;
 }
 
@@ -531,16 +542,16 @@ function crearTrafico(grupo, objetos, r, ligero) {
       const sAnt = c.s;
       c.o.titere = c.titereT !== undefined && t - c.titereT < 1.5 && t >= c.titereT;
       if (c.o.titere) { // lo mueve el anfitrión: sigue su posición con suavidad (y adivina entre mensaje y mensaje)
-        c.sMeta += c.vsRem * dt; const d = c.sMeta - c.s;
-        if (Math.abs(d) > 8) c.s = c.sMeta; else c.s += d * Math.min(1, dt * 5);
+        c.sMeta += c.vsRem * dt; const d = envD(c.sMeta - c.s);
+        if (Math.abs(d) > 8) c.s = envC(c.sMeta); else c.s += d * Math.min(1, dt * 5);
         const v = Math.abs(c.vsRem), dir = Math.sign(c.vsRem) || c.dir;
         if (c.persona) { c.vAnim = v; c.g.rotation.y = c.rotRem ?? c.g.rotation.y; }
         else { c.vAct = v; c.g.rotation.y = c.eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI); }
       } else if (c.persona) persona(c, t, dt, J); else auto(c, t, dt, J);
       c.vs = dt > 0 && Math.abs(c.s - sAnt) < 30 ? (c.s - sAnt) / dt : 0;
-      if (c.s > LIM) { c.s = -LIM; c.o.u = 0; } else if (c.s < -LIM) { c.s = LIM; c.o.u = 0; }
+      if (c.s > MITAD) c.s -= VUELTA; else if (c.s < -MITAD) c.s += VUELTA; // sin orillas: sigue de largo y sale del otro lado
       const x = c.eje === 'x' ? c.s : c.calle + c.carril, z = c.eje === 'x' ? c.calle + c.carril : c.s;
-      c.g.position.set(x, 0, z); c.o.x = x; c.o.z = z;
+      c.g.position.set(cerca(x, J.x), 0, cerca(z, J.z)); c.o.x = x; c.o.z = z;
     }
   }
   // AUTOS: frenan si tienes algo enfrente (tú, tus clones o un robot) y respetan al de adelante: así se forma la fila
@@ -548,14 +559,14 @@ function crearTrafico(grupo, objetos, r, ligero) {
     if (c.v0 === undefined) { c.v0 = c.v; c.vAct = c.v; c.pita = 0; }
     let hueco = 1e9, porTi = false;
     for (const o of filas.get(c.eje + c.calle + '|' + c.dir) || []) {
-      if (o === c) continue; const d = (posA(o) - c.s) * c.dir; if (d > 0 && d < hueco) hueco = d;
+      if (o === c) continue; const d = envD(posA(o) - c.s) * c.dir; if (d > 0 && d < hueco) hueco = d;
     }
     hueco -= 5.6; // largo del auto + espacio
     const miLat = lat(c);
     for (const ob of J.obst) {
       const a = c.eje === 'x' ? ob.x : ob.z, l = c.eje === 'x' ? ob.z : ob.x;
-      if (Math.abs(l - miLat) > 1.7 + ob.r) continue;
-      const d = (a - c.s) * c.dir - 2.4 - ob.r;
+      if (Math.abs(envD(l - miLat)) > 1.7 + ob.r) continue;
+      const d = envD(a - c.s) * c.dir - 2.4 - ob.r;
       if (d > -2 && d < hueco) { hueco = Math.max(0, d); porTi = ob.tu; }
     }
     const meta = hueco < 14 ? Math.max(0, Math.min(c.v0, hueco * 1.3)) : c.v0;
@@ -570,15 +581,15 @@ function crearTrafico(grupo, objetos, r, ligero) {
   // Si pasas junto a ellas tranquilo, a veces se detienen a verte.
   function persona(c, t, dt, J) {
     const x = c.o.x, z = c.o.z;
-    for (const s of J.sustos) if (Math.hypot(x - s.x, z - s.z) < s.R) { c.panico = 4 + Math.random() * 2; c.hx = s.x; c.hz = s.z; c.mira = 0; }
-    const dJ = Math.hypot(x - J.x, z - J.z);
+    for (const s of J.sustos) if (Math.hypot(envD(x - s.x), envD(z - s.z)) < s.R) { c.panico = 4 + Math.random() * 2; c.hx = s.x; c.hz = s.z; c.mira = 0; }
+    const dJ = Math.hypot(envD(x - J.x), envD(z - J.z));
     if (J.miedoR > 0 && dJ < J.miedoR) { c.panico = Math.max(c.panico || 0, 2.5); c.hx = J.x; c.hz = J.z; c.mira = 0; }
     else if (!c.panico && !c.mira && dJ < 5 && Math.random() < dt * .7) c.mira = 1.2 + Math.random();
     let v = c.v, dir = c.dir, rot;
     if (c.panico > 0) {
       c.panico -= dt; v = PANICO;
-      const d = c.eje === 'x' ? x - c.hx : z - c.hz; dir = d === 0 ? c.dir : Math.sign(d); // corre alejándose
-    } else if (c.mira > 0) { c.mira -= dt; v = 0; rot = Math.atan2(J.x - x, J.z - z); } // se queda viéndote
+      const d = c.eje === 'x' ? envD(x - c.hx) : envD(z - c.hz); dir = d === 0 ? c.dir : Math.sign(d); // corre alejándose
+    } else if (c.mira > 0) { c.mira -= dt; v = 0; rot = Math.atan2(envD(J.x - x), envD(J.z - z)); } // se queda viéndote
     c.s += v * dir * dt; c.vAnim = v; c.asustada = c.panico > 0;
     c.g.rotation.y = rot !== undefined ? rot : c.eje === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (dir > 0 ? 0 : Math.PI);
   }

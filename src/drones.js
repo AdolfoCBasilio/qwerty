@@ -392,6 +392,15 @@ export function crearDrones(S, sonido, ciudad) {
   }
 
   return {
+    // mundo sin orillas: cuando das la vuelta, los drones se recorren contigo
+    desplazar(dx, dz) {
+      gx += dx; gz += dz; posJ.x += dx; posJ.z += dz;
+      for (const d of lista) {
+        d.x += dx; d.z += dz; d.tx += dx; d.tz += dz; d.cx += dx; d.cz += dz; d.obj.x += dx; d.obj.z += dz;
+        d.g.position.x += dx; d.g.position.z += dz; d.mira.visible = d.laser.visible = false;
+        for (const o of [d.aviso, d.columna]) if (o) { o.position.x += dx; o.position.z += dz; }
+      }
+    },
     update, derribar, lista, crear, set alDerribar(f) { cbDerribar = f; },
     calor(pts) { if (pts > 0) { calor = Math.min(MAXC, calor + pts); sinRomper = 0; vistoT = Math.max(vistoT, tAhora - 1); gx = posJ.x; gz = posJ.z; } }, // la gente te reporta
     despistar(x, z, dist) { if (dist > 35 && lista.length) { vistoT = -99; gx = x; gz = z; calor *= .6; for (const d of lista) { d.ve = false; d.vT = LUZT() + 1.5; } return true; } return false; },

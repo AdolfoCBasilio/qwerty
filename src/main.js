@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { crearCiudad, MITAD, PASO, CALLE, NOMBRE_ZONA } from './ciudad.js';
+import { crearCiudad, MITAD, PASO, CALLE, NOMBRE_ZONA, envD, envC, cerca } from './ciudad.js';
 import { crearSonido } from './sonido.js';
 import { crearExplosiones, ALTURA_NUCLEAR } from './explosion.js';
 import { crearPoder, MODOS } from './poder.js';
@@ -22,6 +22,21 @@ import { crearConstruir } from './construir.js';
 const cv = document.getElementById('gl');
 // celular / tableta: pantalla táctil → controles en pantalla y calidad más ligera
 const MOVIL = matchMedia('(pointer: coarse)').matches;
+// PLANETA: todo lo que está lejos de la cámara se dibuja más abajo, así el horizonte se curva como en un mundo pequeño.
+// Solo cambia lo que se ve (la lógica sigue plana). El sol, la luna y las estrellas llevan SIN_CURVA.
+{
+  const CURVA = `
+#ifndef SIN_CURVA
+  { vec3 arribaV = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
+    float hV = dot( mvPosition.xyz, arribaV );
+    float d2 = max( 0.0, dot( mvPosition.xyz, mvPosition.xyz ) - hV * hV );
+    mvPosition.xyz -= arribaV * d2 * 0.0007; }
+#endif
+  gl_Position = projectionMatrix * mvPosition;`;
+  const fin = 'gl_Position = projectionMatrix * mvPosition;';
+  THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace(fin, CURVA);
+  THREE.ShaderLib.sprite.vertexShader = THREE.ShaderLib.sprite.vertexShader.replace(fin, CURVA); // los nombres flotantes también
+}
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 R.setPixelRatio(Math.min(devicePixelRatio, MOVIL ? 1.6 : 2));
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
@@ -33,11 +48,11 @@ S.add(new THREE.HemisphereLight('#3a5a80', '#05070a', .6));
 const hemi = S.children[S.children.length - 1];
 const luna = new THREE.DirectionalLight('#9cc8ff', .7); luna.position.set(-60, 120, -40); S.add(luna);
 // sol, luna y estrellas (se mueven con la cámara, siempre al fondo)
-const solM = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff3d6', fog: false }));
-const lunaM = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: '#cfe3ff', fog: false }));
+const solM = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff3d6', fog: false })); solM.material.defines = { SIN_CURVA: '' };
+const lunaM = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: '#cfe3ff', fog: false })); lunaM.material.defines = { SIN_CURVA: '' };
 S.add(solM, lunaM);
 const estG = new THREE.BufferGeometry(); { const a = []; for (let i = 0; i < 1500; i++) { const u = Math.random() * 2 - 1, f = Math.random() * 6.283, y = Math.abs(u); const rr = Math.sqrt(1 - u * u); a.push(Math.cos(f) * rr * 480, y * 480 + 10, Math.sin(f) * rr * 480); } estG.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); }
-const estrellas = new THREE.Points(estG, new THREE.PointsMaterial({ color: '#dfefff', size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false }));
+const estrellas = new THREE.Points(estG, new THREE.PointsMaterial({ color: '#dfefff', size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false })); estrellas.material.defines = { SIN_CURVA: '' };
 S.add(estrellas);
 
 const cam = new THREE.PerspectiveCamera(58, 1, .1, 600);
@@ -623,12 +638,18 @@ const bb = document.getElementById('brinco');
 bb.addEventListener('pointerdown', e => { e.preventDefault(); K.Space = true; (() => { try { bb.setPointerCapture(e.pointerId); } catch (_) {} })(); });
 for (const ev of ['pointerup', 'pointercancel']) bb.addEventListener(ev, () => { K.Space = false; });
 
+// mundo sin orillas: al dar la vuelta se recorre todo lo que va contigo (cámara, clones, drones, lo que manejas)
+function desplazar(dx, dz) {
+  P.x += dx; P.z += dz; camPos.x += dx; camPos.z += dz; cam.position.x += dx; cam.position.z += dz;
+  for (const c of clones) { c.x += dx; c.z += dz; if (c.tx !== undefined) { c.tx += dx; c.tz += dz; } }
+  drones.desplazar(dx, dz); construir.desplazar(dx, dz);
+}
 // ---------- colisiones ----------
 function choca(x, z) {
   // un edificio solo estorba si vas más abajo que su azotea
   // gigante también choca con lo que no pudo romper (antes se subía a las azoteas)
   const m = .45 + (esc > 1.2 ? esc * .3 : 0);
-  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && !(c.base && P.y + 1.7 * esc < c.base) && Math.abs(x - c.x) < c.hw + m && Math.abs(z - c.z) < c.hd + m && !(esc < 2 && ciudad.enTunel(c, x, z, .4))) return true;
+  for (const c of ciudad.cajas) if (!c.off && P.y < c.techo - .05 && !(c.base && P.y + 1.7 * esc < c.base) && Math.abs(envD(x - c.x)) < c.hw + m && Math.abs(envD(z - c.z)) < c.hd + m && !(esc < 2 && ciudad.enTunel(c, x, z, .4))) return true;
   return Math.abs(x) > ciudad.limite || Math.abs(z) > ciudad.limite;
 }
 
@@ -650,19 +671,19 @@ function minimapa() {
   mx.save(); mx.beginPath(); mx.arc(C, C, R, 0, 7); mx.clip();
   mx.fillStyle = 'rgba(5,8,13,.9)'; mx.fillRect(0, 0, W, W);
   mx.save(); mx.translate(C, C); mx.rotate(giro); mx.scale(esc, esc); mx.translate(-P.x, -P.z);
-  // fuera de la ciudad, oscuro; borde de la ciudad en rojo
-  mx.fillStyle = 'rgba(40,10,10,.55)'; mx.fillRect(P.x - 400, P.z - 400, 800, 800);
-  mx.fillStyle = 'rgba(14,22,32,.95)'; mx.fillRect(-ciudad.limite, -ciudad.limite, ciudad.limite * 2, ciudad.limite * 2);
-  mx.strokeStyle = 'rgba(255,70,70,.8)'; mx.lineWidth = 2 / esc; mx.strokeRect(-ciudad.limite, -ciudad.limite, ciudad.limite * 2, ciudad.limite * 2);
-  for (const z of ciudad.manzanas) if (z.zona === 'parque') { mx.fillStyle = 'rgba(52,211,153,.3)'; mx.fillRect(z.cx - 13, z.cz - 13, 26, 26); }
+  // mundo sin orillas: la ciudad sigue en todas direcciones (cada cosa se dibuja en su copia más cercana a ti)
+  mx.fillStyle = 'rgba(14,22,32,.95)'; mx.fillRect(P.x - 400, P.z - 400, 800, 800);
+  for (const z of ciudad.manzanas) if (z.zona === 'parque') { const x = cerca(z.cx, P.x), y = cerca(z.cz, P.z); mx.fillStyle = 'rgba(52,211,153,.3)'; mx.fillRect(x - 13, y - 13, 26, 26); }
   for (const b of ciudad.edificios) {
-    if (Math.abs(b.x - P.x) > VISTA * 1.5 || Math.abs(b.z - P.z) > VISTA * 1.5) continue;
+    const x = cerca(b.x, P.x), y = cerca(b.z, P.z);
+    if (Math.abs(x - P.x) > VISTA * 1.5 || Math.abs(y - P.z) > VISTA * 1.5) continue;
     mx.fillStyle = b.roto ? 'rgba(255,120,60,.25)' : `rgba(${CM[b.zona]},${.3 + b.u * .5})`;
-    mx.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
+    mx.fillRect(x - b.w / 2, y - b.d / 2, b.w, b.d);
   }
   for (const f of ciudad.refugios) { // refugios: puertas verdes
-    if (f.b.obj.roto) continue; if (Math.abs(f.x - P.x) > VISTA * 1.4 || Math.abs(f.z - P.z) > VISTA * 1.4) continue;
-    mx.fillStyle = '#4dffa0'; mx.fillRect(f.x - 3, f.z - 3, 6, 6);
+    const x = cerca(f.x, P.x), y = cerca(f.z, P.z);
+    if (f.b.obj.roto) continue; if (Math.abs(x - P.x) > VISTA * 1.4 || Math.abs(y - P.z) > VISTA * 1.4) continue;
+    mx.fillStyle = '#4dffa0'; mx.fillRect(x - 3, y - 3, 6, 6);
   }
   mx.restore();
   // cono de visión (lo que ve la cámara)
@@ -672,7 +693,7 @@ function minimapa() {
   // portales: anillo del color de su pareja (gris si está solo); si está lejos, una marca en la orilla que apunta hacia él
   for (const o of construir.hechos) {
     if (o.tipo !== 'PORTAL' || o.roto) continue;
-    let [x, y] = aPant(o.x - P.x, o.z - P.z); const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy), col = o.pareja ? o.color : '#8C96A3';
+    let [x, y] = aPant(envD(o.x - P.x), envD(o.z - P.z)); const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy), col = o.pareja ? o.color : '#8C96A3';
     mx.save(); mx.shadowColor = col; mx.shadowBlur = 10;
     if (dist < R - 22) {
       mx.fillStyle = 'rgba(5,8,13,.9)'; mx.beginPath(); mx.arc(x, y, 19, 0, 7); mx.fill();
@@ -688,10 +709,10 @@ function minimapa() {
   }
   // los demás jugadores de la sala: punto de su color con su inicial y una flechita hacia donde van; lejos, flecha en la orilla
   for (const o of multi.otrosPos) {
-    let [x, y] = aPant(o.x - P.x, o.z - P.z); const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy);
+    let [x, y] = aPant(envD(o.x - P.x), envD(o.z - P.z)); const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy);
     mx.save(); mx.shadowColor = o.col; mx.shadowBlur = 12;
     if (dist < R - 24) {
-      const [qx, qy] = aPant(o.x - P.x + Math.sin(o.r) * 3, o.z - P.z + Math.cos(o.r) * 3);
+      const [qx, qy] = aPant(envD(o.x - P.x) + Math.sin(o.r) * 3, envD(o.z - P.z) + Math.cos(o.r) * 3);
       mx.save(); mx.translate(x, y); mx.rotate(Math.atan2(qy - y, qx - x));
       mx.fillStyle = o.col; mx.beginPath(); mx.moveTo(25, 0); mx.lineTo(13, 8); mx.lineTo(13, -8); mx.closePath(); mx.fill(); mx.restore();
       mx.fillStyle = o.col; mx.strokeStyle = '#fff'; mx.lineWidth = 3; mx.beginPath(); mx.arc(x, y, 13, 0, 7); mx.fill(); mx.stroke();
@@ -872,6 +893,8 @@ function loop(now) {
   if (m > .05 && !arr && !miraDedo && !raton && !camJoy.activo) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
   if (!jugando) camYaw += dt * .15;
 
+  // MUNDO SIN ORILLAS: si cruzas la orilla apareces del otro lado (todo lo que va contigo se recorre igual)
+  { const dx = envC(P.x) - P.x, dz = envC(P.z) - P.z; if (dx || dz) desplazar(dx, dz); }
   const suelo = ciudad.pisoEn(P.x, P.z, P.y + .5);
   const espacio = jugando && !!K.Space && !construir.usando;
   if (espacio && !espacioAntes && enPiso) { vy = SALTO.v0; enPiso = false; sostenido = 0; altMax = P.y; sonido.salto(); }
@@ -990,7 +1013,7 @@ function loop(now) {
   mira.set(P.x, 1.5 * esc + camY + kb * 55 + (MOVIL ? 0 : 1.2 * esc * (1 - ka)), P.z);
   let dd = dist;
   for (let k = 1; k <= 12; k++) { const f = k / 12 * dist; const x = P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * f, z = P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * f; const y = 1.5 * esc + camY + Math.sin(pitch) * f;
-    if (esc < 2 && y < 80 && ciudad.cajas.some(c => !c.off && !(refVisto && c === refVisto.caja) && Math.abs(x - c.x) < c.w - .2 && Math.abs(z - c.z) < c.d - .2 && y < c.techo + .3 && (c.hw > 1.5 || c.hd > 1.5) && !(c.base && y < c.base) && !(c.dueno && c.dueno.corte != null))) { dd = Math.max(1.6, f - .8); break; } }
+    if (esc < 2 && y < 80 && ciudad.cajas.some(c => !c.off && !(refVisto && c === refVisto.caja) && Math.abs(envD(x - c.x)) < c.w - .2 && Math.abs(envD(z - c.z)) < c.d - .2 && y < c.techo + .3 && (c.hw > 1.5 || c.hd > 1.5) && !(c.base && y < c.base) && !(c.dueno && c.dueno.corte != null))) { dd = Math.max(1.6, f - .8); break; } }
   ddS += (dd - ddS) * Math.min(1, dtR * (dd < ddS ? 10 : 2.5)); dd = ddS;
   const objetivo = new THREE.Vector3(P.x - Math.sin(camYaw + Math.PI) * Math.cos(pitch) * dd, 1.5 * esc + camY + Math.sin(pitch) * dd, P.z - Math.cos(camYaw + Math.PI) * Math.cos(pitch) * dd);
   objetivo.y = Math.max(objetivo.y, ciudad.piso(objetivo.x, objetivo.z) + .35);
@@ -1001,9 +1024,9 @@ function loop(now) {
   // de gigante, los edificios que quedan entre la cámara y tú se vuelven transparentes (si no, te tapan)
   const tapan = new Set(); // los que tapan ahora; tapanAntes = los que se están desvaneciendo o volviendo
   if (esc > 2 && jugando) for (const b of ciudad.edificios) {
-    if (b.roto || b.u < .5 || (refVisto && refVisto.b === b) || Math.abs(b.x - P.x) > 80 || Math.abs(b.z - P.z) > 80) continue;
+    if (b.roto || b.u < .5 || (refVisto && refVisto.b === b) || Math.abs(envD(b.x - P.x)) > 80 || Math.abs(envD(b.z - P.z)) > 80) continue;
     for (let k = 1; k <= 10; k++) { const f = k / 11, x = camPos.x + (P.x - camPos.x) * f, z = camPos.z + (P.z - camPos.z) * f, y = camPos.y + (P.y + 4 * esc - camPos.y) * f;
-      if (y < b.h && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2) { tapan.add(b); break; } }
+      if (y < b.h && Math.abs(envD(x - b.x)) < b.w / 2 && Math.abs(envD(z - b.z)) < b.d / 2) { tapan.add(b); break; } }
   }
   for (const b of tapan) tapanAntes.add(b);
   for (const b of tapanAntes) { b.velo = Math.max(0, Math.min(1, (b.velo || 0) + (tapan.has(b) ? dtR * 4 : -dtR * 2.5))); if (!b.velo) tapanAntes.delete(b); }

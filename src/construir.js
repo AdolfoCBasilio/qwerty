@@ -3,7 +3,7 @@
 // se puede romper, descomponer y reconstruir como todo lo demás.
 import * as THREE from 'three';
 import { materializable, disolvente } from './materializar.js';
-import { MITAD } from './ciudad.js';
+import { MITAD, envC, cerca as cercaW } from './ciudad.js';
 
 export const MATS = [
   { id: 'concreto', n: 'CONCRETO', c: '#c9d2dc' },
@@ -243,8 +243,6 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     if (plano0) hw = hd = 1.8;
     let ok = true, motivo = '';
     if (muroCorto) { ok = false; motivo = 'EL MURO ES MUY ANGOSTO'; }
-    else
-    if (Math.abs(x) > MITAD + 40 || Math.abs(z) > MITAD + 40) { ok = false; motivo = 'FUERA DE LA CIUDAD'; }
     else if (d > 160) { ok = false; motivo = 'MUY LEJOS'; }
     else if (azotea && (Math.abs(x - azotea.x) + hw > azotea.hw + .1 || Math.abs(z - azotea.z) + hd > azotea.hd + .1)) { ok = false; motivo = 'NO CABE EN LA AZOTEA'; }
     else if (ciudad.cajas.some(c => !c.off && c !== azotea && c !== pared && c.techo > y + .3 && !(c.base && c.base > y + 4) && Math.abs(x - c.x) < hw + c.hw + (alineado ? -.05 : .3) && Math.abs(z - c.z) < hd + c.hd + (alineado ? -.05 : .3))) { ok = false; motivo = 'NO CABE AQUÍ'; }
@@ -285,7 +283,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     for (const [k, n] of Object.entries(pl.costo)) inv[k] -= n;
     guarda(); pintaMats();
     // la «receta» de lo construido: con ella los demás jugadores de la sala levantan lo mismo
-    const L = lugar, spec = { id: Math.random().toString(36).slice(2, 10), p: pl.id, x: +L.x.toFixed(2), y: +L.y.toFixed(2), z: +L.z.toFixed(2), rot: +L.rot.toFixed(4), hw: L.hw, hd: L.hd, acostado: !!L.acostado, bocaAbajo: !!L.bocaAbajo, pared: !!L.pared };
+    const L = lugar, spec = { id: Math.random().toString(36).slice(2, 10), p: pl.id, x: +envC(L.x).toFixed(2), y: +L.y.toFixed(2), z: +envC(L.z).toFixed(2), rot: +L.rot.toFixed(4), hw: L.hw, hd: L.hd, acostado: !!L.acostado, bocaAbajo: !!L.bocaAbajo, pared: !!L.pared };
     levantar(spec, 'yo');
     alConstruir?.(spec);
     return true;
@@ -516,6 +514,8 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
         const k = ciudad.objetos.indexOf(o); if (k >= 0) ciudad.objetos.splice(k, 1);
         hechos.splice(i, 1); continue;
       }
+      // mundo sin orillas: se dibuja en la copia más cercana a ti
+      if (o !== usando) { o.g.position.x = cercaW(o.x, P.x); o.g.position.z = cercaW(o.z, P.z); }
       // adentro de una casa o edificio: se quitan los techos de arriba y los muros se ven transparentes
       if (o.pl.interior) {
         const dentro = !o.roto && o.hueco(P.x, P.z) && P.y < o.base + o.h;
@@ -535,6 +535,10 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     remoto: (spec, dueno, ya) => { if (!spec || hechos.some(o => o.nid === spec.id)) return; const o = levantar(spec, dueno); if (o && ya) { o.armando = false; o.dur = 1.2 + o.pl.h / 55; } }, // ya = existía antes de que entraras: aparece rápido, sin armarse pieza por pieza
     mias: () => hechos.filter(o => o.dueno === 'yo' && !o.roto).map(o => o.spec),
     siguiente: () => elegir(sel + 1), anterior: () => elegir(sel - 1), girar, acostar,
+    desplazar(dx, dz) { // mundo sin orillas: lo que manejas o cargas da la vuelta contigo
+      if (previo) { previo.x += dx; previo.z += dz; }
+      for (const o of [usando, cargando]) if (o) { o.x += dx; o.z += dz; o.g.position.x += dx; o.g.position.z += dz; }
+    },
     portalEn: (x, z, y) => hechos.some(o => o.tipo === 'PORTAL' && o.acostado && !o.bocaAbajo && o !== salida && vivo(o) && vivo(o.pareja) && Math.hypot(x - o.x, z - o.z) < 1.35 && Math.abs(o.base - y) < .7),
     mostrar(on) { hPlanos.classList.toggle('ve', on); if (!on) fant.visible = false; },
     get inv() { return inv; }, get plano() { return PLANOS[sel]; }, get hechos() { return hechos; }, get usando() { return usando; }, get cargando() { return cargando; },
