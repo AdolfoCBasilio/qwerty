@@ -31,8 +31,11 @@ const MOVIL = matchMedia('(pointer: coarse)').matches;
     float hV = dot( mvPosition.xyz, arribaV );
     float d2 = max( 0.0, dot( mvPosition.xyz, mvPosition.xyz ) - hV * hV );
     mvPosition.xyz -= arribaV * d2 * 0.0007; }
-#endif
-  gl_Position = projectionMatrix * mvPosition;`;
+  gl_Position = projectionMatrix * mvPosition;
+#else
+  gl_Position = projectionMatrix * mvPosition;
+  gl_Position.z = gl_Position.w * 0.99999; /* cielo: siempre al fondo, aunque la cámara dibuje menos lejos */
+#endif`;
   const fin = 'gl_Position = projectionMatrix * mvPosition;';
   THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace(fin, CURVA);
   THREE.ShaderLib.sprite.vertexShader = THREE.ShaderLib.sprite.vertexShader.replace(fin, CURVA); // los nombres flotantes también
@@ -87,7 +90,29 @@ const poder = crearPoder(S, cam, ciudad, sonido, {
 });
 // capa de juego: puntos, combos, misiones, progreso, resultados, tutorial y pistas
 const juego = crearJuego({ S, cam, ciudad, sonido, aviso: txt => aviso(txt), MOVIL, MODOS, alDesbloquear: () => refrescaBloqueos() });
-const calidad = crearCalidad({ R, comp, smaa, bloom, fx: ciudad.fx, MOVIL });
+const calidad = crearCalidad({ R, comp, smaa, bloom, fx: ciudad.fx, MOVIL, alCambiar: n => ciudad.calidad(n) });
+// botón ⚙ junto a INVITAR (se arma cuando ya existe el multijugador)
+function armarAjustes() {
+  const panel = document.getElementById('ajustes'), sR = document.getElementById('sensR'), sV = document.getElementById('sensV');
+  const inv = document.getElementById('invitar'), fila = document.createElement('div'); fila.id = 'botonesM';
+  inv.parentNode.insertBefore(fila, inv); fila.appendChild(inv);
+  const b = document.createElement('button'); b.id = 'ajustesB'; b.textContent = '⚙'; b.title = 'Ajustes (O)'; fila.appendChild(b);
+  const ops = document.getElementById('calOps'), fpsB = document.getElementById('fpsB');
+  const pinta = () => {
+    sR.value = SENS; sV.textContent = SENS.toFixed(1) + '×';
+    [...ops.children].forEach(o => o.classList.toggle('on', (o.dataset.n === 'auto' ? null : +o.dataset.n) === calidad.fija));
+    fpsB.classList.toggle('on', calidad.verFps); fpsB.textContent = calidad.verFps ? 'OCULTAR' : 'MOSTRAR';
+  };
+  ['auto', ...calidad.NIVELES.map((_, i) => i)].forEach(n => { const o = document.createElement('button'); o.dataset.n = n; o.textContent = n === 'auto' ? 'AUTO' : calidad.NIVELES[n]; ops.appendChild(o); });
+  ops.addEventListener('click', e => { const n = e.target.dataset?.n; if (n === undefined) return; calidad.fijar(n === 'auto' ? null : +n); pinta(); });
+  sR.addEventListener('input', () => { SENS = +sR.value; localStorage.setItem('qwerty-sens', SENS); pinta(); });
+  fpsB.addEventListener('click', () => { calidad.fps(!calidad.verFps); pinta(); });
+  const abrir = v => { panel.classList.toggle('ve', v); if (v) { pinta(); if (document.pointerLockElement) document.exitPointerLock(); } };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); abrir(true); });
+  document.getElementById('ajustesX').addEventListener('click', () => abrir(false));
+  panel.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === panel) abrir(false); });
+  addEventListener('keydown', e => { if (e.code === 'KeyO' && !e.repeat) abrir(!panel.classList.contains('ve')); else if (e.code === 'Escape' && panel.classList.contains('ve')) abrir(false); });
+}
 let hitStop = 0, nPrev = 0, ePrev = 0; // hit-stop: el mundo se congela un instante al derribar o romper algo grande
 drones.alDerribar = d => { juego.evento('derriba', d, P); construir.gana('DRON', null); hitStop = Math.max(hitStop, .06); bit.decir(d.tipo === 'VIGILANTE' ? 'derriba_vig' : d.tipo === 'ROBOT' ? 'derriba_robot' : 'derriba'); };
 // BIT, la mascota oficial, flota a tu lado: da misiones y comenta lo que haces
@@ -436,7 +461,7 @@ function cielo(dt) {
 }
 const yo = crearHolograma(S);
 const multi = crearMulti({ S, aviso, alConstruir: (spec, quien, ya) => construir.remoto(spec, quien, ya), alRomper: k => ciudad.romperRemoto(k, t), mias: () => construir.mias(), ciudad }); // multijugador: salas por enlace (?sala=…)
-ciudad.alRomper = k => multi.rompio(k); window.QWM = multi;
+ciudad.alRomper = k => multi.rompio(k); armarAjustes(); window.QWM = multi;
 // DUPLICAR: tres clones del holograma (sin luz propia) que te siguen en formación
 const clones = [[-2.4, -1.6], [2.4, -1.6], [0, -3.4]].map(([ox, oz]) => {
   const h = crearHolograma(S, { sinLuz: true }); h.raiz.visible = false; h.aparecer(0);
@@ -484,6 +509,8 @@ addEventListener('blur', () => { for (const k in K) K[k] = false; for (const el 
 // cámara con el mouse SIN hacer clic: el mouse queda «atrapado» en el juego (como en los juegos de PC).
 // Esc lo suelta; un clic en la pantalla lo vuelve a atrapar.
 let raton = false, sinCandado = !cv.requestPointerLock;
+// ⚙ AJUSTES: sensibilidad de la cámara (mouse, dedo y palanca), calidad y medidor de cuadros por segundo
+let SENS = +(localStorage.getItem('qwerty-sens') || 1) || 1;
 const atrapar = () => {
   if (MOVIL || !jugando || sinCandado || document.pointerLockElement === cv) return;
   try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { sinCandado = true; }); } catch (e) { sinCandado = true; }
@@ -502,8 +529,8 @@ addEventListener('mousemove', e => {
     if (sel !== ruedaSel) { ruedaSel = sel; opsRueda.forEach((o, i) => o.el.classList.toggle('on', i === sel)); }
     return;
   }
-  camYaw -= e.movementX * .0028;
-  camPitch = THREE.MathUtils.clamp(camPitch + e.movementY * .0022, -1.55, 1.55); // de mirar el cielo a mirar el piso
+  camYaw -= e.movementX * .0028 * SENS;
+  camPitch = THREE.MathUtils.clamp(camPitch + e.movementY * .0022 * SENS, -1.55, 1.55); // de mirar el cielo a mirar el piso
 });
 const hRaton = document.getElementById('raton');
 document.addEventListener('pointerlockchange', () => { hRaton.style.opacity = jugando && document.pointerLockElement !== cv ? 1 : 0;
@@ -517,7 +544,7 @@ bCancela.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropag
 let arr = null;
 // mover la cámara con otro dedo funciona aunque estés usando el joystick (corriendo) o apuntando con la mira
 cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && (!arr || !arr.vivo)) arr = { x: e.clientX, y: e.clientY, id: e.pointerId, vivo: true }; });
-addEventListener('pointermove', e => { if (!arr || e.pointerId !== arr.id) return; camYaw -= (e.clientX - arr.x) * .005; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - arr.y) * .004, -1.55, 1.55); arr.x = e.clientX; arr.y = e.clientY; });
+addEventListener('pointermove', e => { if (!arr || e.pointerId !== arr.id) return; camYaw -= (e.clientX - arr.x) * .005 * SENS; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - arr.y) * .004 * SENS, -1.55, 1.55); arr.x = e.clientX; arr.y = e.clientY; });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (arr && e.pointerId === arr.id) arr = null; });
 cv.addEventListener('wheel', e => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * .01, 3, 22); }, { passive: true });
 
@@ -593,7 +620,7 @@ bMira.addEventListener('pointermove', e => {
     miraDedo.cambio = true; poder.cancelar(); cambiaPoder(dy < 0 ? null : (MODOS.indexOf(poder.modo) + MODOS.length - 1) % MODOS.length); return;
   }
   if (miraDedo.cambio) return;
-  camYaw -= (e.clientX - miraDedo.x) * .005; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - miraDedo.y) * .004, -1.55, 1.55);
+  camYaw -= (e.clientX - miraDedo.x) * .005 * SENS; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - miraDedo.y) * .004 * SENS, -1.55, 1.55);
   miraDedo.x = e.clientX; miraDedo.y = e.clientY;
 });
 bMira.addEventListener('pointerup', e => {
@@ -888,7 +915,7 @@ function loop(now) {
   // la cámara se va colocando detrás del holograma cuando caminas
   if (camJoy.activo) { // joystick de cámara: velocidad según qué tanto lo inclinas (suave al centro, rápido en la orilla)
     const k = v => Math.sign(v) * Math.max(0, Math.abs(v) - .12) ** 1.5;
-    camYaw -= k(camJoy.x) * 3.2 * dtR; camPitch = THREE.MathUtils.clamp(camPitch + k(camJoy.y) * 1.8 * dtR, -1.55, 1.55);
+    camYaw -= k(camJoy.x) * 3.2 * SENS * dtR; camPitch = THREE.MathUtils.clamp(camPitch + k(camJoy.y) * 1.8 * SENS * dtR, -1.55, 1.55);
   }
   if (m > .05 && !arr && !miraDedo && !raton && !camJoy.activo) { let d = rumbo + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * dt * 1.2; }
   if (!jugando) camYaw += dt * .15;
@@ -934,6 +961,9 @@ function loop(now) {
     }
   } else P.y += (suelo - P.y) * Math.min(1, dt * 14);
   S.fog.density = densBase / (1 + P.y / 35); // desde arriba se ve más lejos
+  // RENDIMIENTO: no se dibuja lo que la niebla ya tapa por completo (antes se dibujaba hasta 600 m)
+  { const lejos = Math.min(600, Math.max(170, 2.6 / S.fog.density + Math.hypot(camPos.x - P.x, camPos.z - P.z, camPos.y - P.y) * .6));
+    if (Math.abs(lejos - cam.far) > 4) { cam.far = lejos; cam.updateProjectionMatrix(); } }
   boom.update(dt);
   poder.update(t, dtR);
   // apuntando: el holograma voltea hacia donde apunta la mira

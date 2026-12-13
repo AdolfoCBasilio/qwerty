@@ -1,6 +1,7 @@
 // Ciudad digital estilo El Ingeniero Basilio: noche, retícula CAD azul, edificios que se materializan al acercarte.
 import * as THREE from 'three';
 import { crearParticulas, materializable, animar, disolvente } from './materializar.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const BLOQUE = 26;      // tamaño de cada manzana
 export const CALLE = 10;       // ancho de calle
@@ -66,7 +67,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   const edificios = []; const cajas = [];
 
   // suelo con retícula CAD
-  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(3 * N * PASO, 3 * N * PASO, 162, 162), /* cuadritos de 6 m: así se curva parejo con el horizonte de planeta */
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(3 * N * PASO, 3 * N * PASO, ligero ? 81 : 108, ligero ? 81 : 108), /* cuadritos de 9-12 m: así se curva parejo con el horizonte de planeta */
     new THREE.MeshStandardMaterial({ color: '#0a0f16', roughness: .7, metalness: .2, map: texSuelo(), envMapIntensity: .25 }));
   suelo.rotation.x = -Math.PI / 2; grupo.add(suelo);
 
@@ -112,12 +113,23 @@ export function crearCiudad(scene, { ligero = false } = {}) {
       edificios.push({ x, z, w, d, h, zona, rojo: zona === 'obra', obra: zona === 'obra' ? .22 + r() * .4 : 1, tono: r() });
     }
   }
-  // calles: líneas centrales punteadas
-  for (let k = 0; k <= N; k++) {
-    const p = -MITAD + k * PASO - CALLE / 2 + CALLE / 2;
-    for (let s = -MITAD; s < MITAD; s += 6) {
-      const m1 = new THREE.Mesh(new THREE.PlaneGeometry(.25, 3), k % 3 === 0 ? lineaR : linea); m1.rotation.x = -Math.PI / 2; m1.position.set(p, .02, s + 3); grupo.add(m1);
-      const m2 = new THREE.Mesh(new THREE.PlaneGeometry(3, .25), k % 3 === 0 ? lineaR : linea); m2.rotation.x = -Math.PI / 2; m2.position.set(s + 3, .02, p); grupo.add(m2);
+  // calles: líneas centrales punteadas. RENDIMIENTO: antes eran ~1,000 piezas sueltas; ahora se juntan en una pieza
+  // por sector y color (así cada sector se sigue acomodando en la copia más cercana del mundo sin orillas).
+  // La línea k = N es la misma que k = 0 al dar la vuelta, así que no se repite.
+  {
+    const cubetas = new Map(), sector = v => Math.max(0, Math.min(N - 1, Math.floor((v + MITAD) / PASO)));
+    const pon = (rojo, x, z, w, d) => {
+      const i = sector(x), j = sector(z), cx = -MITAD + PASO / 2 + i * PASO, cz = -MITAD + PASO / 2 + j * PASO, k = `${rojo}|${i}|${j}`;
+      const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); g.translate(x - cx, .02, z - cz);
+      if (!cubetas.has(k)) cubetas.set(k, { rojo, cx, cz, geos: [] }); cubetas.get(k).geos.push(g);
+    };
+    for (let k = 0; k < N; k++) {
+      const p = -MITAD + k * PASO;
+      for (let s = -MITAD; s < MITAD; s += 6) { pon(k % 3 === 0, p, s + 3, .25, 3); pon(k % 3 === 0, s + 3, p, 3, .25); }
+    }
+    for (const c of cubetas.values()) {
+      const m = new THREE.Mesh(mergeGeometries(c.geos), c.rojo ? lineaR : linea); m.position.set(c.cx, 0, c.cz); grupo.add(m);
+      for (const g of c.geos) g.dispose();
     }
   }
 
@@ -236,6 +248,8 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const puntos = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#7fdcff', size: .18, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
   grupo.add(puntos);
+  // calidad automática: en la más baja se quitan las partículas de datos que suben
+  const calidad = n => { puntos.visible = n < 3; };
 
   const RADIO = ligero ? 70 : 90; // a esta distancia los edificios se materializan
   function update(t, dt, jugador, alConstruir) {
@@ -351,7 +365,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     }
   }
   const rotosActuales = () => objetos.filter(o => o.roto && !o.construido && !o.mi).map(clave).filter(Boolean);
-  const api = { traficoEstado: () => trafico.estado(), traficoAplicar, limitarTrafico: (a, p) => trafico.limitar(a, p), rotosActuales, update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: 1e9 /* sin orillas */, romperRemoto, alRomper: null };
+  const api = { calidad, traficoEstado: () => trafico.estado(), traficoAplicar, limitarTrafico: (a, p) => trafico.limitar(a, p), rotosActuales, update, cajas, edificios, manzanas, arboles, piso, pisoEn, zonaEn, luz, romper, onda, dureza, desintegrar, objetos, refugios, enTunel, fondoTunel, fx, stats, vida, asustar, limite: 1e9 /* sin orillas */, romperRemoto, alRomper: null };
   return api;
 }
 
