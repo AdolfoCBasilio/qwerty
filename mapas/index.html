@@ -54,6 +54,28 @@ button.on{background:var(--lima);color:#191A19;border-color:var(--lima)}
 #cerrar{position:sticky;top:0;float:right}
 .pal{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .pal i{display:flex;align-items:flex-end;width:64px;height:44px;border-radius:8px;border:1px solid var(--line);font:500 9.5px 'IBM Plex Mono',monospace;padding:3px 5px;color:#fff;text-shadow:0 1px 3px #000;font-style:normal}
+#jugar{background:#191A19;border-color:var(--lima);color:var(--lima)}
+#jHud{display:none}
+body.jugando #jHud{display:block}
+body.jugando #barra,body.jugando #titulo{display:none}
+#jDatos{left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;display:flex;gap:14px;align-items:center;white-space:nowrap}
+#jDatos b{font-weight:800;color:var(--lima);letter-spacing:.04em;text-transform:uppercase;font-size:13px}
+#jMapa{position:fixed;right:14px;bottom:14px;width:180px;height:180px;border-radius:50%;border:2px solid rgba(184,232,132,.5);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#jSalir{position:fixed;left:14px;top:14px;z-index:3}
+#jAyuda{left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;font-size:12px;color:#d6d9dc;max-width:calc(100vw - 240px);text-align:center;transition:opacity .3s}
+#jNombre{position:fixed;left:0;top:0;pointer-events:none;font:800 12px Montserrat,sans-serif;letter-spacing:.12em;color:#191A19;background:var(--lima);padding:3px 10px;border-radius:999px;white-space:nowrap}
+#jZona,#jJoy,.jb{display:none}
+@media (pointer:coarse){
+  #jZona{display:block;position:fixed;left:0;top:70px;bottom:0;width:45vw;touch-action:none}
+  #jJoy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(184,232,132,.5);background:rgba(25,26,25,.35);pointer-events:none;opacity:0}
+  #jJoy.ve{display:block;opacity:1}
+  #jJoyK{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(184,232,132,.8);transform:translate(-50%,-50%)}
+  .jb{display:block;position:fixed;right:210px;width:86px;height:86px;border-radius:50%;font-weight:800;font-size:12px;background:rgba(25,26,25,.75);border:2px solid var(--lima);color:var(--lima);touch-action:none}
+  #jSaltar{bottom:24px}#jCaer{bottom:124px}
+  .jb.on{background:var(--lima);color:#191A19}
+  #jAyuda{display:none}
+  #jMapa{width:130px;height:130px}
+}
 @media (max-width:700px){#titulo h1{font-size:15px}#ayuda{display:none}button{padding:6px 9px;font-size:12px}}
 </style>
 </head>
@@ -73,6 +95,7 @@ button.on{background:var(--lima);color:#191A19;border-color:var(--lima)}
   <div id="vistas"></div><span class="sep"></span>
   <button id="tCasas" class="on">Casas</button><button id="tOsm" class="on">Edificios reales</button><button id="tArb" class="on">Árboles</button><button id="tNom" class="on">Nombres</button><button id="tGrid" class="on">Rejilla</button>
   <span class="sep"></span><button id="rehacer">Volver a construir</button><button id="foto">Captura</button>
+  <button id="jugar">▶ Jugar con Martín de la Torre</button>
   <button id="info">Acerca del mapa</button>
 </div>
 
@@ -98,7 +121,7 @@ button.on{background:var(--lima);color:#191A19;border-color:var(--lima)}
   <ul>
     <li><b>Real:</b> el trazo y el nombre de las calles, las avenidas, el río, los parques, las canchas y los edificios que alguien ya dibujó en OpenStreetMap (sobre todo comercios y escuelas).</li>
     <li><b>Generado:</b> casi ninguna casa está dibujada en OpenStreetMap, así que las casas se colocan solas a lo largo de cada calle (1 o 2 filas por lado, con lotes baldíos al azar). Su forma y altura son aproximadas, no las reales.</li>
-    <li><b>Lugares clave:</b> Chedraui, la Cancha de la Marilu y el Punto 2 vienen de tus pines. Más adelante se modelan a mano para que se reconozcan.</li>
+    <li><b>Lugares clave:</b> Chedraui, la Cancha de la Marilu y el Parque José María Mata vienen de tus pines. Más adelante se modelan a mano para que se reconozcan.</li>
   </ul>
 
   <h3>Cómo lo estamos trabajando</h3>
@@ -110,10 +133,19 @@ button.on{background:var(--lima);color:#191A19;border-color:var(--lima)}
     <li><b>Siguiente:</b> elegir la primera zona jugable, modelar los lugares clave y pasarlo a la identidad de QWERTY.</li>
   </ol>
 
+  <h3>Modo jugar (v0.2): Martín de la Torre</h3>
+  <p><b>Martín de la Torre</b> es otro QWERTY, el de este mapa. Por ahora usa el mismo holograma; después le damos su propio aspecto. Con <b>▶ Jugar con Martín de la Torre</b> aparece donde hiciste clic en el mapa (o en el Parque José María Mata si no marcaste nada). Usa la misma física y los mismos controles del juego:</p>
+  <ul>
+    <li><b>Computadora:</b> clic para mover la cámara con el mouse · WASD o flechas para caminar · Shift para correr (empieza en 86 km/h y sigue acelerando) · Espacio para saltar (déjalo presionado para subir) · Q para caer en picada con impacto · rueda para el zoom · Esc suelta el mouse y otra vez Esc sale.</li>
+    <li><b>Celular:</b> joystick que aparece donde pongas el pulgar izquierdo (hasta la orilla = correr) · arrastra a la derecha para girar la cámara · botones SALTAR y CAER.</li>
+    <li>Choca con las casas y los edificios y se puede subir a sus azoteas. Estela roja al correr, minimapa radar con N/E/S/O y el nombre de la colonia donde estás.</li>
+    <li><b>Todavía no:</b> poderes, drones, bomba, construir y multijugador. Se irán pasando del juego poco a poco.</li>
+  </ul>
+
   <h3>Medidas y coordenadas</h3>
   <ul>
     <li>Todo está en <b>metros</b>: <code>x</code> = este, <code>z</code> = sur, <code>y</code> = altura.</li>
-    <li>El origen (0, 0) es el <b>cruce de Alfinio Flores Beltrán con el Libramiento</b>, el mismo que el video de la ruta de NAVI (allá 1 unidad = 25 m).</li>
+    <li>El origen (0, 0) es el <b>cruce de Alfinio Flores Beltrán con el Libramiento</b>.</li>
     <li>Fórmula: <code>x = (lon − lon0) · 111320 · cos(lat0)</code>, <code>z = −(lat − lat0) · 110574</code>, con <code>lat0 = 20.0731978</code>, <code>lon0 = −97.0645656</code>.</li>
     <li>El polígono mide unos <b>10.6 × 7 km</b>. Clic en el mapa te da la coordenada y la abre en Google Maps.</li>
   </ul>
@@ -144,6 +176,16 @@ button.on{background:var(--lima);color:#191A19;border-color:var(--lima)}
 </aside>
 
 <div class="caja mono" style="right:14px;top:14px;padding:4px 10px;font-size:11px;color:var(--mut)">Mapa: © OpenStreetMap</div>
+<!-- modo JUGAR -->
+<div id="jHud">
+  <div class="caja" id="jDatos"><b id="jDonde"></b><span class="mono"><span id="jVel">0 km/h</span> · <span id="jAlt">0 m</span> · <span id="jRec">0 m</span></span></div>
+  <canvas id="jMapa" width="180" height="180"></canvas>
+  <button id="jSalir">✕ Salir</button>
+  <div id="jAyuda" class="caja">Haz clic para mover la cámara con el mouse · WASD caminar · Shift correr · Espacio saltar (déjalo para subir) · Q caer en picada · rueda = zoom · Esc suelta el mouse</div>
+  <div id="jNombre">MARTÍN DE LA TORRE</div>
+  <div id="jZona"></div><div id="jJoy"><i id="jJoyK"></i></div>
+  <button id="jSaltar" class="jb">SALTAR</button><button id="jCaer" class="jb">CAER</button>
+</div>
 <script type="module" src="visor.js"></script>
 </body>
 </html>

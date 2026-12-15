@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { crearJugador } from './jugador.js';
 
-// Paleta «Grafito y luz» (la misma del video de la ruta Chedraui → NAVI). Después se pasa a la identidad QWERTY.
+// Paleta provisional «Grafito y luz». Después se pasa a la identidad QWERTY.
 const PAL = { fondo: '#26282B', suelo: '#2E3033', bordeC: '#5E636A', calle: '#45494E', bordeA: '#A9AFB6', aven: '#52575D',
   casas: ['#C9CDD2', '#BEC3C9', '#D4D7DB', '#B5BAC1'], techo: '#FFFFFF', techoO: .18, osm: '#CDD1D5', borde: '#E6E9EC',
   verde: '#3A4A3C', cancha: '#44564A', campo: '#353D36', agua: '#2C3B47', aguaB: '#3E5566', arb: ['#5D7F57', '#688A60', '#54764F', '#729467'],
@@ -26,6 +27,8 @@ S.add(new THREE.HemisphereLight(PAL.cielo, PAL.tierra, 1.9));
 const sol = new THREE.DirectionalLight('#F6F8FA', 1.6); sol.position.set(-1, 2.2, 1.3); S.add(sol);
 const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, ...o });
 const basic = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, ...o });
+// capas del suelo casi a ras (para que el personaje no se hunda); el orden lo da polygonOffset, no la altura
+const capa = (m, n) => { m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -n * 6; return m; };
 
 // centro del límite
 const lim = D.limite; const cx = lim.reduce((a, p) => a + p[0], 0) / lim.length, cz = lim.reduce((a, p) => a + p[1], 0) / lim.length;
@@ -40,7 +43,7 @@ const piso = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000).rotateX(-Math.
 const zona = new THREE.Mesh(plano(lim, 0), lam(PAL.suelo)); S.add(zona);
 const borde = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lim.map(([x, z]) => new THREE.Vector3(x, 1, z))), new THREE.LineBasicMaterial({ color: PAL.lima, transparent: true, opacity: .55 }));
 S.add(borde);
-const grid = new THREE.GridHelper(16000, 160, PAL.grid, PAL.grid); grid.position.set(cx, .2, cz); grid.material.transparent = true; grid.material.opacity = .22; S.add(grid);
+const grid = new THREE.GridHelper(16000, 160, PAL.grid, PAL.grid); grid.position.set(cx, .025, cz); grid.material.transparent = true; grid.material.opacity = .22; S.add(grid);
 
 // ---------- cintas (calles y ríos) ----------
 function cinta(lista, y) { // lista: [{p, w}] → triángulos con juntas redondas
@@ -64,25 +67,25 @@ const capas = {};
 {
   const nor = D.calles.filter((c) => !PRIN[c.c]), pri = D.calles.filter((c) => PRIN[c.c]);
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(cinta(nor.map((c) => ({ p: c.p, w: ANCHO[c.c] + 2.4 })), .6), basic(PAL.bordeC)));
-  g.add(new THREE.Mesh(cinta(nor.map((c) => ({ p: c.p, w: ANCHO[c.c] })), .8), basic(PAL.calle)));
-  g.add(new THREE.Mesh(cinta(pri.map((c) => ({ p: c.p, w: ANCHO[c.c] + 3 })), 1.0), basic(PAL.bordeA)));
-  g.add(new THREE.Mesh(cinta(pri.map((c) => ({ p: c.p, w: ANCHO[c.c] })), 1.2), basic(PAL.aven)));
+  g.add(new THREE.Mesh(cinta(nor.map((c) => ({ p: c.p, w: ANCHO[c.c] + 2.4 })), .012), capa(basic(PAL.bordeC), 5)));
+  g.add(new THREE.Mesh(cinta(nor.map((c) => ({ p: c.p, w: ANCHO[c.c] })), .014), capa(basic(PAL.calle), 6)));
+  g.add(new THREE.Mesh(cinta(pri.map((c) => ({ p: c.p, w: ANCHO[c.c] + 3 })), .016), capa(basic(PAL.bordeA), 7)));
+  g.add(new THREE.Mesh(cinta(pri.map((c) => ({ p: c.p, w: ANCHO[c.c] })), .018), capa(basic(PAL.aven), 8)));
   S.add(g); capas.calles = g;
 }
 // agua y ríos
 {
   const g = new THREE.Group();
-  if (D.agua.length) g.add(new THREE.Mesh(junta(D.agua.map((a) => plano(a.p, .35))), lam(PAL.agua)));
-  g.add(new THREE.Mesh(cinta(D.rios.map((r) => ({ p: r.p, w: r.w + 3 })), .3), basic(PAL.aguaB)));
-  g.add(new THREE.Mesh(cinta(D.rios.map((r) => ({ p: r.p, w: r.w })), .4), basic(PAL.agua)));
+  if (D.agua.length) g.add(new THREE.Mesh(junta(D.agua.map((a) => plano(a.p, .008))), capa(lam(PAL.agua), 3)));
+  g.add(new THREE.Mesh(cinta(D.rios.map((r) => ({ p: r.p, w: r.w + 3 })), .006), capa(basic(PAL.aguaB), 3)));
+  g.add(new THREE.Mesh(cinta(D.rios.map((r) => ({ p: r.p, w: r.w })), .009), capa(basic(PAL.agua), 4)));
   S.add(g); capas.agua = g;
 }
 // áreas verdes
 const TONO_V = { cancha: PAL.cancha, campo: PAL.campo, panteon: PAL.campo, huerta: PAL.campo };
 {
-  const por = {}; for (const v of D.verdes) { const c = TONO_V[v.t] || PAL.verde; (por[c] ||= []).push(plano(v.p, .15 + (v.t === 'cancha' ? .1 : 0))); }
-  const g = new THREE.Group(); for (const c in por) g.add(new THREE.Mesh(junta(por[c]), lam(c))); S.add(g); capas.verdes = g;
+  const por = {}; for (const v of D.verdes) { const c = TONO_V[v.t] || PAL.verde; (por[c] ||= []).push(plano(v.p, .004 + (v.t === 'cancha' ? .002 : 0))); }
+  const g = new THREE.Group(); for (const c in por) g.add(new THREE.Mesh(junta(por[c]), capa(lam(c), c === PAL.cancha ? 2 : 1))); S.add(g); capas.verdes = g;
 }
 
 // ---------- edificios reales de OSM (extruidos) ----------
@@ -98,7 +101,7 @@ const osmG = new THREE.Group();
 // ---------- casas generadas (instancias) ----------
 const NC = D.casas.length / 6;
 const caja = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
-const casas = new THREE.InstancedMesh(caja, lam('#ffffff'), NC);
+const casas = new THREE.InstancedMesh(caja, lam('#ffffff', { side: THREE.FrontSide }), NC);
 const marco = (() => { const o = new THREE.Shape([[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].map(([a, b]) => new THREE.Vector2(a, b)));
   o.holes.push(new THREE.Path([[-.42, -.42], [-.42, .42], [.42, .42], [.42, -.42]].map(([a, b]) => new THREE.Vector2(a, b))));
   const g = new THREE.ShapeGeometry(o); g.rotateX(-Math.PI / 2); return g; })();
@@ -126,7 +129,7 @@ for (const v of D.verdes) { const n = Math.min(1500, Math.round(area(v.p) * (DEN
   const xs = v.p.map((q) => q[0]), zs = v.p.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   for (let k = 0, t = 0; k < n && t < n * 6; t++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (dentro(x, z, v.p)) { arbP.push(x, z, 2.2 + rnd() * 2.6); k++; } } }
 const NA = arbP.length / 3;
-const arboles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), lam('#ffffff', { flatShading: true }), NA);
+const arboles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), lam('#ffffff', { flatShading: true, side: THREE.FrontSide }), NA);
 const t0A = new Float32Array(NA);
 for (let i = 0; i < NA; i++) { arboles.setColorAt(i, col.set(PAL.arb[i % 4])); t0A[i] = Math.hypot(arbP[i * 3] - cx, arbP[i * 3 + 1] - cz) / maxD * 2.6 + .9 + rnd() * .4; }
 S.add(arboles); capas.arboles = arboles;
@@ -138,7 +141,7 @@ function ponArboles(t) { for (let i = 0; i < NA; i++) { const k = Math.max(.001,
 const pinM = basic(PAL.lima);
 for (const p of D.pines) { const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
   const poste = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 60, 12).translate(0, 30, 0), basic(PAL.lima, { transparent: true, opacity: .55 }));
-  const aro = new THREE.Mesh(new THREE.RingGeometry(14, 19, 48).rotateX(-Math.PI / 2).translate(0, 1.6, 0), pinM);
+  const aro = new THREE.Mesh(new THREE.RingGeometry(14, 19, 48).rotateX(-Math.PI / 2).translate(0, .05, 0), pinM);
   g.add(poste, aro); S.add(g); p.obj = g; }
 
 // onda de escaneo al cargar (como el video)
@@ -192,7 +195,7 @@ $('fecha').textContent = D.meta.generado;
 // clic (sin arrastrar) → coordenada
 let p0 = null; const mark = new THREE.Mesh(new THREE.RingGeometry(6, 9, 40).rotateX(-Math.PI / 2), basic('#ffffff', { transparent: true, depthTest: false })); mark.visible = false; mark.renderOrder = 9; S.add(mark);
 R.domElement.addEventListener('pointerdown', (e) => p0 = [e.clientX, e.clientY]);
-R.domElement.addEventListener('pointerup', (e) => { if (!p0 || e.button !== 0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 4) return;
+R.domElement.addEventListener('pointerup', (e) => { if (jug.activo || !p0 || e.button !== 0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 4) return;
   const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), C);
   const h = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), h)) return;
   mark.position.set(h.x, 2, h.z); mark.visible = true; const lon = LON0 + h.x / KX, lat = LAT0 - h.z / KZ, ll = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
@@ -203,15 +206,27 @@ $('info').onclick = () => $('acerca').classList.add('abierto'); $('cerrar').oncl
 
 // ---------- bucle ----------
 let listoC = false, listoA = false;
+// ---------- modo JUGAR (QWERTY caminando por la ciudad) ----------
+const jug = crearJugador({ S, C, R, D, salir: () => salirJuego() });
+let msAnt = 0;
+$('jugar').onclick = () => { const pi = D.pines.find((p) => p.n === 'Parque José María Mata') || D.pines[0];
+  const x = mark.visible ? mark.position.x : pi ? pi.x : cx, z = mark.visible ? mark.position.z : pi ? pi.z : cz;
+  vuelo = null; mark.visible = false; ctl.enabled = false; jug.empezar(x, z); };
+function salirJuego() { const p = jug.salir(); ctl.enabled = true; ctl.target.set(p.x, 0, p.z); C.position.set(p.x + 120, 160, p.z + 200); ctl.update(); }
+$('jSalir').onclick = () => salirJuego();
+window.QWM = { jug, C, S, D }; // para depurar desde la consola
+
 function loop(ms) {
+  const dtR = Math.min(.1, (ms - msAnt) / 1000); msAnt = ms;
   const t = (ms - T0) / 1000;
   if (t < 4.2 || !listoC) { ponCasas(t); listoC = t >= 4.2; }
   if (t < 4.2 || !listoA) { ponArboles(t); listoA = t >= 4.2; }
   osmG.scale.y = Math.max(.001, ob((t - 1.2) / .8));
   const d = Math.max(.01, t / 2.6) * maxD * 1.05; scan.scale.setScalar(d); scan.material.opacity = t < 3 ? .9 * (1 - Math.min(1, t / 3)) : 0;
   if (vuelo) { const k = io((ms - vuelo.t0) / (vuelo.dur || 1400)); if (k > 0) { C.position.lerpVectors(vuelo.de.p, vuelo.a.p, k); ctl.target.lerpVectors(vuelo.de.t, vuelo.a.t, k); } if (k >= 1) vuelo = null; }
-  for (const p of D.pines) p.obj.children[1].scale.setScalar(1 + .12 * Math.sin(ms / 300));
-  ctl.update(); R.render(S, C); ponNombres();
+  for (const p of D.pines) { p.obj.visible = !jug.activo; p.obj.children[1].scale.setScalar(1 + .12 * Math.sin(ms / 300)); } // al jugar se ocultan (la columna tapaba la cámara)
+  if (jug.activo) jug.paso(dtR); else ctl.update();
+  R.render(S, C); ponNombres();
   requestAnimationFrame(loop);
 }
 $('cargando').remove(); requestAnimationFrame(loop);

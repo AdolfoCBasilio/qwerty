@@ -3,8 +3,7 @@
 Uso:  python3 bajar_osm.py      (una vez; guarda cache/osm-martinez.json)
       python3 generar_mapa.py   (rápido; se puede correr las veces que haga falta)
 
-Unidades: METROS. x = este, z = sur. Origen = cruce Alfinio Flores Beltrán / Libramiento
-(el mismo origen que el video «Ruta Chedraui → NAVI», donde 1 unidad = 25 m).
+Unidades: METROS. x = este, z = sur. Origen = cruce Alfinio Flores Beltrán / Libramiento.
 Lo real viene de OSM (calles, edificios, áreas verdes, agua, nombres).
 Las casas genéricas ('casas') se GENERAN a lo largo de las calles porque en OSM casi no hay casas dibujadas.
 """
