@@ -30,6 +30,14 @@ def dentro(x, z, pol):
     return r
 
 osm = json.loads((AQUI / 'cache/osm-martinez.json').read_text())['elements']
+# lugares modelados a mano (referencias/modelos.json): se sacan sus polígonos y no se dibujan como caja genérica
+MOD = json.loads((AQUI.parent / 'referencias/modelos.json').read_text()); MOD.pop('_nota', None); BUL = MOD.pop('bulevar', None)
+ids_mod = {}
+for nom, cfg in MOD.items():
+    for k, v in cfg.items():
+        for i in (v if isinstance(v, list) else [v]): ids_mod[i] = (nom, k)
+modelos = {nom: {} for nom in MOD}
+estacionamientos = []
 geo = lambda e: [xz(p['lon'], p['lat']) for p in e.get('geometry', []) if p]
 
 def anillos(rel):
@@ -75,6 +83,12 @@ for e in osm:
         continue
     g = geo(e)
     if len(g) < 2: continue
+    if e['id'] in ids_mod:
+        nom, k = ids_mod[e['id']]
+        if isinstance(MOD[nom][k], list): modelos[nom].setdefault(k, []).append(g)
+        else: modelos[nom][k] = g
+        if k != 'lote': continue
+    if t.get('amenity') == 'parking' and g[0] == g[-1]: estacionamientos.append(g); continue
     if 'highway' in t and t['highway'] in ANCHO:
         c = {'c': t['highway'], 'p': g}
         if t.get('name'): c['n'] = t['name']
@@ -119,12 +133,31 @@ def choca_calle(px, pz, marg):
     return False
 
 # zonas donde no van casas: agua, parques/canchas/panteón, edificios reales
-bloquea = [v['p'] for v in verdes if v['t'] in ('parque', 'cancha', 'panteon', 'jardin', 'bosque')] + [a['p'] for a in agua]
+bloquea = [v['p'] for v in verdes if v['t'] in ('parque', 'cancha', 'panteon', 'jardin', 'bosque')] + [a['p'] for a in agua] + estacionamientos \
+    + [m['lote'] for m in modelos.values() if 'lote' in m]
 grid_bloq = collections.defaultdict(list)
 def registra(pol, grid, extra=None):
     xs = [p[0] for p in pol]; zs = [p[1] for p in pol]
     for gx in range(int(min(xs) // CEL), int(max(xs) // CEL) + 1):
         for gz in range(int(min(zs) // CEL), int(max(zs) // CEL) + 1): grid[(gx, gz)].append(pol)
+# tramo del bulevar modelado a mano: eje desde el cruce (origen) hacia Chedraui y franja sin casas genéricas
+bul_eje = []
+if BUL:
+    segs = [(tuple(a), tuple(b)) for c in calles if c.get('n') == BUL['calle'] for a, b in zip(c['p'], c['p'][1:])]
+    vec = collections.defaultdict(set)
+    for a, b in segs: vec[a].add(b); vec[b].add(a)
+    act = min(vec, key=lambda q: math.hypot(q[0] - 2.5, q[1] - 3.8)); bul_eje = [act]; largo = 0
+    while largo < BUL['largo']:
+        sig = [q for q in vec[act] if q not in bul_eje and q[1] > act[1] - 5]
+        if not sig: break
+        q = max(sig, key=lambda q: q[1]); largo += math.hypot(q[0] - act[0], q[1] - act[1]); bul_eje.append(q); act = q
+    bul_eje = [[-1.8, -3.5]] + [list(q) for q in bul_eje]
+    hw = ANCHO['tertiary'] / 2 + BUL['franja']
+    for (x1, z1), (x2, z2) in zip(bul_eje, bul_eje[1:]):
+        L = math.hypot(x2 - x1, z2 - z1); nx, nz = -(z2 - z1) / L * hw, (x2 - x1) / L * hw; ex, ez = (x2 - x1) / L * 3, (z2 - z1) / L * 3
+        bloquea.append([[x1 - ex + nx, z1 - ez + nz], [x2 + ex + nx, z2 + ez + nz], [x2 + ex - nx, z2 + ez - nz], [x1 - ex - nx, z1 - ez - nz]])
+    r = BUL['cruce_radio']; bloquea.append([[r * math.cos(a * math.pi / 8), r * math.sin(a * math.pi / 8)] for a in range(16)])
+    modelos['bulevar'] = {'eje': bul_eje, 'franja': BUL['franja'], 'ancho': ANCHO['tertiary'], 'cruce_radio': r}
 for p in bloquea: registra(p, grid_bloq)
 for b in edificios: registra(b['p'], grid_bloq)
 def bloqueado(px, pz): return any(dentro(px, pz, p) for p in grid_bloq[(int(px // CEL), int(pz // CEL))])
@@ -187,7 +220,7 @@ out = {
              'conteo': {'calles': len(calles), 'edificios_osm': len(edificios), 'casas_generadas': len(casas) // 6, 'verdes': len(verdes),
                         'agua': len(agua), 'rios': len(rios), 'lugares': len(lugares), 'pines': len(pines)}},
     'limite': lim, 'pines': pines, 'calles': calles, 'edificios': edificios, 'casas': casas,
-    'verdes': verdes, 'agua': agua, 'rios': rios, 'lugares': lugares}
+    'verdes': verdes, 'agua': agua, 'rios': rios, 'lugares': lugares, 'estacionamientos': estacionamientos, 'modelos': modelos}
 dst = AQUI.parent / 'datos/martinez.json'
 dst.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
 print(json.dumps(out['meta']['conteo'], ensure_ascii=False), dst.stat().st_size // 1024, 'KB')

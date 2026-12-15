@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearJugador } from './jugador.js';
+import { crearChedraui } from './modelos/chedraui.js';
+import { crearBulevar } from './modelos/bulevar.js';
 
 // Paleta provisional «Grafito y luz». Después se pasa a la identidad QWERTY.
 const PAL = { fondo: '#26282B', suelo: '#2E3033', bordeC: '#5E636A', calle: '#45494E', bordeA: '#A9AFB6', aven: '#52575D',
@@ -207,14 +209,23 @@ $('info').onclick = () => $('acerca').classList.add('abierto'); $('cerrar').oncl
 // ---------- bucle ----------
 let listoC = false, listoA = false;
 // ---------- modo JUGAR (QWERTY caminando por la ciudad) ----------
+// lugares modelados a mano (modelos/*.js): suman sus choques a los del jugador
+const ched = await crearChedraui(S, D); const bul = crearBulevar(S, D); D.extraCol = [...(ched.colisiones || []), ...(bul.colisiones || [])];
+for (const p of D.pines) if (/chedraui/i.test(p.n)) p.modelo = true; // su anuncio real ocupa el lugar de la columna
 const jug = crearJugador({ S, C, R, D, salir: () => salirJuego() });
 let msAnt = 0;
-$('jugar').onclick = () => { const pi = D.pines.find((p) => p.n === 'Parque José María Mata') || D.pines[0];
-  const x = mark.visible ? mark.position.x : pi ? pi.x : cx, z = mark.visible ? mark.position.z : pi ? pi.z : cz;
-  vuelo = null; mark.visible = false; ctl.enabled = false; jug.empezar(x, z); };
+// Martín aparece SIEMPRE frente a Chedraui (es lo que estamos modelando), mirando hacia la entrada
+// punto elegido por el usuario: sobre el bulevar, a un lado del anuncio alto de Chedraui, mirando a la tienda
+const aparecerBulevar = (() => { const e = D.modelos?.bulevar?.eje, pin = D.pines.find((p) => /chedraui/i.test(p.n)); if (!e || !pin || !ched.aparecer) return null;
+  let best = null; for (let i = 0; i < e.length - 1; i++) { const [x1, z1] = e[i], [x2, z2] = e[i + 1], dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((pin.x - x1) * dx + (pin.z - z1) * dz) / l2));
+    const qx = x1 + dx * t, qz = z1 + dz * t, d = Math.hypot(pin.x - qx, pin.z - qz); if (!best || d < best.d) best = { d, qx, qz, ux: dx / Math.sqrt(l2), uz: dz / Math.sqrt(l2) }; }
+  const { qx, qz, ux, uz } = best, nx = -uz, nz = ux, lado = Math.sign((pin.x - qx) * nx + (pin.z - qz) * nz) || 1;
+  return { x: qx + ux * 16 + nx * lado * 2.5, z: qz + uz * 16 + nz * lado * 2.5, r: ched.aparecer.r - .35 }; })();
+$('jugar').onclick = () => { const a = aparecerBulevar || ched.aparecer || { x: cx, z: cz, r: 0 };
+  vuelo = null; mark.visible = false; ctl.enabled = false; jug.empezar(a.x, a.z, a.r); };
 function salirJuego() { const p = jug.salir(); ctl.enabled = true; ctl.target.set(p.x, 0, p.z); C.position.set(p.x + 120, 160, p.z + 200); ctl.update(); }
 $('jSalir').onclick = () => salirJuego();
-window.QWM = { jug, C, S, D }; // para depurar desde la consola
+window.QWM = { jug, C, S, D, ctl }; // para depurar desde la consola
 
 function loop(ms) {
   const dtR = Math.min(.1, (ms - msAnt) / 1000); msAnt = ms;
@@ -224,7 +235,8 @@ function loop(ms) {
   osmG.scale.y = Math.max(.001, ob((t - 1.2) / .8));
   const d = Math.max(.01, t / 2.6) * maxD * 1.05; scan.scale.setScalar(d); scan.material.opacity = t < 3 ? .9 * (1 - Math.min(1, t / 3)) : 0;
   if (vuelo) { const k = io((ms - vuelo.t0) / (vuelo.dur || 1400)); if (k > 0) { C.position.lerpVectors(vuelo.de.p, vuelo.a.p, k); ctl.target.lerpVectors(vuelo.de.t, vuelo.a.t, k); } if (k >= 1) vuelo = null; }
-  for (const p of D.pines) { p.obj.visible = !jug.activo; p.obj.children[1].scale.setScalar(1 + .12 * Math.sin(ms / 300)); } // al jugar se ocultan (la columna tapaba la cámara)
+  bul.anima(ms); // semáforos del cruce
+  for (const p of D.pines) { p.obj.visible = !jug.activo && !p.modelo; p.obj.children[1].scale.setScalar(1 + .12 * Math.sin(ms / 300)); } // al jugar se ocultan (la columna tapaba la cámara)
   if (jug.activo) jug.paso(dtR); else ctl.update();
   R.render(S, C); ponNombres();
   requestAnimationFrame(loop);

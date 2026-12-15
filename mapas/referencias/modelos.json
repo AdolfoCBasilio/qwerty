@@ -1,0 +1,20 @@
+{
+  "_nota": "Lugares modelados a mano. Los ids son de OpenStreetMap (way). El generador quita esos edificios genéricos y deja libre su terreno de casas.",
+  "chedraui": {
+    "edificio": 468560554,
+    "cine": 1375604605,
+    "lote": 656829646,
+    "estacionamientos": [
+      666346765,
+      666346766
+    ],
+    "parada": 666346764
+  },
+  "bulevar": {
+    "_nota": "Tramo del Boulevard Alfinio Flores Beltrán modelado con fotos de calle (feb 2024): del cruce con el Libramiento (origen) hasta Chedraui. Se quitan las casas genéricas de la franja que da a la calle.",
+    "calle": "Boulevard Alfinio Flores Beltrán",
+    "largo": 330,
+    "franja": 16,
+    "cruce_radio": 55
+  }
+}

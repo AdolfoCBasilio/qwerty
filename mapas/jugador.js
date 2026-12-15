@@ -21,7 +21,7 @@ export function crearJugador(V) {
     const [x, z, w, d, a, h] = D.casas.slice(i, i + 6), r = Math.hypot(w, d) / 2;
     mete({ c: 1, x, z, hw: w / 2, hd: d / 2, ux: Math.cos(a), uz: Math.sin(a), h }, x - r, z - r, x + r, z + r);
   }
-  for (const b of D.edificios) { const xs = b.p.map((q) => q[0]), zs = b.p.map((q) => q[1]);
+  for (const b of [...D.edificios, ...(D.extraCol || [])]) { const xs = b.p.map((q) => q[0]), zs = b.p.map((q) => q[1]);
     mete({ c: 0, p: b.p, h: b.h, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); }
   const dentroP = (x, z, p) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, zi] = p[i], [xj, zj] = p[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) r = !r; } return r; };
   const toca = (o, x, z, m) => { if (o.c) { const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.ux + dz * o.uz) < o.hw + m && Math.abs(-dx * o.uz + dz * o.ux) < o.hd + m; }
@@ -101,10 +101,11 @@ export function crearJugador(V) {
   const dondeEstas = () => { let b = null, dm = 1e9; for (const l of barrios) { const d = Math.hypot(l.x - P.x, l.z - P.z); if (d < dm) { dm = d; b = l; } } return b ? b.n : ''; };
 
   // ---------- empezar / salir ----------
-  function empezar(x, z) {
+  function empezar(x, z, r = null) {
+    if (r !== null) { rumbo = r; camYaw = r + Math.PI; }
     P.set(x, 0, z); while (choca(P.x, P.z, .5)) P.x += 3; P.y = pisoEn(P.x, P.z, 1);
     activo = true; aparece = .001; vy = 0; enPiso = true; velAct = impulso = 0; holo.raiz.visible = true; camY = P.y;
-    camPos.set(P.x, P.y + 40, P.z + 40); C.near = .1; C.far = 6000; C.fov = 58; C.updateProjectionMatrix();
+    camPos.set(P.x - Math.sin(rumbo) * 40, P.y + 40, P.z - Math.cos(rumbo) * 40); C.near = .1; C.far = 6000; C.fov = 58; C.updateProjectionMatrix();
     sonido.iniciar(); document.body.classList.add('jugando'); atrapar();
   }
   function salir() { activo = false; holo.raiz.visible = false; EST.pts.length = 0; estG.setDrawRange(0, 0); banG.setDrawRange(0, 0);
