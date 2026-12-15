@@ -1,3 +1,4 @@
 respaldos/
 .DS_Store
 __pycache__/
+mapas/tools/cache/

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QWERTY · Mapas · Martínez de la Torre</title>
+<meta name="description" content="Visor 3D del mapa real de Martínez de la Torre, Veracruz, para el videojuego QWERTY. Datos de OpenStreetMap.">
+<link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root{color-scheme:dark;--bg:#191A19;--panel:rgba(25,26,25,.9);--line:#34373a;--ink:#F2F3F4;--mut:#9aa0a6;--lima:#B8E884}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#26282B;color:var(--ink);font:500 14px/1.5 Montserrat,system-ui,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mono{font-family:'IBM Plex Mono',monospace}
+.caja{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#titulo{left:14px;top:14px;padding:12px 16px;max-width:min(420px,calc(100vw - 28px))}
+#titulo h1{font-size:18px;font-weight:800;letter-spacing:-.01em}
+#titulo h1 small{display:block;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--lima);margin-bottom:2px}
+#titulo p{color:var(--mut);font-size:12px;margin-top:4px}
+#coord{margin-top:6px;font-size:12px}
+#coord:empty{display:none}
+#coord b{color:var(--lima);font-weight:700}
+#coord a{color:var(--lima)}
+#barra{left:14px;right:14px;bottom:14px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#vistas{display:flex;flex-wrap:wrap;gap:6px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+button{font:600 12.5px Montserrat,system-ui,sans-serif;color:var(--ink);background:#262826;border:1px solid #3a3d3a;border-radius:9px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:#718577}
+button.on{background:var(--lima);color:#191A19;border-color:var(--lima)}
+#info{margin-left:auto;background:#191A19;border-color:var(--lima);color:var(--lima)}
+#nombres{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.et{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px Montserrat,sans-serif;padding:3px 9px;border-radius:999px;background:rgba(25,26,25,.78);border:1px solid rgba(184,232,132,.35);transition:opacity .2s}
+.et.barrio{font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;background:none;border:0;color:#E6E9EC;text-shadow:0 2px 8px #000}
+.et.pin{background:var(--lima);color:#191A19;border:0;font-weight:800;font-size:13px}
+#cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--lima);font:700 16px Montserrat,sans-serif}
+#ayuda{color:var(--mut);font-size:11.5px;margin-top:4px}
+/* panel «Acerca del mapa» */
+#acerca{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:#141514;border-left:1px solid var(--line);transform:translateX(102%);transition:transform .3s;overflow-y:auto;padding:22px 24px 40px;z-index:5}
+#acerca.abierto{transform:none}
+#acerca h2{font-size:22px;font-weight:800;margin:4px 0 10px}
+#acerca h3{font-size:14px;font-weight:800;color:var(--lima);margin:20px 0 6px;letter-spacing:.02em}
+#acerca p,#acerca li{color:#d6d9dc;font-size:13.5px}
+#acerca ul,#acerca ol{padding-left:20px;margin:4px 0}
+#acerca li{margin:3px 0}
+#acerca code{font:500 12px 'IBM Plex Mono',monospace;background:#232523;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#E6E9EC}
+#acerca table{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}
+#acerca td{padding:5px 6px;border-bottom:1px solid var(--line)}
+#acerca td:last-child{text-align:right;font-family:'IBM Plex Mono',monospace;color:var(--lima)}
+#cerrar{position:sticky;top:0;float:right}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pal i{display:flex;align-items:flex-end;width:64px;height:44px;border-radius:8px;border:1px solid var(--line);font:500 9.5px 'IBM Plex Mono',monospace;padding:3px 5px;color:#fff;text-shadow:0 1px 3px #000;font-style:normal}
+@media (max-width:700px){#titulo h1{font-size:15px}#ayuda{display:none}button{padding:6px 9px;font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="nombres"></div>
+<div id="cargando">Cargando Martínez de la Torre…</div>
+
+<div class="caja" id="titulo">
+  <h1><small>QWERTY · MAPAS</small>Martínez de la Torre</h1>
+  <p class="mono"><span data-c="calles"></span> calles · <span data-c="edificios_osm"></span> edificios reales · <span data-c="casas_generadas"></span> casas · <span data-c="arboles"></span> árboles</p>
+  <p id="ayuda">Arrastra para girar · clic derecho o Shift para mover · rueda o pellizco para acercar · clic en el mapa = coordenada</p>
+  <div id="coord"></div>
+</div>
+
+<div class="caja" id="barra">
+  <div id="vistas"></div><span class="sep"></span>
+  <button id="tCasas" class="on">Casas</button><button id="tOsm" class="on">Edificios reales</button><button id="tArb" class="on">Árboles</button><button id="tNom" class="on">Nombres</button><button id="tGrid" class="on">Rejilla</button>
+  <span class="sep"></span><button id="rehacer">Volver a construir</button><button id="foto">Captura</button>
+  <button id="info">Acerca del mapa</button>
+</div>
+
+<aside id="acerca">
+  <button id="cerrar">Cerrar ✕</button>
+  <p class="mono" style="color:var(--lima);font-size:11px;letter-spacing:.14em">QWERTY · MAPAS · v0.1</p>
+  <h2>El mapa de Martínez de la Torre</h2>
+  <p>Es la ciudad real de Martínez de la Torre, Veracruz, convertida en 3D para que sea el mundo de QWERTY. Por ahora es un <b>visor</b>: sirve para recorrerlo, revisar que todo esté en su lugar y decidir qué zonas y lugares se vuelven jugables.</p>
+
+  <h3>Qué hay en el mapa</h3>
+  <table>
+    <tr><td>Calles (OpenStreetMap)</td><td data-c="calles"></td></tr>
+    <tr><td>Edificios reales dibujados en OSM</td><td data-c="edificios_osm"></td></tr>
+    <tr><td>Casas generadas a lo largo de las calles</td><td data-c="casas_generadas"></td></tr>
+    <tr><td>Áreas verdes (parques, jardines, canchas, huertas, bosque)</td><td data-c="verdes"></td></tr>
+    <tr><td>Agua y ríos (río Filobobos y arroyos)</td><td data-c="rios"></td></tr>
+    <tr><td>Lugares con nombre (colonias, comercios, escuelas…)</td><td data-c="lugares"></td></tr>
+    <tr><td>Árboles (solo dentro de áreas verdes reales)</td><td data-c="arboles"></td></tr>
+    <tr><td>Datos generados el</td><td id="fecha"></td></tr>
+  </table>
+
+  <h3>Qué es real y qué es generado</h3>
+  <ul>
+    <li><b>Real:</b> el trazo y el nombre de las calles, las avenidas, el río, los parques, las canchas y los edificios que alguien ya dibujó en OpenStreetMap (sobre todo comercios y escuelas).</li>
+    <li><b>Generado:</b> casi ninguna casa está dibujada en OpenStreetMap, así que las casas se colocan solas a lo largo de cada calle (1 o 2 filas por lado, con lotes baldíos al azar). Su forma y altura son aproximadas, no las reales.</li>
+    <li><b>Lugares clave:</b> Chedraui, la Cancha de la Marilu y el Punto 2 vienen de tus pines. Más adelante se modelan a mano para que se reconozcan.</li>
+  </ul>
+
+  <h3>Cómo lo estamos trabajando</h3>
+  <ol>
+    <li><b>Zona:</b> el usuario dibuja el polígono y los pines en Google «Mis mapas» y exporta el KML (<code>mapas/referencias/martinez-poligono.kml</code>).</li>
+    <li><b>Datos:</b> <code>mapas/tools/bajar_osm.py</code> baja de OpenStreetMap todo lo que está dentro del polígono (se guarda en <code>tools/cache/</code>, no va a git).</li>
+    <li><b>Conversión:</b> <code>mapas/tools/generar_mapa.py</code> pasa todo a metros, genera las casas y escribe <code>mapas/datos/martinez.json</code>.</li>
+    <li><b>Visor:</b> esta página (<code>mapas/index.html</code> + <code>mapas/visor.js</code>) lo dibuja con Three.js 0.170, igual que el juego.</li>
+    <li><b>Siguiente:</b> elegir la primera zona jugable, modelar los lugares clave y pasarlo a la identidad de QWERTY.</li>
+  </ol>
+
+  <h3>Medidas y coordenadas</h3>
+  <ul>
+    <li>Todo está en <b>metros</b>: <code>x</code> = este, <code>z</code> = sur, <code>y</code> = altura.</li>
+    <li>El origen (0, 0) es el <b>cruce de Alfinio Flores Beltrán con el Libramiento</b>, el mismo que el video de la ruta de NAVI (allá 1 unidad = 25 m).</li>
+    <li>Fórmula: <code>x = (lon − lon0) · 111320 · cos(lat0)</code>, <code>z = −(lat − lat0) · 110574</code>, con <code>lat0 = 20.0731978</code>, <code>lon0 = −97.0645656</code>.</li>
+    <li>El polígono mide unos <b>10.6 × 7 km</b>. Clic en el mapa te da la coordenada y la abre en Google Maps.</li>
+  </ul>
+
+  <h3>Colores (provisionales)</h3>
+  <p>Por ahora usa la paleta «Grafito y luz» del video de la ruta. Después se cambia a la identidad de QWERTY (noche #070A10, cian holográfico #7FDCFF y rojo #D11C1C).</p>
+  <div class="pal">
+    <i style="background:#26282B">fondo</i><i style="background:#2E3033">suelo</i><i style="background:#45494E">calle</i><i style="background:#52575D">avenida</i><i style="background:#C9CDD2;color:#191A19;text-shadow:none">casas</i><i style="background:#3A4A3C">verde</i><i style="background:#2C3B47">agua</i><i style="background:#B8E884;color:#191A19;text-shadow:none">acento</i>
+  </div>
+
+  <h3>Para actualizar el mapa</h3>
+  <ol>
+    <li>Si cambia la zona, reemplaza el KML en <code>mapas/referencias/</code> y corre <code>python3 mapas/tools/bajar_osm.py</code>.</li>
+    <li>Corre <code>python3 mapas/tools/generar_mapa.py</code> (tarda unos 15 s).</li>
+    <li>Recarga esta página.</li>
+  </ol>
+
+  <h3>Ideas pendientes</h3>
+  <ul>
+    <li>Primera zona jugable (por ejemplo el centro, del río Filobobos a la calle Pípila) con QWERTY caminando.</li>
+    <li>Modelar a mano los lugares que se reconocen: parque central, iglesia, puentes, Chedraui.</li>
+    <li>Cargar la ciudad por zonas para que corra fluido en celular.</li>
+    <li>Pasar los colores a la identidad holográfica de QWERTY.</li>
+  </ul>
+
+  <h3>Crédito</h3>
+  <p>Mapa: © colaboradores de OpenStreetMap (licencia ODbL). Siempre debe aparecer este crédito donde se use el mapa.</p>
+</aside>
+
+<div class="caja mono" style="right:14px;top:14px;padding:4px 10px;font-size:11px;color:var(--mut)">Mapa: © OpenStreetMap</div>
+<script type="module" src="visor.js"></script>
+</body>
+</html>

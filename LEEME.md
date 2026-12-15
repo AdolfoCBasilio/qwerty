@@ -30,3 +30,6 @@ Con el juego abierto, cualquier cambio en los archivos recarga la pestaña sola 
 - Ciclo de día y noche (6 min por día): amanecer naranja, día azul, atardecer, noche con neón; las ventanas se prenden una por una.
 - Azoteas lisas; onda de impacto, partículas y temblor de cámara al caer de alto.
 - Respaldo de la versión anterior: `respaldos/v0.2/`.
+
+## Mapas (desde 2026-12-15)
+`/mapas`: visor 3D del mapa real de Martínez de la Torre (OpenStreetMap). Detalles en `mapas/LEEME.md`.
