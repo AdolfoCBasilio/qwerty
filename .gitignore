@@ -2,3 +2,6 @@ respaldos/
 .DS_Store
 __pycache__/
 mapas/tools/cache/
+escritorio/node_modules/
+escritorio/juego/
+escritorio/instaladores/

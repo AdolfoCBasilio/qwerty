@@ -1,0 +1,58 @@
+{
+  "name": "qwerty",
+  "productName": "QWERTY",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QWERTY, un juego de El Ingeniero Basilio",
+  "author": "El Ingeniero Basilio",
+  "main": "programa.cjs",
+  "scripts": {
+    "preparar": "node preparar.mjs",
+    "abrir": "npm run preparar && electron .",
+    "mac": "npm run preparar && electron-builder --mac dmg --arm64 --x64 --publish never",
+    "windows": "npm run preparar && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.elingenierobasilio.qwerty",
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en",
+      "en-US"
+    ],
+    "directories": {
+      "output": "instaladores",
+      "buildResources": "recursos"
+    },
+    "files": [
+      "programa.cjs",
+      "juego/**"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "icon": "recursos/icono.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "QWERTY-Mac-${arch}.${ext}"
+    },
+    "win": {
+      "icon": "recursos/icono.png",
+      "artifactName": "QWERTY-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "QWERTY",
+      "language": "2058"
+    }
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/montserrat": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
+}

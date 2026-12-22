@@ -33,3 +33,11 @@ Con el juego abierto, cualquier cambio en los archivos recarga la pestaña sola 
 
 ## Mapas (desde 2026-12-15)
 `/mapas`: visor 3D del mapa real de Martínez de la Torre (OpenStreetMap). Detalles en `mapas/LEEME.md`.
+
+## Programa instalable (desde 2026-12-22)
+Carpeta `escritorio/` (Electron). El juego web no se toca: `preparar.mjs` lo copia a `escritorio/juego/` y cambia Three.js, letras y Supabase por archivos incluidos, para jugar sin internet (el multijugador sí la necesita).
+- Usar Node 24. Primera vez: `cd escritorio && npm install`.
+- Probar: `npm run abrir` · Instaladores: `npm run mac` y `npm run windows` → `escritorio/instaladores/` (no se suben a git ni a Vercel).
+- Cada vez que cambie el juego, volver a generar los instaladores y subir `version` en `escritorio/package.json`.
+- F11 = pantalla completa. `/mapas` no viene incluido.
+- Si `preparar.mjs` dice «no encontré…», cambió una línea del juego que ese archivo adapta: actualizarla ahí.
