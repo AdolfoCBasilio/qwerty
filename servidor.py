@@ -1,5 +1,6 @@
 # Servidor local de QWERTY: abre el navegador y se apaga solo
 # cuando presionas SALIR o cierras la pestaña del juego (sin señal por 15 s).
+import json, pathlib
 import http.server, socketserver, threading, time, webbrowser, os, socket
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -10,11 +11,28 @@ class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store'); super().end_headers()
     def do_GET(self):
-        if self.path.split('?', 1)[0] == '/mundomagico':
+        ruta, _, consulta = self.path.partition('?')
+        if ruta == '/mundomagico/':
+            self.send_response(302)
+            self.send_header('Location', '/mundomagico')
+            self.end_headers()
+            return
+        magia = ruta == '/mundomagico' or (ruta == '/' and 'magia' in consulta.split('&'))
+        if ruta == '/mundomagico':
             self.path = '/index.html'
-        if LAB and self.path.startswith('/?central') and os.path.isfile('escritorio/node_modules/three/build/three.module.js'):
-            with open('index.html', 'rb') as archivo:
-                pagina = archivo.read().replace(b'https://cdn.jsdelivr.net/npm/three@0.170.0/', b'/escritorio/node_modules/three/')
+        local = os.path.isfile('escritorio/node_modules/three/build/three.module.js')
+        if magia or (LAB and self.path.startswith('/?central') and local):
+            pagina = pathlib.Path('index.html').read_bytes()
+            if local:
+                pagina = pagina.replace(b'https://cdn.jsdelivr.net/npm/three@0.170.0/', b'/escritorio/node_modules/three/')
+            if magia:
+                # Evita mezclar módulos antiguos de http.server con los de esta sesión.
+                modulos = {}
+                for archivo in pathlib.Path('src/magia').glob('*.js'):
+                    ruta_js = '/' + archivo.as_posix()
+                    modulos[ruta_js] = f'{ruta_js}?v={archivo.stat().st_mtime_ns}'
+                entradas = json.dumps(modulos)[1:-1].encode()
+                pagina = pagina.replace(b'"three":', entradas + b', "three":', 1)
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(pagina)))

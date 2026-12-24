@@ -1,7 +1,8 @@
+import {superficie} from './materiales.js';
 import * as T from 'three';
 import {terreno,agua} from './terreno.js';
 
-export function fincas(scene,{pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,oro,verde,madera,piedra,laton,borde,pizarra,vino,azar}){
+export function fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,oro,verde,madera,piedra,laton,borde,pizarra,vino,azar}){
   const tierra=new T.PlaneGeometry(212,212,212,212);
   tierra.rotateX(-Math.PI/2);
   const pos=tierra.attributes.position,colores=[];
@@ -25,8 +26,13 @@ export function fincas(scene,{pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,
   }
   tierra.setAttribute('color',new T.Float32BufferAttribute(colores,3));
   tierra.computeVertexNormals();
-  scene.add(new T.Mesh(tierra,new T.MeshStandardMaterial({vertexColors:true,flatShading:true})));
+  const prado=new T.Mesh(tierra,new T.MeshStandardMaterial({
+    vertexColors:true,map:superficie(ruido,'prado',42),roughness:1
+  }));
+  prado.receiveShadow=true;
+  scene.add(prado);
   const aguaM=new T.MeshStandardMaterial({color:'#295574',roughness:.22,metalness:.35});
+  aguaM.userData.agua=true;
   caja(aguaM,0,agua-.11,0,275,.22,275);
   const ola=mate('#8aa5ae');
   for(let i=0;i<360;i++){
@@ -57,7 +63,19 @@ export function fincas(scene,{pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,
   for(let i=0;i<36;i++)caja(madera,24.25+i*.5,-.13,16,.47,.26,4.2);
   for(const s of [-1,1]){
     muro(madera,33,.78,16+s*2,18,.18,.18);
-    for(let i=0;i<=6;i++)caja(madera,24+i*3,-3,16+s*2,.3,8,.3);
+    const z=16+s*2;
+    for(let i=0;i<=6;i++){
+      const x=24+i*3;
+      caja(madera,x,-3,z,.3,8,.3);
+      caja(laton,x,.94,z,.36,.1,.36);
+      if(i%3===0){
+        caja(madera,x,1.32,z,.14,.72,.14);
+        caja(laton,x,1.69,z,.47,.08,.47);
+        pieza(cilindro,oro,x,1.96,z,.16,.48,.16);
+        pieza(cono,pizarra,x,2.32,z,.37,.29,.37);
+      }
+      if(i<6)for(const signo of [-1,1])caja(madera,x+1.5,.39,z,3,.072,.09,signo*.22);
+    }
   }
   for(let i=0;i<28;i++)caja(madera,-37-i*.5,-5.43,12,.47,.24,4.8);
   for(const z of [9.8,14.2])for(let x=-40;x>=-51;x-=3)caja(madera,x,-6.3,z,.3,4,.3);
@@ -128,23 +146,15 @@ export function fincas(scene,{pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,
   for(let i=0;i<9;i++)pieza(bola,mateCalabaza,55+azar()*4,.34,-35+azar()*5,.46,.38,.44);
   for(const x of [-9,0,9,18])casa(x,-77,4+azar()*3);
   for(const x of [-10,16])casa(x,-64,5);
-  // Sauce de la ribera.
-  pieza(cilindro,madera,53,3,19,1.12,6,1.1,.09);
-  muros.push({x:53,z:19,w:1.36,d:1.36,base:0,alto:8});
-  for(let i=0;i<14;i++){
-    const a=i*Math.PI/7,u=Math.sin(a),v=Math.cos(a);
-    pieza(cilindro,madera,53+u*1.6,6,19+v*1.6,.31,5,.31,1.04,a+Math.PI/2);
-    pieza(roca,verde,53+u*3,7.5+.4*Math.sin(a*3),19+v*3,2.5,1.8,2.5);
-    pieza(roca,verde,53+u*4.5,5.3,19+v*4.5,.69,2.5,.69);
-  }
-  const agujas=[mate('#1c4842'),verde,mate('#344f3a')];
   for(let i=0;i<940;i++){
     const x=azar()*192-96,z=azar()*192-96,y=terreno(x,z);
     if(y<-.2||camino(x,z)||!(x>73||z<-82||z>86||x>35&&z<-26||x<-14&&z<-35))continue;
     if(Math.hypot(x-61,z+36)<10||Math.hypot(x-69,z+66)<4)continue;
+    // Los árboles detallados de la ribera ocupan el corredor del bosque.
+    if(x>47&&x<79&&z<-43&&z>-78)continue;
     const h=5+azar()*11;
-    pieza(cilindro,madera,x,y+h*.24,z,.28,h*.5,.28);
-    for(let j=0;j<3;j++)pieza(cono,agujas[j],x,y+h*(.4+j*.21),z,h*(.22-j*.04),h*.54,h*(.22-j*.04));
+    pieza(cilindro,madera,x,y+h*.42,z,.14,h*.84,.14);
+    pino(pieza,x,y,z,h,i);
     muros.push({x,z,w:.32,d:.32,base:y-1,alto:y+h});
   }
 }

@@ -1,28 +1,33 @@
+import {crearPinos} from './follaje.js';
+import {ribera} from './ribera.js';
+import {crearSauce} from './sauce.js';
 import {galeria} from './galeria.js';
-import {mamposteria} from './materiales.js';
+import {cordillera,firmamento,faroles} from './paisaje.js';
+import {mamposteria,ruidoNatural,superficie,tapiz} from './materiales.js';
 import {fincas} from './fincas.js';
 import {alas} from './alas.js';
 import * as T from 'three';
 
-export function castillo(scene){
+export function castillo(scene,movil=false){
   scene.background=new T.Color('#866ba0');
   scene.fog=new T.FogExp2('#be9c8f',.007);
   const sol=new T.DirectionalLight('#ffd2a0',2.25);
   sol.position.set(-22,26,9);
   const ambiente=new T.HemisphereLight('#d6d5ff','#836777',1.6);
   scene.add(sol,ambiente);
-  const cielo=new T.Mesh(new T.SphereGeometry(305,40,24),new T.ShaderMaterial({
-    uniforms:{dia:{value:1}},side:T.BackSide,depthWrite:false,
-    vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying float h;uniform float dia;
-      void main(){
-        vec3 noche=mix(vec3(.14,.12,.29),vec3(.01,.02,.09),smoothstep(0.,.62,h));
-        vec3 tarde=mix(vec3(1.,.59,.39),vec3(.29,.21,.54),smoothstep(-.06,.42,h));
-        vec3 sol=mix(vec3(.94,.84,.73),vec3(.17,.47,.85),smoothstep(-.05,.65,h));
-        gl_FragColor=vec4(mix(noche,mix(tarde,sol,smoothstep(.36,.98,dia)),smoothstep(.05,.46,dia)),1.);
-      }`
-  }));
+  const ruido=ruidoNatural(),cielo=firmamento(ruido);
+  cordillera(scene);
+  // Sólo arquitectura y vegetación fijas proyectan sombras en este mapa.
+  sol.castShadow=true;
+  sol.shadow.mapSize.setScalar(movil?1024:2048);
+  Object.assign(sol.shadow.camera,{left:-105,right:105,top:105,bottom:-105,near:1,far:380});
+  sol.shadow.camera.updateProjectionMatrix();
+  sol.shadow.normalBias=.11;
+  sol.shadow.bias=-.00028;
+  sol.shadow.autoUpdate=false;
+  let ultimaSombra=-1;
   scene.add(cielo);
+  const iluminar=faroles(scene);
   let seed=93;
   const azar=()=>((seed=seed*16807%2147483647)/2147483647);
   const muros=[],lotes=new Map(),cubo=new T.BoxGeometry(),cono=new T.ConeGeometry(1,1,12),
@@ -31,6 +36,9 @@ export function castillo(scene){
   const luz=color=>new T.MeshBasicMaterial({color});
   const oro=luz('#ffd58c'),piedra=mamposteria('#978a87'),borde=mamposteria('#c0ae9e'),pizarra=mamposteria('#243450',true),
     laton=mate('#bc8346'),madera=mate('#542d36'),vino=mate('#792048'),verde=mate('#143f49');
+  madera.map=superficie(ruido,'madera');
+  madera.color.set('#844830');madera.bumpMap=madera.map;madera.bumpScale=.045;
+  laton.metalness=.67;laton.roughness=.36;
   function pieza(g,m,x,y,z,w,h,d,rz=0,ry=0){
     const k=g.id+'-'+m.id;
     if(!lotes.has(k))lotes.set(k,{g,m,lista:[]});
@@ -44,21 +52,26 @@ export function castillo(scene){
     muros.push({x,z,w:w/2,d:d/2,base:y-h/2,alto:y+h/2});
   }
   // Suelo de losas y explanada sobre el lago.
-  fincas(scene,{pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,oro,verde,madera,piedra,laton,borde,pizarra,vino,azar});
-  const losas=['#6d6275','#74677a','#807181','#736981'].map(mate);
+  const pino=crearPinos();
+  fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,oro,verde,madera,piedra,laton,borde,pizarra,vino,azar});
+  const actualizarRibera=ribera(scene,muros,sol,movil);
+  const moverSauce=crearSauce(scene,muros,madera);
+  const mapaLosa=superficie(ruido,'losa');
+  const losas=['#998373','#ab9181','#b49e87','#a08b80'].map(color=>
+    new T.MeshStandardMaterial({color,map:mapaLosa,bumpMap:mapaLosa,bumpScale:.04,roughness:.64}));
   for(let x=-14;x<=14;x++)for(let z=-13;z<=17;z++)
     caja(losas[Math.floor(azar()*4)],x*1.5,-.05,z*1.5,1.48,.1,1.48);
   for(const x of [-2,2])caja(laton,x,.012,5,.09,.02,39);
+  const alfombra=new T.Mesh(new T.PlaneGeometry(3.66,24.5).rotateX(-Math.PI/2),tapiz());
+  alfombra.position.set(0,.026,12.45);
+  alfombra.receiveShadow=true;
+  scene.add(alfombra);
   caja(vino,0,.015,-8,3.8,.025,16);
-  for(let i=0;i<95;i++){
-    const a=azar()*6.28,r=124+azar()*42;
-    pieza(cono,pizarra,Math.sin(a)*r,-5,Math.cos(a)*r,13,17+azar()*48,14);
-  }
   for(let i=0;i<140;i++){
     const a=azar()*6.28,r=101+azar()*16,h=3+azar()*8;
-    for(let j=0;j<3;j++)pieza(cono,verde,Math.cos(a)*r,h*(.14+j*.27),Math.sin(a)*r,2-j*.4,h*.78,2-j*.4);
+    pino(pieza,Math.cos(a)*r,-1,Math.sin(a)*r,h,i);
   }
-  pieza(bola,luz('#fff6ce'),26,32,-66,4,4,4);
+
   function torre(x,z,r,h,base=0,mirador=false){
     pieza(cilindro,piedra,x,(h+base)/2,z,r,h-base,r);
     muros.push({x,z,w:r,d:r,base,alto:mirador?h:h+r*3});
@@ -117,6 +130,9 @@ export function castillo(scene){
     for(const z of [4,17,23]){
       const x=6*s;
       muro(pizarra,x,1,z,.55,2,.55);
+      for(const y of [.12,.39,1.79,2.8])caja(laton,x,y,z,.71,.08,.71);
+      for(const dx of [-.27,.27])for(const dz of [-.27,.27])
+        caja(laton,x+dx,2.44,z+dz,.05,.74,.05);
       caja(laton,x,2,z,.9,.18,.9);
       pieza(bola,oro,x,2.4,z,.32,.52,.32);
       pieza(cono,pizarra,x,3,z,.55,.46,.55);
@@ -167,6 +183,8 @@ export function castillo(scene){
   const noche=new T.Color('#252944'),dia=new T.Color('#b9b8b7');
   for(const {g,m,lista} of lotes.values()){
     const grupo=new T.InstancedMesh(g,m,lista.length);
+    grupo.receiveShadow=!m.isMeshBasicMaterial;
+    grupo.castShadow=grupo.receiveShadow&&!losas.includes(m)&&!m.userData.agua;
     lista.forEach((mat,i)=>grupo.setMatrixAt(i,mat));scene.add(grupo);
   }
   const cristal=new T.Mesh(new T.OctahedronGeometry(.8),luz('#74fbff'));
@@ -177,12 +195,23 @@ export function castillo(scene){
   halo.rotation.x=Math.PI/2;halo.position.set(0,26,-15);scene.add(halo);
   const salon=new T.PointLight('#ffa75b',135,22);
   salon.position.set(0,6,-7);scene.add(salon);
-  return {muros,actualizar(f,t,hora,abierta,dt){
+  return {muros,actualizar(f,t,hora,abierta,dt,jugador){
+    actualizarRibera(jugador,t);
+    moverSauce(dt,jugador);
     const ang=(hora-6)*Math.PI/12;
     const intensidad=T.MathUtils.smoothstep(Math.sin(ang),-.38,.78);
-    sol.intensity=.16+intensidad*2.1;
+    iluminar(intensidad);
+    sol.intensity=.22+intensidad*2.65;
     sol.position.set(25*Math.cos(ang),Math.max(3,26*Math.sin(ang)),9);
-    ambiente.intensity=.55+intensidad*1.15;
+    sol.position.setLength(181);
+    const intervalo=Math.floor(hora*4);
+    if(intervalo!==ultimaSombra){
+      ultimaSombra=intervalo;
+      sol.shadow.needsUpdate=true;
+    }
+    cielo.material.uniforms.tiempo.value=t;
+    cielo.material.uniforms.direccion.value.copy(sol.position).normalize();
+    ambiente.intensity=.56+intensidad*.92;
     scene.environmentIntensity=.21+.29*intensidad;
     scene.fog.color.copy(noche).lerp(dia,intensidad);
     cielo.material.uniforms.dia.value=intensidad;

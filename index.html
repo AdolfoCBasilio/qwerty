@@ -547,8 +547,21 @@ body:has(#inicio:not(.fuera)) > :not(#inicio,#gl,#salir,style,script){visibility
   const ruta = new URLSearchParams(location.search);
   if(location.protocol==='file:')document.querySelector('#mundos a').href='?magia';
   if (location.pathname==='/mundomagico' || ruta.has('magia')) {
-    document.title='Mundo mágico · QWERTY';
-    await import('./src/magia/mundo.js');
+    document.title='Cargando Mundo mágico · QWERTY';
+    try {
+      await import('./src/magia/mundo.js');
+    } catch (error) {
+      document.title='Error al iniciar Mundo mágico '+error.message;
+      const aviso=document.createElement('div');
+      aviso.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#171128;color:white;padding:12vh 8vw;font:18px system-ui';
+      aviso.textContent='No se pudo iniciar Mundo mágico. '+error.message;
+      const boton=document.createElement('button');
+      boton.textContent='Reintentar';
+      boton.onclick=()=>location.reload();
+      aviso.append(document.createElement('br'),boton);
+      document.body.replaceChildren(aviso);
+      console.error(error);
+    }
   } else if (ruta.has('aventura') || ruta.has('ciudad')) {
     await import('./src/aventura/bosque.js');
   } else if (ruta.has('central') && !ruta.has('sala')) {

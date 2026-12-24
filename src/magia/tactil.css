@@ -55,3 +55,12 @@
 @media (max-width:570px) and (orientation:landscape){
   #magia.movil.jugando footer{width:93vw}
 }
+
+#magia.movil.jugando footer>div{flex-wrap:wrap}
+#magia.movil.jugando footer>div button{
+  min-width:max-content;flex:1 0 auto;white-space:nowrap;font-size:11px;padding:3px 5px
+}
+@media(orientation:portrait){
+  #magia.movil .acciones{bottom:calc(var(--pie) + 144px)}
+  #magia.movil .palanca{bottom:calc(var(--pie) + 150px)}
+}

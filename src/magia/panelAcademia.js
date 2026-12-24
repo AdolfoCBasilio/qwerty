@@ -44,9 +44,10 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
   #magia #clase.rueda{width:min(420px,95vw);height:min(354px,94dvh);border-radius:45%;background:radial-gradient(#372950,#18132af5 70%);padding:0}
   #clase.rueda button{position:absolute;transform:translate(-50%,-50%);left:50%;top:50%;width:30%;line-height:1.2;margin:0;padding:6px 2px}
   #clase.rueda button:nth-child(1){top:17%}
-  #clase.rueda button:nth-child(2){left:82%}
-  #clase.rueda button:nth-child(3){top:83%}
-  #clase.rueda button:nth-child(4){left:18%}
+  #clase.rueda button:nth-child(2){left:82%;top:39%}
+  #clase.rueda button:nth-child(3){top:76%;left:68%}
+  #clase.rueda button:nth-child(4){left:18%;top:39%}
+  #clase.rueda button:nth-child(5){left:32%;top:76%}
   #clase.rueda button:last-child{background:none;border-radius:50%;width:23%;color:#ffda94}
   @media(max-width:400px){#magia.movil section{max-width:54vw}}
   `;
@@ -67,7 +68,7 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
     abrir(true);
     dialogo.setAttribute('aria-label','Elegir hechizo');
     conjuros.forEach((c,i)=>{
-      const cerrado=i===3&&!progreso();
+      const cerrado=i===4&&!progreso();
       const b=accion(cerrado?'Revelio · Iria':c,()=>{elegir(i);cerrar();});
       b.disabled=cerrado;b.setAttribute('aria-pressed',String(seleccion()===i));
     });
@@ -82,7 +83,7 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
       dialogo.innerHTML='<h2>Iria · Encantamientos</h2><p>Revelio descubre lo que esconde la piedra. Lánzalo junto a mí y después busca el aro de la estantería al fondo de la biblioteca.</p>';
       accion(etapa?'Equipar Revelio':'Aprender Revelio',()=>{
         if(!etapa)guardar(1);
-        elegir(3);cerrar();
+        elegir(4);cerrar();
       });
     }else if(etapa<3){
       dialogo.innerHTML='<h2>Elio · Pociones</h2><p>Descubre el pasadizo de la biblioteca con Revelio. Iria te enseñará en el patio.</p>';
