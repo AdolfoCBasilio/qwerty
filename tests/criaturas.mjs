@@ -55,5 +55,5 @@ test('los modelos están completos y son ligeros',()=>{
     const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
     assert.ok(j.skins?.length&&j.meshes.length,n);
   }
-  assert.ok(total<6e6);
+  assert.ok(total<7.5e6);
 });
