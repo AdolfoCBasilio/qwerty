@@ -9,7 +9,7 @@ La prioridad es que cada visita al castillo permita descubrir algo haciendo magi
 | 3 | Castillo e interiores | Descubrir con Revelio una estantería móvil y cruzar la galería cubierta hasta los invernaderos. | Implementada la galería. Quedan mazmorras y escaleras. |
 | 4 | Vida en la academia | Iria enseña Revelio y Elio prepara la poción de brisa. Ocho alumnos, cambio de actividad y ciclo de luz de 12 minutos de simulación. | Implementada la primera versión. Queda ambientación sonora por zona. |
 | 5 | Magia y duelos | Aprender defensa, esquiva y combinaciones en un duelo de práctica antes de explorar el bosque. | Pendiente |
-| 6 | Vuelo y deporte | Completar un circuito de aros en el campo, aterrizar con precisión y guardar la mejor marca. | Pendiente |
+| 6 | Vuelo y deporte | Completar un circuito de aros en el campo, aterrizar con precisión y guardar la mejor marca. Quidditch individual con tiros durante 60 s y guardián móvil. | Implementado |
 | 7 | Espacio propio | Construir y decorar una habitación, cultivar ingredientes y conservar la distribución. | Pendiente |
 | 8 | Estaciones y secretos | Activar lluvia, nieve y celebraciones, con variantes de calidad y rutas que cambien con el clima. | Pendiente |
 

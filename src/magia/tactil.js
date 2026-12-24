@@ -82,13 +82,15 @@ export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,ini
   addEventListener('resize',limpiar);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!panel.hidden)activar(false);});
   let anterior='';
-  function actualizar(fase,vuelo){
-    const estado=fase+'-'+vuelo;
+  function actualizar(fase,vuelo,deporte,recarga){
+    const estado=[fase,vuelo,deporte,recarga].join('-');
     if(estado===anterior)return;
     anterior=estado;
     volando=vuelo;
-    el('montar').hidden=fase<3;
-    el('montar').textContent=vuelo?'Desmontar':'Escoba';
+    el('lanzar').hidden=deporte==='circuito';
+    el('lanzar').textContent=deporte?'Tirar':'Lanzar';
+    el('montar').hidden=!deporte&&fase<3;
+    el('montar').textContent=deporte?(recarga?'⚡ '+recarga+' s':'Impulso'):vuelo?'Desmontar':'Escoba';
     el('subir').textContent=vuelo?'Subir':'Saltar';
     el('bajar').hidden=!vuelo;
   }

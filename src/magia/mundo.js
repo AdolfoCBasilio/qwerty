@@ -1,3 +1,4 @@
+import {crearCampo} from './campo.js';
 import {claveAcademia,validarClase,profesor,maestros,revelar,distanciaCamara} from './academia.js';
 import {panelAcademia} from './panelAcademia.js';
 import {vida} from './vida.js';
@@ -118,8 +119,32 @@ const captura=movil
   ?controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,inicio})
   :crearCaptura(canvas,cambiar,informar);
 function pausar(){if(movil)captura.pausar();else document.exitPointerLock();}
-function jugar(){audio.iniciar();captura.solicitar();}
+function jugar(){if(deporte&&campo.fin)return;audio.iniciar();captura.solicitar();}
 entrar.onclick=jugar;
+entrar.className='campo';
+const campo=crearCampo({escena,hud,p,piloto,audio,movil,pausar});
+let deporte='',regreso,impulso=0,ritmo=0;
+function comenzar(tipo){
+  if(!deporte)regreso={pos:p.clone(),vuelo,...piloto.vista};
+  deporte=tipo;vuelo=true;impulso=ritmo=0;
+  campo.iniciar(tipo);
+  jugar();
+}
+for(const [tipo,nombre] of [['circuito','Circuito de vuelo'],['tiros','Quidditch · Tiros']]){
+  const boton=document.createElement('button');
+  boton.id=tipo;boton.textContent=nombre;
+  boton.onclick=()=>comenzar(tipo);
+  menu.insertBefore(boton,menu.querySelector('a'));
+}
+campo.repetir.onclick=()=>comenzar(deporte);
+campo.salir.onclick=()=>{
+  campo.cerrar();deporte='';impulso=ritmo=hasta=0;
+  piloto.limpiar();piloto.dejarVuelo();
+  p.copy(regreso.pos);piloto.orientar(regreso.giro,regreso.elevacion);
+  vuelo=regreso.vuelo;
+  if(vuelo)piloto.activarVuelo();
+  jugar();
+};
 const panel=panelAcademia({hud,piloto,pausar,jugar,elegir,progreso:()=>etapa,guardar:guardarClase,seleccion:()=>seleccion});
 let reanudar=false;
 const rumbo=crearMapa(hud,p,piloto,()=>{
@@ -128,6 +153,7 @@ const rumbo=crearMapa(hud,p,piloto,()=>{
 },()=>{if(reanudar)jugar();});
 botones.forEach((b,i)=>b.onclick=()=>{elegir(i);if(!captura.activa())jugar();});
 function conjurar(){
+  if(deporte)return deporte==='tiros'?campo.lanzar():acelerar();
   const seleccionAnterior=seleccion;
   mago.lanzar();
   if(seleccion===3){
@@ -176,7 +202,11 @@ function usarMirador(){
   audio.encantar(2);
 }
 acceso.onclick=usarMirador;
+function acelerar(){
+  if(vuelo&&impulso<=0){impulso=3;audio.encantar(3);}
+}
 function montar(){
+  if(deporte)return acelerar();
   if(fase<3)return informar('Restaura la torre para desbloquear la escoba');
   vuelo=!vuelo;
   if(vuelo){piloto.activarVuelo();p.y+=.25;audio.encantar(3);}
@@ -192,6 +222,8 @@ addEventListener('keydown',e=>{
   if(!captura.activa()||e.repeat)return;
   const k=e.code;
   if(k==='Escape'||k==='KeyF')return pausar();
+  if(k==='KeyB'&&deporte)return acelerar();
+  if(deporte&&(['KeyQ','KeyE','KeyR'].includes(k)||k.startsWith('Digit')))return;
   if(k==='KeyQ')return panel.rueda();
   if(k==='KeyE')return usarMirador();
   if(k==='KeyR')return inicio();
@@ -215,11 +247,23 @@ function cuadro(ms){
   const limites=fase<2?paredes:mundo.muros;
   let vel=0;
   if(captura.activa()){
-    hora=(hora+dt/30)%24;
+    if(!deporte)hora=(hora+dt/30)%24;
     antes.copy(p);
     const piso=suelo(p.x,p.z,p.y);
     if(!vuelo&&piso>agua+1&&Math.abs(p.y-piso)<.14)firme.copy(p);
-    vel=piloto.actualizar(dt,p,mago.raiz.rotation,piso);
+    const giro=piloto.vista.giro;
+    vel=piloto.actualizar(dt,p,mago.raiz.rotation,deporte?-1:piso);
+    if(vuelo){
+      impulso=Math.max(0,impulso-dt);
+      const objetivo=impulso>2?2.55:1.45;
+      ritmo+=(objetivo-ritmo)*(1-Math.exp(-5*dt));
+      const dx=(p.x-antes.x)*ritmo,dz=(p.z-antes.z)*ritmo;
+      p.x=antes.x+dx;p.z=antes.z+dz;
+      const lateral=dx*Math.cos(giro)-dz*Math.sin(giro);
+      const banco=T.MathUtils.clamp(((piloto.vista.giro-giro)*.14-lateral*.035)/Math.max(dt,.001),-.46,.46);
+      mago.raiz.rotation.z+=(banco-mago.raiz.rotation.z)*(1-Math.exp(-8*dt));
+    }
+    if(deporte)campo.actualizar(dt,antes);
     p.y=Math.min(72,p.y);
     if(ocupado(p,limites)){
       const destino=p.clone();p.copy(antes);
@@ -239,6 +283,8 @@ function cuadro(ms){
   const arriba=enMirador(p.x,p.z,p.y);
   acceso.hidden=!captura.activa()||vuelo||(docente<0&&!arriba&&(p.y>2||Math.hypot(p.x+19,p.z+9)>2.6));
   if(!acceso.hidden)acceso.textContent=(movil?'':'E · ')+(docente>=0?'Clase · '+maestros[docente].nombre:arriba?'Bajar al patio':'Subir al mirador');
+  if(!vuelo){ritmo=impulso=mago.raiz.rotation.z=0;}
+  mago.raiz.rotation.order='YXZ';
   escoba.visible=vuelo;
   brillo.intensity=iluminado?16:0;chispa.visible=iluminado;
   // Al pausar, mostrar el rostro sin alterar la orientación de la cámara.
@@ -272,7 +318,7 @@ function cuadro(ms){
   const siguiente=enClase||fase===3&&sellos===completos&&etapa<4;
   objetivo.textContent=(rumbo()||(siguiente?misiones[etapa]:tarea))+(guardado?'':' · Sin guardar');
   if(movil){
-    captura.actualizar(fase,vuelo);
+    captura.actualizar(fase,vuelo,deporte,Math.ceil(impulso));
     const pista=vuelo?'Mantén Subir o Bajar':fase===3?'Toca Escoba para volar':
       fase===2?'Busca el cristal azul':fase===1?'Acércate al portón y toca Lanzar':'Toca Lanzar para encender la varita';
     aviso.textContent=ms<hasta?texto:pista;
@@ -299,6 +345,12 @@ function cuadro(ms){
     ][etapa];
   }
   if(!acceso.hidden&&docente>=0&&ms>=hasta)aviso.textContent=maestros[docente].asignatura+' · '+maestros[docente].nombre;
+  if(deporte){
+    objetivo.textContent=campo.indicacion();
+    aviso.textContent=campo.pista();
+    guia.textContent=movil?'Palanca para volar · Desliza para mirar':'WASD · Volar　Espacio · Subir　Shift · Bajar　B · Impulso　Esc · Pausa';
+    entrar.hidden=!!campo.fin;
+  }else entrar.hidden=false;
   if(portada){
     cam.position.set(49,49,79);
     cam.lookAt(0,movil?27:17,-3);

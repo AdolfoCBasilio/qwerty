@@ -70,7 +70,7 @@ ${lugares.map(([,x,z],i)=>`<g data-lugar="${i}" transform="translate(${x} ${z})"
     cerrar();
   };
   addEventListener('keydown',e=>{
-    if(!document.querySelector('#clase[open]')&&e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)dialogo.open?cerrar():mostrar();
+    if(!hud.classList.contains('deporte')&&!document.querySelector('#clase[open]')&&e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)dialogo.open?cerrar():mostrar();
   });
   return ()=>{
     if(!destino)return '';
