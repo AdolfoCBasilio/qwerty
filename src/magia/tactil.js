@@ -1,3 +1,4 @@
+import {instalarMira} from './gestos.js';
 // Cada dedo conserva su propia acción al cruzar otras zonas de la pantalla.
 export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,inicio}){
   const css=document.createElement('link');
@@ -42,11 +43,7 @@ export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,ini
       nodo.addEventListener(tipo,e=>{if(e.pointerId===id)fin();});
     }
   }
-  let x,y;
-  gesto(canvas,(e,primero)=>{
-    if(!primero)piloto.mirar(e.clientX-x,e.clientY-y,true);
-    x=e.clientX;y=e.clientY;
-  },()=>{});
+  liberar.push(instalarMira(canvas,()=>!panel.hidden,piloto.mirar));
   const base=el('palanca'),pomo=base.firstElementChild;
   gesto(base,e=>{
     const r=base.getBoundingClientRect();

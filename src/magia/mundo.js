@@ -1,3 +1,4 @@
+import {bloquearZoom} from './gestos.js';
 import {suelo,agua,enMirador} from './terreno.js';
 import {crearMapa} from './mapa.js';
 import {controlesTactiles} from './tactil.js';
@@ -12,6 +13,7 @@ import {validar,clave,conjuros,tareas,lanzar,ocupado} from './reglas.js';
 
 const canvas=document.querySelector('#gl'),hud=document.createElement('div');
 document.body.replaceChildren(canvas,hud);
+bloquearZoom(document);
 hud.id='magia';
 hud.innerHTML=`<style>
 #magia{position:fixed;inset:0;pointer-events:none;color:#fff6dc;text-align:center;font:600 clamp(12px,1.05vw,16px)/1.6 system-ui}
