@@ -1,3 +1,5 @@
+import {suelo,agua,enMirador} from './terreno.js';
+import {crearMapa} from './mapa.js';
 import {controlesTactiles} from './tactil.js';
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -32,7 +34,7 @@ let fase=0,guardado=true;
 try{fase=validar(Number(localStorage.getItem(clave)));}catch{guardado=false;}
 const movil=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(any-hover: hover)').matches;
 if(movil)botones.forEach((b,i)=>b.textContent=conjuros[i]);
-const escena=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.045,240);
+const escena=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.06,480);
 const render=new T.WebGLRenderer({canvas,antialias:!movil});
 const pmrem=new T.PMREMGenerator(render),entorno=new RoomEnvironment();
 escena.environment=pmrem.fromScene(entorno,.06).texture;
@@ -91,6 +93,11 @@ const captura=movil
 function pausar(){if(movil)captura.pausar();else document.exitPointerLock();}
 function jugar(){audio.iniciar();captura.solicitar();}
 entrar.onclick=jugar;
+let reanudar=false;
+const rumbo=crearMapa(hud,p,piloto,()=>{
+  reanudar=captura.activa();
+  if(reanudar)pausar();
+},()=>{if(reanudar)jugar();});
 botones.forEach((b,i)=>b.onclick=()=>{elegir(i);if(!captura.activa())jugar();});
 function conjurar(){
   const seleccionAnterior=seleccion;
@@ -105,6 +112,20 @@ function conjurar(){
   }
   audio.encantar(seleccionAnterior);
 }
+const acceso=document.createElement('button');
+acceso.style.cssText='position:absolute;top:24%;left:50%;transform:translateX(-50%);background:#633c20';
+acceso.hidden=true;
+hud.append(acceso);
+function usarMirador(){
+  if(acceso.hidden)return;
+  const bajar=enMirador(p.x,p.z,p.y);
+  piloto.limpiar();
+  if(bajar)p.set(-19,0,-9);
+  else p.set(-19,32,-17);
+  piloto.orientar(Math.PI,.27);
+  audio.encantar(2);
+}
+acceso.onclick=usarMirador;
 function montar(){
   if(fase<3)return informar('Restaura la torre para desbloquear la escoba');
   vuelo=!vuelo;
@@ -121,6 +142,7 @@ addEventListener('keydown',e=>{
   if(!captura.activa()||e.repeat)return;
   const k=e.code;
   if(k==='Escape'||k==='KeyF')return pausar();
+  if(k==='KeyE')return usarMirador();
   if(k==='KeyR')return inicio();
   if(/^Digit[123]$/.test(k))return elegir(Number(k.at(-1))-1);
   if(k==='KeyB')return montar();
@@ -133,6 +155,7 @@ addEventListener('keyup',e=>{
   if(e.code==='Space')piloto.soltarSalto();
 });
 addEventListener('blur',()=>{if(captura.activa())pausar();});
+const firme=p.clone();
 const antes=new T.Vector3(),dir=new T.Vector3(),sonda=new T.Vector3();
 let previo=0;
 function cuadro(ms){
@@ -142,8 +165,10 @@ function cuadro(ms){
   let vel=0;
   if(captura.activa()){
     antes.copy(p);
-    vel=piloto.actualizar(dt,p,mago.raiz.rotation,0);
-    p.y=Math.min(48,p.y);
+    const piso=suelo(p.x,p.z,p.y);
+    if(!vuelo&&piso>agua+1&&Math.abs(p.y-piso)<.14)firme.copy(p);
+    vel=piloto.actualizar(dt,p,mago.raiz.rotation,piso);
+    p.y=Math.min(72,p.y);
     if(ocupado(p,limites)){
       const destino=p.clone();p.copy(antes);
       for(const eje of ['y','x','z']){
@@ -152,14 +177,21 @@ function cuadro(ms){
       }
     }
     if(vuelo&&!piloto.estado.vuelo)vuelo=false;
+    if(p.y<agua+.1){
+      p.copy(firme);piloto.limpiar();piloto.dejarVuelo();vuelo=false;
+      informar('De vuelta en tierra firme');
+    }
     audio.caminar(dt,vel,piloto.estado.aire||vuelo);
   }
+  const arriba=enMirador(p.x,p.z,p.y);
+  acceso.hidden=!captura.activa()||vuelo||(!arriba&&(p.y>2||Math.hypot(p.x+19,p.z+9)>2.6));
+  if(!acceso.hidden)acceso.textContent=(movil?'':'E · ')+(arriba?'Bajar al patio':'Subir al mirador');
   escoba.visible=vuelo;
   brillo.intensity=iluminado?16:0;chispa.visible=iluminado;
   // Al pausar, mostrar el rostro sin alterar la orientación de la cámara.
   mago.raiz.rotation.y=piloto.vista.giro+(captura.activa()?Math.PI:-.32);
   mago.animar(t,dt,vel,piloto.estado.aire,vuelo);
-  sombra.position.set(p.x,.04,p.z);
+  sombra.position.set(p.x,Math.max(agua,suelo(p.x,p.z,p.y))+.05,p.z);
   mundo.actualizar(fase,t);
   cam.rotation.set(-piloto.vista.elevacion,piloto.vista.giro,0,'YXZ');
   cam.getWorldDirection(dir);
@@ -168,12 +200,12 @@ function cuadro(ms){
   for(;d<4.8;d+=.16){
     sonda.copy(cam.position).addScaledVector(dir,-d);
     sonda.y-=.5;
-    if(sonda.y<0||ocupado(sonda,limites))break;
+    if(sonda.y<Math.max(agua,suelo(sonda.x,sonda.z))||ocupado(sonda,limites))break;
   }
   cam.position.addScaledVector(dir,-Math.max(0,d-.16));
   mago.raiz.visible=d>1;
   const tarea=movil&&fase===3?'Torre restaurada':tareas[fase];
-  objetivo.textContent=tarea+(guardado?'':' · Sin guardar');
+  objetivo.textContent=(rumbo()||tarea)+(guardado?'':' · Sin guardar');
   if(movil){
     captura.actualizar(fase,vuelo);
     const pista=vuelo?'Mantén Subir o Bajar':fase===3?'Toca Escoba para volar':
@@ -183,11 +215,11 @@ function cuadro(ms){
   }else{
   aviso.textContent=ms<hasta?texto:vuelo?'Espacio · Subir　Shift · Bajar　B · Desmontar':
     'Clic · '+conjuros[seleccion]+(fase===2?'　✦　Busca el cristal azul':'');
-  guia.textContent='WASD · Moverse　Espacio · Saltar　R · Patio　Esc · Menú';
+  guia.textContent='M · Mapa　WASD · Moverse　Espacio · Saltar　R · Patio　Esc · Menú';
   }
   if(portada){
-    cam.position.set(7,9,33);
-    cam.lookAt(0,12,-4);
+    cam.position.set(49,49,79);
+    cam.lookAt(0,movil?27:17,-3);
   }
   render.render(escena,cam);
   requestAnimationFrame(cuadro);

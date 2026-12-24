@@ -31,3 +31,26 @@ test('la bóveda permite pasar por abajo y volar por encima',()=>{
   for(const [y,esperado] of [[0,false],[10,true],[13,false]])
     assert.equal(ocupado({x:0,y,z:-6},b),esperado);
 });
+
+import {agua,enMirador,lugares,limite,suelo,terreno} from '../src/magia/terreno.js';
+
+test('los destinos tienen suelo transitable dentro del mapa',()=>{
+  assert.equal(new Set(lugares.map(([nombre])=>nombre)).size,lugares.length);
+  for(const [nombre,x,z] of lugares){
+    assert.ok(Math.max(Math.abs(x),Math.abs(z))<limite,nombre);
+    assert.ok(suelo(x,z)>agua+.1,nombre);
+  }
+});
+test('los puentes conectan las orillas por encima del agua',()=>{
+  assert.ok(terreno(0,38)<agua);
+  assert.ok(terreno(33,16)<agua);
+  for(let z=24;z<=52;z+=.25)assert.equal(Math.abs(suelo(0,z)),0);
+  for(let x=23;x<=43;x+=.25)assert.equal(Math.abs(suelo(x,16)),0);
+  assert.ok(suelo(-49,12)>agua);
+});
+test('el mirador eleva el suelo únicamente en el nivel superior',()=>{
+  assert.equal(suelo(-19,-17,32),32);
+  assert.ok(enMirador(-19,-17,32));
+  assert.equal(enMirador(-19,-9,32),false);
+  assert.ok(suelo(-19,-9,0)<1);
+});

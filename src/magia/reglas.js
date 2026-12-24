@@ -1,3 +1,4 @@
+import {limite} from './terreno.js';
 export const clave='qwerty-magia-v1';
 export const conjuros=['Lumos','Alohomora','Wingardium Leviosa'];
 export const tareas=['Enciende tu varita','Abre la puerta de la academia','Eleva el cristal del salón','Torre restaurada · B para volar'];
@@ -11,6 +12,6 @@ export function lanzar(f,i,p){
   return {fase:f,mensaje:i>f?tareas[f]:i===1?'Acércate al portón':'Acércate al cristal del salón'};
 }
 export function ocupado(p,muros){
-  return Math.abs(p.x)>34||Math.abs(p.z)>34||muros.some(b=>
+  return Math.abs(p.x)>limite||Math.abs(p.z)>limite||muros.some(b=>
     Math.abs(p.x-b.x)<b.w+.32&&Math.abs(p.z-b.z)<b.d+.32&&p.y<b.alto&&p.y+1.8>b.base);
 }
