@@ -42,6 +42,14 @@ ${lugares.map(([,x,z],i)=>`<g data-lugar="${i}" transform="translate(${x} ${z})"
 </svg>
 <div class="destinos">${lugares.map(([nombre],i)=>`<button data-lugar="${i}">${i+1} · ${nombre}</button>`).join('')}<button data-lugar="-1">Quitar destino</button></div></div>`;
   hud.append(boton,dialogo);
+  const lista=dialogo.querySelector('.destinos');
+  const clases=[['Iria · Encantamientos',4,10],['Elio · Pociones',44,-3]];
+  clases.forEach(([nombre],i)=>{
+    const b=document.createElement('button');
+    b.dataset.lugar=lugares.length+i;
+    b.textContent='✦ '+nombre;
+    lista.insertBefore(b,lista.lastElementChild);
+  });
   let destino;
   function mostrar(){
     abrir();
@@ -58,11 +66,11 @@ ${lugares.map(([,x,z],i)=>`<g data-lugar="${i}" transform="translate(${x} ${z})"
   dialogo.onclick=e=>{
     const opcion=e.target.closest('[data-lugar]');
     if(!opcion)return;
-    destino=lugares[Number(opcion.dataset.lugar)];
+    destino=[...lugares,...clases][Number(opcion.dataset.lugar)];
     cerrar();
   };
   addEventListener('keydown',e=>{
-    if(e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)dialogo.open?cerrar():mostrar();
+    if(!document.querySelector('#clase[open]')&&e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)dialogo.open?cerrar():mostrar();
   });
   return ()=>{
     if(!destino)return '';

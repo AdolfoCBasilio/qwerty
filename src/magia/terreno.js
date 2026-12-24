@@ -20,6 +20,7 @@ export const enMirador=(x,z,y)=>y>=31.95&&Math.hypot(x+19,z+17)<7.1;
 export function suelo(x,z,y=0){
   if(enMirador(x,z,y))return 32;
   if(Math.abs(x)<=3.1&&z>=25&&z<=51)return 0;
+  if(Math.abs(z-11)<=2.5&&x>=21&&x<=43)return 0;
   if(Math.abs(z-16)<=2.1&&x>=24&&x<=42)return 0;
   if(Math.abs(z-12)<=2.4&&x<=-37&&x>=-51)return Math.max(-5.3,terreno(x,z));
   return terreno(x,z);

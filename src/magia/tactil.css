@@ -47,3 +47,11 @@
   #magia.movil .palanca{bottom:calc(var(--pie) + 107px)}
   #magia.movil.jugando footer{max-width:96vw}
 }
+#magia.movil #interactuar{max-width:47vw}
+@media (orientation:landscape) and (max-width:740px){
+  #magia.movil.jugando footer>div button{font-size:11px;padding:2px;min-width:0;overflow-wrap:anywhere}
+  #magia.movil.jugando footer{width:calc(100vw - 275px - var(--izq) - var(--der));max-width:360px}
+}
+@media (max-width:570px) and (orientation:landscape){
+  #magia.movil.jugando footer{width:93vw}
+}

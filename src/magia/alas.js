@@ -16,7 +16,7 @@ export function alas({caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra
     const x=16*s,h=s<0?13:10;
     for(const lado of [-1,1]){
       const u=x+lado*5;
-      if(lado===s)muro(piedra,u,h/2,11,.6,h,22);
+      if(lado===s&&s<0)muro(piedra,u,h/2,11,.6,h,22);
       else{
         for(const z of [4,18])muro(piedra,u,h/2,z,.6,h,8);
         muro(piedra,u,(h+5)/2,11,.6,h-5,6);
@@ -24,7 +24,7 @@ export function alas({caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra
       caja(pizarra,x+lado*2.65,h+2.7,11,8.05,.46,23,-lado*.81);
       for(const z of [2,5.5,9,13,16.5,20]){
         caja(borde,u,h*.51,z,.91,h+.35,.48);
-        if(lado!==s&&Math.abs(z-11)<3)continue;
+        if((lado!==s||s>0)&&Math.abs(z-11)<3)continue;
         for(const cara of [-1,1]){
           caja(pizarra,u+.32*cara,h*.56,z+1,.15,h*.58,1.26);
           caja(oro,u+.41*cara,h*.56,z+1,.1,h*.52,.84);

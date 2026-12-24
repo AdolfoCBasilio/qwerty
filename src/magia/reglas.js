@@ -1,6 +1,6 @@
 import {limite} from './terreno.js';
 export const clave='qwerty-magia-v1';
-export const conjuros=['Lumos','Alohomora','Wingardium Leviosa'];
+export const conjuros=['Lumos','Alohomora','Wingardium Leviosa','Revelio'];
 export const tareas=['Enciende tu varita','Abre la puerta de la academia','Eleva el cristal del salón','Torre restaurada · B para volar'];
 export const validar=f=>Number.isInteger(f)&&f>=0&&f<=3?f:0;
 export function lanzar(f,i,p){

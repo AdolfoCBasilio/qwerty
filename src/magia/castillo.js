@@ -1,3 +1,4 @@
+import {galeria} from './galeria.js';
 import {mamposteria} from './materiales.js';
 import {fincas} from './fincas.js';
 import {alas} from './alas.js';
@@ -8,11 +9,18 @@ export function castillo(scene){
   scene.fog=new T.FogExp2('#be9c8f',.007);
   const sol=new T.DirectionalLight('#ffd2a0',2.25);
   sol.position.set(-22,26,9);
-  scene.add(sol,new T.HemisphereLight('#d6d5ff','#836777',1.6));
+  const ambiente=new T.HemisphereLight('#d6d5ff','#836777',1.6);
+  scene.add(sol,ambiente);
   const cielo=new T.Mesh(new T.SphereGeometry(305,40,24),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,
+    uniforms:{dia:{value:1}},side:T.BackSide,depthWrite:false,
     vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(mix(vec3(.55,.48,.58),vec3(1.,.62,.45),smoothstep(-.4,.01,h)),mix(vec3(.47,.34,.62),vec3(.05,.09,.26),smoothstep(.13,.7,h)),smoothstep(-.04,.17,h)),1.);}'
+    fragmentShader:`varying float h;uniform float dia;
+      void main(){
+        vec3 noche=mix(vec3(.14,.12,.29),vec3(.01,.02,.09),smoothstep(0.,.62,h));
+        vec3 tarde=mix(vec3(1.,.59,.39),vec3(.29,.21,.54),smoothstep(-.06,.42,h));
+        vec3 sol=mix(vec3(.94,.84,.73),vec3(.17,.47,.85),smoothstep(-.05,.65,h));
+        gl_FragColor=vec4(mix(noche,mix(tarde,sol,smoothstep(.36,.98,dia)),smoothstep(.05,.46,dia)),1.);
+      }`
   }));
   scene.add(cielo);
   let seed=93;
@@ -155,6 +163,8 @@ export function castillo(scene){
   const astro=new T.TorusGeometry(.92,.047,6,40);
   for(const rot of [0,.9,1.7])pieza(astro,laton,-19,34.9,-17,1,1,1,0,rot);
   pieza(bola,oro,-19,34.9,-17,.32,.32,.32);
+  const abrirGaleria=galeria(scene,{pieza,caja,muro,muros,madera,oro,piedra,borde,pizarra,laton,verde,vino,bola,cilindro});
+  const noche=new T.Color('#252944'),dia=new T.Color('#b9b8b7');
   for(const {g,m,lista} of lotes.values()){
     const grupo=new T.InstancedMesh(g,m,lista.length);
     lista.forEach((mat,i)=>grupo.setMatrixAt(i,mat));scene.add(grupo);
@@ -167,7 +177,16 @@ export function castillo(scene){
   halo.rotation.x=Math.PI/2;halo.position.set(0,26,-15);scene.add(halo);
   const salon=new T.PointLight('#ffa75b',135,22);
   salon.position.set(0,6,-7);scene.add(salon);
-  return {muros,actualizar(f,t){
+  return {muros,actualizar(f,t,hora,abierta,dt){
+    const ang=(hora-6)*Math.PI/12;
+    const intensidad=T.MathUtils.smoothstep(Math.sin(ang),-.38,.78);
+    sol.intensity=.16+intensidad*2.1;
+    sol.position.set(25*Math.cos(ang),Math.max(3,26*Math.sin(ang)),9);
+    ambiente.intensity=.55+intensidad*1.15;
+    scene.environmentIntensity=.21+.29*intensidad;
+    scene.fog.color.copy(noche).lerp(dia,intensidad);
+    cielo.material.uniforms.dia.value=intensidad;
+    abrirGaleria(abierta,dt);
 
     puerta.visible=f<2;
     cristal.rotation.y=t;
