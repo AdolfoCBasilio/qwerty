@@ -319,7 +319,7 @@ function cuadro(ms){
   habitantes(hora,t,p,deporte);
   const jugando=captura.activa()&&!deporte;
   const pistaObjeto=objetos.actualizar(p,piloto.vista,limites,jugando&&seleccion===2,t,jugando?dt:0);
-  const perseguido=protector.actualizar(p,jugando&&vuelo,jugando?dt:0,t);
+  const perseguido=protector.actualizar(p,jugando&&vuelo,jugando?dt:0,t,antes,piloto.vista.giro);
   panel.actualizar(hora,captura.activa());
   mundo.actualizar(fase,t,hora,etapa>=3,dt,p);
   revelado=Math.max(0,revelado-dt);
@@ -374,7 +374,7 @@ function cuadro(ms){
   }
   if(!acceso.hidden&&docente>=0&&ms>=hasta)aviso.textContent=maestros[docente].asignatura+' · '+maestros[docente].nombre;
   if(jugando&&pistaObjeto&&(!objetos.sujeto||ms>=hasta))aviso.textContent=pistaObjeto;
-  if(jugando&&perseguido)objetivo.textContent='Te sigue un dementor · '+(movil?'Toca Patronus':'Pulsa 4 · Patronus');
+  if(jugando&&perseguido)objetivo.textContent=(perseguido===1?'Te sigue un dementor':'Te siguen '+perseguido+' dementores')+' · '+(movil?'Toca Patronus':'Pulsa 4 · Patronus');
   if(movil&&!deporte){
     const boton=hud.querySelector('.lanzar'),accion=objetos.sujeto?'Soltar':'Lanzar';
     if(boton.textContent!==accion)boton.textContent=accion;

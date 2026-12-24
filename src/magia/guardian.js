@@ -1,3 +1,5 @@
+import {crearPersecucion} from './persecucion.js';
+import {crearEspectros} from './dementor.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {estadoSombra} from './magiaActiva.js';
@@ -64,19 +66,11 @@ export function guardian(scene){
   const polvo=new T.Points(estela,new T.PointsMaterial({color:0xa4faff,size:.087,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   polvo.frustumCulled=false;
   scene.add(ciervo.raiz,polvo);
-  const sombras=[[-27,9,26],[64,7,-48],[26,11,-23]].map(([x,y,z])=>{
-    const figura=new T.Group(),tela=new T.MeshStandardMaterial({color:0x17132a,transparent:true,side:T.DoubleSide});
-    const capa=new T.Mesh(new T.CylinderGeometry(.29,.68,1.9,12,1,true),tela);
-    const capucha=new T.Mesh(new T.SphereGeometry(.41,12,10),tela);
-    capucha.position.y=1;
-    figura.add(capa,capucha);
-    for(let i=0;i<9;i++){
-      const jiron=new T.Mesh(new T.ConeGeometry(.19,1+i%3*.4,5),tela);
-      jiron.rotation.x=Math.PI+.25;jiron.position.set(.52*Math.sin(i*2.4),-1.28,.52*Math.cos(i*2.4));
-      figura.add(jiron);
-    }
-    scene.add(figura);
-    return {figura,tela,base:new V(x,y,z),sigue:false,ausente:0};
+  const espectro=crearEspectros();
+  const sombras=[[-27,9,26],[64,7,-48],[26,11,-23]].map(([x,y,z],i)=>{
+    const modelo=espectro(i*2.3);
+    scene.add(modelo.figura);
+    return {...modelo,base:new V(x,y,z),sigue:false,ausente:0};
   });
   let edad=5;
   const lateral=new V(),tangente=new V();
@@ -96,7 +90,8 @@ export function guardian(scene){
     lateral.set(Math.cos(giro),0,-Math.sin(giro)).multiplyScalar(Math.min(3.4,origen.distanceTo(destino)*.42));
     return menor<Infinity;
   }
-  function actualizar(p,vuelo,dt,t){
+  const perseguir=crearPersecucion(),grupo=[];
+  function actualizar(p,vuelo,dt,t,antes,giro){
     edad+=dt;
     ciervo.raiz.visible=polvo.visible=edad<4;
     if(edad<4){
@@ -116,7 +111,7 @@ export function guardian(scene){
       estela.attributes.position.needsUpdate=true;
       polvo.material.opacity=Math.min(1,4-edad);
     }
-    let alerta=false;
+    grupo.length=0;
     for(const s of sombras){
       const q=s.figura.position;
       if(s.ausente>0){
@@ -126,18 +121,14 @@ export function guardian(scene){
         if(s.figura.visible)q.y+=dt*1.2;
         continue;
       }
-      s.figura.visible=true;s.tela.opacity=.92;
+      s.figura.visible=true;s.tela.opacity=1;
       if(!s.sigue)q.copy(s.base).add(rumbo.set(4*Math.sin(t*.32),Math.cos(t*1.2),4*Math.cos(t*.32)));
       s.sigue=estadoSombra(s.sigue,vuelo,q.distanceTo(p),false)==='seguir';
-      if(s.sigue){
-        alerta=true;
-        rumbo.copy(p);rumbo.y+=2;
-        rumbo.sub(q);
-        q.addScaledVector(rumbo.normalize(),Math.min(10*dt,Math.max(0,q.distanceTo(p)-3)));
-      }
-      s.figura.rotation.set(.23*Math.sin(t),t*.48,.12*Math.sin(t*2));
+      if(s.sigue)grupo.push(q);
     }
-    return alerta;
+    perseguir(grupo,p,antes,giro,dt,t);
+    for(const s of sombras)if(!s.ausente)s.animar(t,dt,p,s.sigue);
+    return grupo.length;
   }
   return {invocar,actualizar};
 }
