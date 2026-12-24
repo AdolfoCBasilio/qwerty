@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { disolvente } from './materializar.js';
 
-export function crearHolograma(scene, { sinLuz = false } = {}) {
+export function crearHolograma(scene, { sinLuz = false, opacidad = .2 } = {}) {
   const raiz = new THREE.Group(); scene.add(raiz);
   const cuerpo = new THREE.Group(); raiz.add(cuerpo);
 
@@ -90,7 +90,7 @@ export function crearHolograma(scene, { sinLuz = false } = {}) {
     torso.g.rotation.x = (sal.turbo ? .45 : corriendo ? .18 : .06) * v;
     cadera.rotation.y = Math.sin(fase) * .08 * v;
     // efectos holográficos
-    holo.opacity = .2 + Math.sin(t * 9) * .03 + (Math.random() < .015 ? -.15 : 0);
+    holo.opacity = opacidad + Math.sin(t * 9) * .03 + (Math.random() < .015 ? -.15 : 0);
     const p = (t * .8) % 1; pulso.scale.setScalar(1 + p * 1.6); pulso.material.opacity = .6 * (1 - p);
     scan.position.y = ((t * .9) % 1) * 1.9 + .05;
     aroN.rotation.set(t * 1.7, t * 1.1, 0); nucleo.scale.setScalar(1 + Math.sin(t * 4) * .12);

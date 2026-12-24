@@ -107,11 +107,12 @@ export const PLANOS = [
 const CLAVE = 'qwerty-materiales-v1';
 const INICIO = { concreto: 10, acero: 6, vidrio: 3, circuitos: 4 }; // BIT te regala lo justo para tu primera casa
 
-export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar, alPortal, alPortalSolo, alConstruir }) {
+export function crearConstruir({ laboratorio = false, S, cam, ciudad, sonido, jugador, libre, aviso, flota, MOVIL, alPieza, alConstruido, alUsar, alPortal, alPortalSolo, alConstruir }) {
   // ---------- inventario ----------
   let inv = { ...INICIO };
   try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g) inv = Object.assign({ concreto: 0, acero: 0, vidrio: 0, circuitos: 0 }, g); } catch (e) {}
-  const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(inv)); } catch (e) {} };
+  if (laboratorio) inv = Object.fromEntries(MATS.map(m => [m.id, 999]));
+  const guarda = () => { if (laboratorio) return; try { localStorage.setItem(CLAVE, JSON.stringify(inv)); } catch (e) {} };
   const alcanza = pl => Object.entries(pl.costo).every(([k, n]) => inv[k] >= n);
 
   const hMats = document.createElement('div'); hMats.id = 'mats';
@@ -280,7 +281,7 @@ export function crearConstruir({ S, cam, ciudad, sonido, jugador, libre, aviso, 
     if (!lugar) return false;
     const pl = PLANOS[sel];
     if (!lugar.ok) { aviso(`📐 ${lugar.motivo}`); sonido.efecto?.('bip'); return false; }
-    for (const [k, n] of Object.entries(pl.costo)) inv[k] -= n;
+    if (!laboratorio) for (const [k, n] of Object.entries(pl.costo)) inv[k] -= n;
     guarda(); pintaMats();
     // la «receta» de lo construido: con ella los demás jugadores de la sala levantan lo mismo
     const L = lugar, spec = { id: Math.random().toString(36).slice(2, 10), p: pl.id, x: +envC(L.x).toFixed(2), y: +L.y.toFixed(2), z: +envC(L.z).toFixed(2), rot: +L.rot.toFixed(4), hw: L.hw, hd: L.hd, acostado: !!L.acostado, bocaAbajo: !!L.bocaAbajo, pared: !!L.pared };

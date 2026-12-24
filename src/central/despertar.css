@@ -1,0 +1,41 @@
+body.enPrueba #banco03,body.enPrueba #rueda03,body.enPrueba>[role=status],#despertar[hidden],#despertar [hidden]{display:none!important}
+#despertar{position:fixed;inset:0;z-index:70;pointer-events:none;color:#f3faff;font:600 14px/1.45 system-ui,sans-serif;--aqua:#6bffe4;--panel:#071627e8;--borde:1px solid #b7ecff38;user-select:none}
+#despertar.herido{box-shadow:inset 0 0 100px #ff2949aa}
+#despertar :is(.vitales,.rival,.mando,.consigna){position:absolute;padding:14px 18px;border-radius:15px;border:var(--borde);background:var(--panel);box-shadow:0 8px 25px #0003}
+#despertar :is(.vitales,.rival){top:20px;width:min(275px,43vw);box-sizing:border-box}
+#despertar .vitales{left:20px}
+#despertar .rival{right:20px;color:#ffaab7}
+#despertar strong{letter-spacing:.14em;font-size:12px}
+#despertar small{color:var(--aqua);letter-spacing:.16em}
+#despertar .vitales small{float:right}
+#despertar label{display:grid;grid-template-columns:74px 1fr 26px;align-items:center;gap:7px;margin-top:6px;font-size:12px}
+#despertar b{text-align:right;font-variant-numeric:tabular-nums}
+#despertar progress{display:block;width:100%;height:7px;appearance:none;border:none;border-radius:6px;overflow:hidden;accent-color:var(--aqua)}
+#despertar progress::-webkit-progress-bar{background:#ffffff20}
+#despertar progress::-webkit-progress-value{background:var(--aqua)}
+#despertar label:nth-of-type(2){--aqua:#5abfff}
+#despertar label:nth-of-type(3){--aqua:#bc98ff}
+#despertar .rival progress{margin-top:9px;--aqua:#ff4564}
+#despertar :is(.reticula,.consigna,.mando){left:50%;transform:translateX(-50%)}
+#despertar .reticula{position:absolute;top:50%;transform:translate(-50%,-50%);font:24px/24px monospace;text-align:center;width:24px;text-shadow:0 0 3px #000}
+#despertar .acierto{outline:2px solid var(--aqua);color:var(--aqua);border-radius:50%}
+#despertar .consigna{top:21%;padding:8px 15px;white-space:nowrap}
+#despertar .mando{bottom:16px;display:flex;justify-content:center;gap:9px 20px;width:max-content;max-width:90%;flex-wrap:wrap;font-size:12px}
+#despertar .velo{position:absolute;inset:0;display:grid;place-items:center;background:#03112180;backdrop-filter:blur(5px);pointer-events:auto}
+#despertar .tarjeta{box-sizing:border-box;width:min(480px,94vw);padding:clamp(18px,4vw,34px);border-radius:22px;border:var(--borde);background:linear-gradient(130deg,#112f44,#071626);box-shadow:0 20px 80px #01060d80;max-height:94vh;overflow:auto}
+#despertar h1{font:800 clamp(24px,3vw,34px)/1.1 system-ui;margin:16px 0}
+#despertar p{white-space:pre-line;color:#c1d9e6;line-height:1.6;font-weight:450;margin-bottom:22px}
+#despertar button,#banco03 [data-accion=Despertar]{font:700 14px system-ui;display:block;width:100%;border:var(--borde,1px solid #52dcd5);padding:13px 16px;border-radius:12px;text-align:left;background:#17374c;color:white;margin-top:8px;cursor:pointer}
+#despertar button:first-of-type,#banco03 [data-accion=Despertar]{background:#67f3d2;color:#052337}
+#despertar button:hover{outline:2px solid white}
+#despertar button:last-child{background:transparent;color:#c4dfee;text-align:center}
+#despertar button span{display:block;font:500 12px system-ui;margin-top:5px}
+@media(max-height:560px),(max-width:760px){
+ #despertar .mando{font-size:10px;gap:4px 10px;bottom:6px;padding:7px}
+ #despertar :is(.vitales,.rival){padding:7px;top:5px}
+ #despertar .vitales{left:5px}
+ #despertar .rival{right:5px}
+ #despertar .consigna{font-size:11px;top:30%}
+ #despertar label{font-size:10px;grid-template-columns:58px 1fr 20px;margin-top:2px}
+}
+#despertar .consigna.alerta{color:#fff;background:#931c43;border-color:#ff97ad}

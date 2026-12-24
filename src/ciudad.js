@@ -61,7 +61,7 @@ export function zonaDe(i, j) {
 }
 export const NOMBRE_ZONA = { parque: 'PARQUE DIGITAL', industrial: 'ZONA INDUSTRIAL', obra: 'EN CONSTRUCCIÓN', centro: 'RASCACIELOS', distrito: 'DISTRITO DIGITAL' };
 
-export function crearCiudad(scene, { ligero = false } = {}) {
+export function crearCiudad(scene, { ligero = false, laboratorio = false } = {}) {
   const r = rnd(42);
   const grupo = new THREE.Group(); scene.add(grupo);
   const edificios = []; const cajas = [];
@@ -83,6 +83,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const cx = -MITAD + PASO / 2 + i * PASO, cz = -MITAD + PASO / 2 + j * PASO;
     const zona = zonaDe(i, j); manzanas.push({ cx, cz, zona });
+    if (laboratorio && !cx && !cz) continue;
     const b = new THREE.Mesh(new THREE.BoxGeometry(BLOQUE, .25, BLOQUE), zona === 'parque' ? pasto : banq); b.position.set(cx, .125, cz); grupo.add(b);
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), zona === 'parque' || zona === 'industrial' ? bordeV : zona === 'obra' ? bordeR : borde); e.position.copy(b.position); grupo.add(e);
     if (zona === 'parque') {
@@ -281,7 +282,7 @@ export function crearCiudad(scene, { ligero = false } = {}) {
     return (u > m && u < PASO - m && v > m && v < PASO - m) ? .25 : 0; }
   // altura del piso contando las azoteas: sobre un edificio, el piso es su techo
   // las cajas con «base» (losas de lo que construyes) solo son piso si estás encima de ellas: adentro se camina por debajo
-  function pisoEn(x, z, y = 1e9) { x = envC(x); z = envC(z); let m = -1e9; for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + .3 && Math.abs(z - c.z) < c.hd + .3 && !(c.base && y < c.base - .1) && !enTunel(c, x, z)) m = Math.max(m, c.techo); return m > -1e9 ? m : piso(x, z); }
+  function pisoEn(x, z, y = 1e9) { x = envC(x); z = envC(z); let m = -1e9; for (const c of cajas) if (!c.off && Math.abs(x - c.x) < c.hw + (c.pieza ? .45 : .3) && Math.abs(z - c.z) < c.hd + (c.pieza ? .45 : .3) && !(c.base && y < c.base - .1) && !enTunel(c, x, z)) m = Math.max(m, c.techo); return m > -1e9 ? m : piso(x, z); }
   // ---------- destrucción ----------
   // rompe lo que toque un círculo (x, z, radio) a la altura y: se deshace en cubitos y estalla en partículas
   function romper(x, z, y, radio, t, alto = 1.8, fuerza = 9) {

@@ -1,0 +1,49 @@
+#magia.movil{
+  --izq:max(12px,env(safe-area-inset-left));
+  --der:max(12px,env(safe-area-inset-right));
+  --pie:max(10px,env(safe-area-inset-bottom));
+  --alto:max(8px,env(safe-area-inset-top));
+  font:600 13px/1.35 system-ui;touch-action:none;
+}
+#magia.movil [hidden]{display:none}
+#magia.movil section{top:var(--alto);padding:7px 13px;max-width:65vw}
+#magia.movil header{font-size:14px;letter-spacing:1px}
+#magia.movil footer{bottom:var(--pie);padding:7px;box-sizing:border-box}
+#magia.movil button,#magia.movil a{
+  min-height:44px;min-width:44px;box-sizing:border-box;padding:6px 9px;
+  margin:2px;touch-action:none;vertical-align:middle
+}
+#magia.movil button:active{background:#805b45}
+#magia.movil a{line-height:30px}
+#magia.movil:not(.jugando) footer>div,#magia.movil:not(.jugando) output,
+#magia.movil.jugando footer span,#magia.movil.jugando header{display:none}
+#magia.movil footer>div{display:flex;align-items:stretch}
+#magia.movil footer>div button{flex:1;font-size:12px;line-height:1.13;padding:3px 6px}
+#magia.movil output{font-size:12px;margin-bottom:3px}
+#magia.movil .pausa{position:absolute;top:var(--alto);right:var(--der);background:#21172fe6;border-radius:50%}
+#magia.movil .palanca{
+  position:absolute;left:calc(var(--izq) + 9px);bottom:calc(var(--pie) + 14px);
+  width:clamp(98px,18vw,134px);aspect-ratio:1;display:grid;place-items:center;
+  background:#1a142783;border:2px solid #f4dca27a;border-radius:50%;pointer-events:auto
+}
+#magia.movil .palanca div{
+  width:39%;aspect-ratio:1;background:#ffdc9ecc;border:2px solid #fff0c6;
+  border-radius:50%;box-shadow:0 4px 12px #10072866;pointer-events:none
+}
+#magia.movil .acciones{
+  position:absolute;right:var(--der);bottom:var(--pie);
+  display:grid;grid-template-columns:repeat(2,auto);align-items:end;justify-items:center
+}
+#magia.movil .acciones button{background:#20152ce8;border-radius:32px;min-width:58px;min-height:50px}
+#magia.movil .acciones .lanzar{grid-column:2;grid-row:2;width:72px;height:72px;color:#281631;background:#ffda94}
+#magia.movil .acciones .subir{grid-column:1;grid-row:2}
+#magia.movil .acciones .bajar{grid-column:1;grid-row:1}
+#magia.movil .acciones .montar{grid-column:2;grid-row:1}
+@media(orientation:landscape){
+  #magia.movil.jugando footer{max-width:calc(100vw - 310px - var(--izq) - var(--der))}
+}
+@media(orientation:portrait),(max-width:570px){
+  #magia.movil .acciones{bottom:calc(var(--pie) + 98px)}
+  #magia.movil .palanca{bottom:calc(var(--pie) + 107px)}
+  #magia.movil.jugando footer{max-width:96vw}
+}

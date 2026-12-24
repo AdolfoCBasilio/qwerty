@@ -1,0 +1,202 @@
+#rueda03:not([hidden]){display:grid;position:fixed;inset:0;place-items:center;z-index:40;background:#09213055;backdrop-filter:blur(4px);--radio:min(35vmin,185px)}
+#rueda03 strong,#rueda03 button{color:white;position:absolute;background:#122c3cee;border:1px solid #cdeffd55;border-radius:18px;text-align:center;font:600 clamp(10px,2.2vmin,14px) system-ui}
+#rueda03 strong{padding:16px;border-radius:32px}
+#rueda03 button{width:min(23vmin,106px);height:min(21vmin,82px);transform:translate(calc(var(--radio)*var(--x)),calc(var(--radio)*var(--y)));cursor:pointer}
+#rueda03 b{display:block;font-size:1.45em;color:#7af5ee}
+#rueda03 button.elegido,#rueda03 button:hover{background:#006669;border-color:#70fff9}
+#banco03{position:fixed;inset:0;pointer-events:none;color:#f0f8ff;font:600 13px/1.3 system-ui,sans-serif;--bg:#102638f5;--stroke:1px solid #ffffff22;--mint:#68efd0;--edge:clamp(12px,2vw,32px);--shadow:0 5px 18px #09253c26;user-select:none}
+#banco03 *{box-sizing:border-box}
+#banco03 [hidden]{display:none!important}
+#banco03 :is(header,nav,article,aside,.centro,.movimiento,.marca){position:absolute}
+#banco03 :is(header,nav,footer,.cabecera,.categorias){display:flex;align-items:center;gap:6px}
+#banco03 :where(header,button,aside,footer,section,.marca){background:var(--bg);box-shadow:var(--shadow);border:var(--stroke);border-radius:14px}
+#banco03 header,#banco03 nav{top:var(--edge)}
+#banco03 header,#banco03 .movimiento{left:var(--edge)}
+#banco03 nav,#banco03 article,#banco03 aside{right:var(--edge)}
+#banco03 header{height:46px;padding:0 15px;gap:10px}
+#banco03 header span{font-weight:900;letter-spacing:.16em}
+#banco03 header div{width:64px;height:7px;border-radius:6px;background:#ffffff30;overflow:hidden}
+#banco03 i{display:block;height:100%;background:var(--mint)}
+#banco03 header small{color:var(--mint)}
+#banco03 button{pointer-events:auto;touch-action:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:inherit;font:inherit;min-height:44px;padding:8px 13px;cursor:pointer}
+#banco03 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#banco03 kbd{font:700 11px monospace;background:#9fc5d22e;border:1px solid #88a7b555;border-radius:5px;padding:3px 5px}
+#banco03 kbd:empty{display:none}
+#banco03 button:focus-visible{outline:3px solid #ee8b16;outline-offset:2px}
+#banco03 button:disabled{opacity:.48;cursor:default}
+#banco03 :where(.centro,article,.movimiento){bottom:var(--edge)}
+#banco03 .centro{left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;width:max-content;max-width:calc(100vw - 345px)}
+#banco03 section{background:#f9fdfff5;color:#18394a;padding:7px 13px;text-align:center;font-size:12px;border-color:#14406220}
+#banco03 footer{padding:6px;flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:19px}
+#banco03 footer:not(:has(button:not([hidden]))){display:none}
+#banco03 :is(footer,aside) button{box-shadow:none;background:#ffffff0c;border-radius:10px}
+#banco03 footer button:is([data-accion=KeyE],[data-accion=KeyK],[data-accion=Montar]),#banco03 button.elegido,#banco03 button[aria-pressed=true]{background:var(--mint);color:#0c3034}
+#banco03 footer button[data-accion=Planos]{color:#ffd38a}
+#banco03 footer button[data-accion=KeyK]:not([hidden])+button{background:#ffffff0c;color:white}
+#banco03 .movimiento{text-align:center;color:#133345}
+#banco03 .movimiento strong{display:block;font-size:12px;margin-bottom:5px}
+#banco03 .cruz{display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+#banco03 .cruz button{color:white;padding:0;gap:3px}
+#banco03 .cruz span{font-size:17px}
+#banco03 .cruz button:first-child{grid-column:2}
+#banco03 .cruz button:nth-child(2){grid-column:1}
+#banco03 .marca{transform:translate(-50%,-100%);padding:4px 10px;color:var(--mint);font-size:11px}
+#banco03 .marca:after{content:'';position:absolute;top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:#102638}
+#banco03 aside{top:calc(var(--edge) + 56px);width:min(330px,94vw);max-height:calc(100% - 85px - var(--edge));overflow:auto;pointer-events:auto;padding:14px;z-index:5;background:#102638;scrollbar-width:thin}
+#banco03 .cabecera{justify-content:space-between;font-size:16px;margin-bottom:12px}
+#banco03 .cabecera button{font-size:12px}
+#banco03 .categorias{display:grid;grid-template-columns:1fr 1fr;padding-bottom:12px;border-bottom:var(--stroke);margin-bottom:12px}
+#banco03 aside button{touch-action:pan-y}
+#banco03 [data-pagina]{display:grid;gap:6px}
+#banco03 [data-pagina] button{justify-content:flex-start;text-align:left}
+#banco03 [data-pagina] kbd{margin-left:auto}
+#banco03 aside p{margin:0 0 8px;color:#c2d7e4}
+#banco03 .planos small{display:block;color:#bdd1dd;margin-top:3px}
+#banco03 .planos svg{width:30px;height:30px;color:#ffba58}
+#banco03 .planos button:nth-of-type(3) svg{transform:scaleY(.52)}
+#banco03 .planos button:nth-of-type(4) svg{transform:scaleY(.34)}
+#banco03 .planos button:nth-of-type(5) svg{transform:scaleX(.55)}
+#banco03 .guia{pointer-events:auto;background:#f8fcff;color:#16384b;padding:24px;border:none;border-radius:20px;width:min(450px,92vw);max-height:82vh;font:14px/1.45 system-ui}
+#banco03 .guia::backdrop{background:#06243785}
+#banco03 .guia h2{margin:0}
+#banco03 .guia h3{color:#00786f;margin:14px 0 4px}
+#banco03 .guia p{margin:6px 0}
+#banco03 .guia button{margin-top:12px;color:white}
+#banco03 button:not(:disabled):hover{filter:brightness(1.15);border-color:#4bd9c4}
+#banco03 button:not(:disabled):active,#banco03 .cruz button.pulsada{background:#00786f;color:white;transform:translateY(1px)}
+@media(max-width:990px),(pointer:coarse){#banco03 kbd{display:none}#banco03 button{font-size:12px;padding:7px 10px}}
+@media(max-width:840px){
+ #banco03 .centro{width:96vw;max-width:96vw;bottom:10px}
+ #banco03 .movimiento,#banco03 article{bottom:113px}
+ #banco03 .cruz{grid-template-columns:repeat(3,42px)}
+ #banco03 .cruz button{font-size:0;gap:0}
+ #banco03 footer{gap:3px;padding:4px}
+ #banco03 footer button{padding:6px 9px}
+ #banco03 footer svg{display:none}
+ #banco03 section{font-size:11px;padding:6px 10px}
+ #banco03 header span{display:none}
+ #banco03 header div{width:40px}
+}
+@media(max-width:490px){
+ #banco03 .centro:has([data-accion=Ajustes]:not([hidden])){max-width:96vw}
+ #banco03:has([data-accion=Ajustes]:not([hidden])) :is(.movimiento,article){bottom:119px}
+ #banco03 header{padding:0 9px;gap:5px}
+ #banco03 .cabecera{font-size:14px}
+}
+@media(max-height:540px){
+ #banco03 section,#banco03 .movimiento strong{display:none}
+ #banco03 .movimiento,#banco03 article{bottom:12px}
+ #banco03 .centro{max-width:calc(100vw - 280px)}
+ #banco03 .cruz{grid-template-columns:repeat(3,39px)}
+}
+#rueda03 button:disabled{opacity:.48;cursor:default}
+#banco03 aside:has(.planos:not([hidden])){width:min(300px,94vw)}
+@media(max-width:840px){
+ #banco03:has(aside:not([hidden])) :is(.centro,.movimiento,article){visibility:hidden}
+ #banco03 article{bottom:116px}
+}
+@media(max-width:363px){
+ #banco03 footer button{padding:5px 6px;font-size:11px}
+ #banco03 .movimiento,#banco03 article{bottom:152px}
+ #banco03:has([data-accion=Ajustes]:not([hidden])) :is(.movimiento,article){bottom:152px}
+}
+@media(max-height:540px){#banco03 article{bottom:12px}}
+#banco03 section.invalida{background:#812b24;color:white}
+#banco03 .planos button:focus{background:#145550;outline:2px solid var(--mint);outline-offset:0}
+#banco03 .planos .atajos{line-height:1.6;font-size:12px}
+@media(pointer:coarse){#banco03 .planos .atajos{display:none}}
+@media(pointer:fine){#banco03 .planos kbd,#banco03 [data-accion=Planos] kbd{display:inline}}
+#banco03 .rapidas{display:flex;gap:4px}
+#banco03 .rapidas button{padding:6px 10px;min-height:36px;font-size:12px}
+#banco03 .rapidas kbd{display:inline}
+@media(max-width:840px){
+ #banco03 .rapidas button{padding:5px 6px;font-size:11px;gap:3px}
+ #banco03 .rapidas kbd{padding:2px 3px}
+ #banco03:has(.rapidas:not([hidden])) :is(.movimiento,article){bottom:158px}
+}
+
+@media(max-height:540px){#banco03:has(.rapidas:not([hidden])) :is(.movimiento,article){bottom:12px}}
+#banco03 footer [data-accion=Cancelar]{order:2}
+#banco03 footer:has([data-accion=Subir]:not([hidden])) button{padding:6px 9px;min-height:38px}
+@media(min-width:841px){#banco03 .centro:has([data-accion=Subir]:not([hidden])){max-width:96vw}}
+#banco03 .mira{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17px;height:17px;filter:drop-shadow(0 0 2px #001f30)}
+#banco03 .mira:before,#banco03 .mira:after{content:'';position:absolute;background:white;border-radius:2px}
+#banco03 .mira:before{width:100%;height:3px;top:7px}
+#banco03 .mira:after{height:100%;width:3px;left:7px}
+#banco03 .stock{background:#102638;color:var(--mint);border-radius:12px;padding:8px;align-self:center;white-space:nowrap}
+@media(max-width:440px){#banco03 .rapidas kbd{display:none}}
+#banco03 .rapidas{background:#0b2134e8;border:1px solid #ffffff55;border-radius:16px;padding:5px;gap:3px;max-width:96vw}
+#banco03 .rapidas button{display:grid;place-items:center;position:relative;width:clamp(29px,6vw,56px);height:clamp(41px,6vw,56px);padding:2px;background:#31495b;border-radius:10px}
+#banco03 .rapidas button.elegido{background:#146459;border:2px solid #77ffda;box-shadow:0 0 10px #4bfac84f inset}
+#banco03 .rapidas kbd{position:absolute;top:1px;left:3px;background:none;border:0;padding:0;color:#fff;font-size:10px}
+#banco03 svg.bloque{width:72%;height:74%;stroke:none;transform:none!important;overflow:visible}
+#banco03 .planos svg.bloque{width:46px;height:44px}
+#banco03 .planos strong{padding-top:8px;color:var(--mint)}
+#banco03 .vista label{display:block;text-align:left;padding:5px 6px;font-size:12px}
+#banco03 output{float:right;color:var(--mint)}
+#banco03 input{width:100%;accent-color:var(--mint);display:block;margin:8px 0}
+#banco03 .mundos{display:flex;gap:4px}
+#banco03 .mundos button{flex:1;font-size:12px;padding:6px}
+#banco03 .mundos button.elegido{opacity:1}
+#banco03.inmersivo :is(article,.movimiento,footer,.marca){display:none!important}
+#banco03.inmersivo header{background:#102638c9;height:32px}
+#banco03.inmersivo .centro{max-width:96vw}
+@media(max-width:840px){
+ #banco03 .rapidas button{width:calc((94vw - 36px)/9);max-width:52px}
+ #banco03 .rapidas kbd{display:none}
+}
+#banco03.inmersivo section:not(.invalida):not(.area){display:none}
+#banco03.inmersivo nav button{min-height:32px;padding:5px 10px}
+#banco03.inmersivo nav kbd,#banco03 .atajosJuego kbd{display:inline-block;color:var(--mint)}
+#banco03 .atajosJuego>div{position:absolute;display:grid;gap:6px;background:#102638ed;border:var(--stroke);box-shadow:var(--shadow);border-radius:13px;padding:11px 14px;font-size:12px}
+#banco03 .atajosJuego kbd{margin-right:3px;padding:2px 5px}
+#banco03 .pasos,#banco03 .acciones{top:calc(var(--edge) + 43px)}
+#banco03 .pasos{left:var(--edge)}
+#banco03 .acciones{right:var(--edge)}
+#banco03 .punteria{bottom:calc(var(--edge) + 86px);left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#banco03.inmersivo:has(section.invalida,section.area) .punteria{bottom:calc(var(--edge) + 126px)}
+#banco03 .mira{width:21px;height:21px;filter:drop-shadow(0 0 1px #001624) drop-shadow(0 0 1px #001624);background:radial-gradient(circle,#fff 1.5px,transparent 2px)}
+#banco03 .mira:before,#banco03 .mira:after{background:linear-gradient(to right,white 31%,transparent 31% 69%,white 69%);width:100%;height:2px;top:9.5px;left:0}
+#banco03 .mira:after{transform:rotate(90deg)}
+#banco03 .mira.fina{outline:1px solid var(--mint);outline-offset:4px;border-radius:50%}
+#banco03 .rapidas button{height:62px;grid-template-rows:1fr 15px;gap:0;width:clamp(48px,6vw,64px)}
+#banco03 .rapidas button span{font-size:10px}
+#banco03 .rapidas svg.bloque{height:32px;width:32px}
+@media(max-width:720px),(max-height:520px){
+ #banco03 .atajosJuego>div{font-size:10px;gap:2px;padding:6px}
+ #banco03 .atajosJuego kbd{font-size:10px;padding:1px 3px}
+ #banco03 .rapidas button{width:calc((94vw - 36px)/9);height:46px;min-width:0}
+ #banco03 .rapidas button span{font-size:clamp(7px,1.6vw,10px)}
+ #banco03 .rapidas svg.bloque{height:22px;width:22px}
+ #banco03 .punteria{bottom:calc(var(--edge) + 65px)}
+}
+#banco03 .atajosJuego.equipado .sinPieza,
+#banco03 .atajosJuego:not(.equipado) :is(.conPieza,.punteria){display:none}
+#banco03 .mira.bloqueada{outline:2px solid #ff735c;outline-offset:4px;border-radius:50%}
+#banco03 .planos input{font:inherit;padding:10px 12px;background:#203d50;color:white;border:1px solid #95b6cb66;border-radius:9px;margin:0}
+#banco03 .planos input::placeholder{color:#c2d7e4}
+#banco03 .planos input:focus{outline:2px solid var(--mint)}
+#banco03 .medidasGuia{color:var(--mint);font-variant-numeric:tabular-nums}
+#banco03 .medidasGuia:empty{display:none}
+@media(min-width:780px){
+ #banco03 .atajosJuego .punteria{left:var(--edge);transform:none;bottom:calc(var(--edge) + 86px);text-align:left}
+}
+#banco03 .asistencia{display:grid;gap:8px;padding-bottom:12px;border-bottom:var(--stroke)}
+#banco03 .asistencia label{display:flex;align-items:center;justify-content:space-between}
+#banco03 .asistencia select{background:#203d50;color:white;font:inherit;border:var(--stroke);border-radius:8px;padding:7px}
+#banco03 .asistencia small{color:var(--mint)}
+#banco03 .asistencia button{background:#19675e}
+#banco03 :is(.tutorial,.interaccion){position:absolute;left:50%;transform:translateX(-50%);text-align:center;max-width:92vw;width:max-content;padding:8px 14px;background:#102638ef;border:var(--stroke);border-radius:12px;box-shadow:var(--shadow)}
+#banco03 .tutorial{top:var(--edge);max-width:50vw;color:var(--mint)}
+#banco03 .interaccion{bottom:calc(86px + var(--edge));font-size:12px}
+#banco03:has(section.area,section.invalida) .interaccion{bottom:calc(128px + var(--edge))}
+#banco03[data-ayuda=normal] .atajosJuego :is(.pasos,.punteria,.medidasGuia),#banco03[data-ayuda=experto] .atajosJuego{display:none}
+#banco03.inmersivo:has(.tutorial:not([hidden])) .punteria{display:none}
+@media(max-width:900px),(max-height:550px){
+ #banco03 .atajosJuego .punteria{display:none}
+ #banco03 .tutorial{font-size:11px;top:56px;max-width:46vw}
+ #banco03 .interaccion{font-size:10px;max-width:42vw;bottom:78px}
+}
+#banco03.copiando :is(.atajosJuego,.interaccion,.mira,.rapidas,footer,article,.movimiento,nav){display:none!important}
+#banco03.copiando .centro section{display:block!important}
+#banco03:has(aside:not([hidden])) :is(.centro,article,.movimiento,.mira){visibility:hidden}

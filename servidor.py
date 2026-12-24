@@ -10,6 +10,17 @@ class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store'); super().end_headers()
     def do_GET(self):
+        if self.path.split('?', 1)[0] == '/mundomagico':
+            self.path = '/index.html'
+        if LAB and self.path.startswith('/?central') and os.path.isfile('escritorio/node_modules/three/build/three.module.js'):
+            with open('index.html', 'rb') as archivo:
+                pagina = archivo.read().replace(b'https://cdn.jsdelivr.net/npm/three@0.170.0/', b'/escritorio/node_modules/three/')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(pagina)))
+            self.end_headers()
+            self.wfile.write(pagina)
+            return
         if self.path == '/latido':
             # responde con la «versión» de los archivos: si cambia, el juego se recarga solo
             ultimo[0] = time.time(); v = str(version()).encode()
@@ -36,6 +47,7 @@ def puerto_libre(p):
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True
 P = puerto_libre(8767)
 import sys
+LAB = '--laboratorio' in sys.argv
 RED = '--red' in sys.argv  # --red: también se abre desde el celular en el mismo Wi-Fi (y no se cierra solo)
 srv = S(('0.0.0.0' if RED else '127.0.0.1', P), H)
 
@@ -44,10 +56,12 @@ def vigilar():
         time.sleep(2)
         if ultimo[0] and time.time() - ultimo[0] > 15:
             srv.shutdown(); return
-if not RED: threading.Thread(target=vigilar, daemon=True).start()
+if not RED and not LAB: threading.Thread(target=vigilar, daemon=True).start()
 
-print(f'QWERTY abierto en http://127.0.0.1:{P}/')
-print('Para cerrar: botón SALIR en el juego o cierra la pestaña.')
-if '--sin-navegador' not in __import__('sys').argv: threading.Timer(.6, lambda: webbrowser.open(f'http://127.0.0.1:{P}/')).start()
+url = f'http://127.0.0.1:{P}/' + ('?central' if LAB else '')
+print(f'QWERTY abierto en {url}')
+print('Para cerrar usa SALIR o Ctrl+C.' if LAB else 'Para cerrar: botón SALIR en el juego o cierra la pestaña.')
+if '--sin-navegador' not in sys.argv:
+    threading.Timer(.6, lambda: webbrowser.open(url)).start()
 srv.serve_forever()
 print('QWERTY cerrado.')

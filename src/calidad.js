@@ -21,6 +21,8 @@ export function crearCalidad({ R, comp, smaa, bloom, fx, MOVIL, alCambiar }) {
   addEventListener('keydown', e => { if (e.code === 'F8') { verFps = !verFps; hFps.style.display = verFps ? 'block' : 'none'; } });
   if (verFps) hFps.style.display = 'block';
 
+  const medir = crearMedidor();
+
   function aplica() {
     const N = NIV[nivel];
     R.setPixelRatio(N.pr); R.setSize(innerWidth, innerHeight, false);
@@ -36,14 +38,33 @@ export function crearCalidad({ R, comp, smaa, bloom, fx, MOVIL, alCambiar }) {
     get nivel() { return nivel; }, get fija() { return fija; }, get verFps() { return verFps; },
     fijar(n) { fija = n; localStorage.setItem('qwerty-calidad', n === null ? '' : n); if (n !== null) { nivel = n; aplica(); } bien = 0; },
     fps(v) { verFps = v; hFps.style.display = v ? 'block' : 'none'; },
-    update(dtR) {
+    update(dtR, intervalo = dtR) {
       prom += (dtR - prom) * .05; // promedio suave del tiempo por cuadro
       const fps = 1 / prom;
-      if (verFps) hFps.textContent = `${fps.toFixed(0)} FPS · ${NIV[nivel].n}${fija === null ? ' · AUTO' : ''}`;
+      const muestra = medir(verFps ? intervalo : 0);
+      if (muestra) hFps.textContent = `${muestra.fps} FPS · máx ${muestra.maxMs} ms · ${NIV[nivel].n}${fija === null ? ' · AUTO' : ''}`;
       if ((cuenta += dtR) < 2 || fija !== null) return; cuenta = 0; // decide cada 2 s (si la fijaste, no la cambia)
       if (fps < 40 && nivel < NIV.length - 1) { nivel++; bien = 0; aplica(); }       // va lento: baja la calidad
       else if (fps > 58) { if (++bien >= 8 && nivel > piso) { nivel--; bien = 0; aplica(); } } // 16 s fluido: sube un nivel
       else bien = 0;
     },
+  };
+}
+
+// Usa los intervalos reales, incluso si la simulación limita el paso a 50 ms.
+export function crearMedidor() {
+  let tiempo = 0, cuadros = 0, maximo = 0;
+  return intervalo => {
+    if (intervalo <= 0) {
+      tiempo = cuadros = maximo = 0;
+      return null;
+    }
+    tiempo += intervalo;
+    cuadros++;
+    maximo = Math.max(maximo, intervalo);
+    if (tiempo < .5) return null;
+    const muestra = { fps: Math.round(cuadros / tiempo), maxMs: Math.round(maximo * 1000) };
+    tiempo = cuadros = maximo = 0;
+    return muestra;
   };
 }

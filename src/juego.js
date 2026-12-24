@@ -22,7 +22,7 @@ const MISIONES = [
   { id: 'gigante', txt: 'Hazte gigante y rompe 15 cosas', meta: 15, seg: 90, pts: 500, req: 3, val: (c, b, m) => m.rotoGigante },
 ];
 
-export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesbloquear }) {
+export function crearJuego({ laboratorio = false, S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesbloquear }) {
   const $ = id => document.getElementById(id);
   const hMision = $('mision'), hMisT = $('misT'), hMisP = $('misP'), hMisR = $('misR'), hMisB = $('misB');
   const hCombo = $('combo'), hComboN = $('comboN'), hComboB = $('comboB'), hPuntos = $('puntos'), hPista = $('pista');
@@ -33,8 +33,8 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
   // ---------- progreso guardado ----------
   let prog = { record: 0, misiones: 0, hechas: {}, tutorial: false, mejor3: 0, partidas: 0 };
   try { Object.assign(prog, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch (e) {}
-  const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(prog)); } catch (e) {} };
-  const libre = i => prog.misiones >= DESBLOQUEO[i];
+  const guarda = () => { if (laboratorio) return; try { localStorage.setItem(CLAVE, JSON.stringify(prog)); } catch (e) {} };
+  const libre = i => laboratorio || prog.misiones >= DESBLOQUEO[i];
 
   // ---------- partida actual ----------
   const C = { construidos: 0, casas: 0, puntos: 0, objetos: 0, edificios: 0, drones: 0, reconst: 0, bombaMax3: 0, combo: 0, multAct: 1, maxMult: 1, t3: 0, misiones: 0, estrellas: 0, estrPrev: 0, inicio: 0 };
@@ -134,7 +134,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     { i: '✦', t: 'USA EL PODER', s: MOVIL ? 'Toca el botón PODER' : 'Clic izquierdo', ok: e => e.usoPoder },
     { i: '🚪', t: 'ESCÓNDETE', s: 'Entra a la puerta verde marcada con luz', ok: e => e.escondido },
   ];
-  let paso = prog.tutorial ? -1 : 0, tutoBase = 0, tutoPoder = -1, pasoT = 0;
+  let paso = laboratorio || prog.tutorial ? -1 : 0, tutoBase = 0, tutoPoder = -1, pasoT = 0;
   function muestraPaso(e) {
     const p = PASOS[paso]; hTutoI.textContent = p.i; hTutoT.textContent = p.t; hTutoS.textContent = p.s;
     hTutoP.innerHTML = PASOS.map((_, k) => `<i class="${k < paso ? 'ok' : k === paso ? 'on' : ''}"></i>`).join('');
@@ -187,7 +187,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     $('resRec').classList.toggle('nuevo', nuevo);
     $('resDatos').innerHTML = [['COSAS ROTAS', C.objetos], ['DRONES DERRIBADOS', C.drones], ['COMBO MÁXIMO', '×' + C.maxMult], ['TIEMPO CON ★★★', seg(C.t3)], ['MISIONES', C.misiones], ['TIEMPO JUGADO', seg(e.t - C.inicio)]]
       .map(([n, x]) => `<div><b>${x}</b><span>${n}</span></div>`).join('');
-    const sig = DESBLOQUEO.map((n, i) => ({ n, i })).filter(o => o.n > prog.misiones).sort((a, b) => a.n - b.n)[0];
+    const sig = !laboratorio && DESBLOQUEO.map((n, i) => ({ n, i })).filter(o => o.n > prog.misiones).sort((a, b) => a.n - b.n)[0];
     $('resSig').textContent = sig ? `🔒 ${MODOS[sig.i].id} se desbloquea con ${sig.n} ${sig.n === 1 ? 'misión' : 'misiones'} (llevas ${prog.misiones})` : '🔓 Tienes todos los poderes';
     hRes.classList.add('ve'); document.exitPointerLock?.();
   }
@@ -208,7 +208,7 @@ export function crearJuego({ S, cam, ciudad, sonido, aviso, MOVIL, MODOS, alDesb
     hComboN.textContent = '×' + C.multAct; hComboN.style.color = COL_MULT[C.multAct]; hComboB.style.width = `${Math.max(0, comboT / 2.6) * 100}%`;
     mueveFlotantes(dt);
     aro.rotation.z += dt * 2; haz.material.opacity = .25 + Math.sin(t * 4) * .1;
-    if (pausa || !e.jugando) return;
+    if (laboratorio || pausa || !e.jugando) return;
     if (paso >= 0) actualizaTuto(dt, e); else actualizaMision(dt, e);
     actualizaPistas(dt, e);
   }

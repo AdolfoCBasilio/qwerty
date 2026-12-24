@@ -9,12 +9,12 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
 <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png?v=2" sizes="32x32" type="image/png">
-<title>QWERTY · El Ingeniero Basilio</title>
-<meta name="description" content="QWERTY: camina, corre, vuela y destruye una ciudad digital hecha de cubitos. Juega gratis en tu navegador. Un juego de El Ingeniero Basilio.">
+<title>QWERTY · Central de mundos</title>
+<meta name="description" content="Entra al multiverso de QWERTY. Aprende magia, construye en el Laboratorio o explora la Ciudad y el Bosque de datos.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QWERTY">
-<meta property="og:title" content="QWERTY · Un juego de El Ingeniero Basilio">
-<meta property="og:description" content="Camina, corre, vuela y destruye una ciudad digital. Juega gratis en tu navegador.">
+<meta property="og:title" content="QWERTY · Central de mundos">
+<meta property="og:description" content="Elige un mundo y descubre sus personajes, reglas y formas de jugar.">
 <meta property="og:image" content="https://qwerty-three-topaz.vercel.app/assets/compartir.jpg">
 <meta property="og:url" content="https://qwerty-three-topaz.vercel.app/">
 <meta property="og:image:width" content="1200">
@@ -24,6 +24,9 @@
 <meta name="twitter:image" content="https://qwerty-three-topaz.vercel.app/assets/compartir.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="/src/main.js">
 <link rel="modulepreload" href="/src/ciudad.js">
@@ -43,9 +46,7 @@
 <link rel="modulepreload" href="/src/multi-config.js">
 <link rel="modulepreload" href="/src/bit/bit3d-oficial.js">
 <link rel="preconnect" href="https://esm.sh" crossorigin>
-<script type="importmap">{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js" crossorigin>
@@ -437,6 +438,25 @@ body.jugando #marcador{display:flex}
   body.obra #bitGlobo{bottom:calc(62px + env(safe-area-inset-bottom))}
   body.usando #bitGlobo{bottom:calc(100px + env(safe-area-inset-bottom))}
 }
+</style><style>
+body:has(#inicio:not(.fuera)) > :not(#inicio,#gl,#salir,style,script){visibility:hidden}
+#inicio{background:radial-gradient(ellipse at center,#08152599,#03060bf5);overflow-y:auto;justify-content:safe center;gap:clamp(9px,2vh,20px);padding: max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));touch-action:pan-y}
+#inicio>*{flex-shrink:0}
+#inicio #logoQ{width:clamp(60px,16vmin,135px)}
+#inicio h1{font-size:clamp(30px,9vmin,90px)}
+#inicio .sub{font-size:clamp(11px,2vmin,16px);letter-spacing:.34em;font-weight:600;animation:none;opacity:1}
+#mundos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,680px)}
+#mundos a{display:flex;flex-direction:column;justify-content:center;padding:clamp(12px,2.4vmin,22px);gap:6px;border-radius:15px;border:1px solid #ffffff30;border-left:4px solid var(--acento);background:#0c1526ed;text-decoration:none;text-align:left}
+#mundos a:hover,#mundos a:focus-visible{border-color:var(--acento);background:#1d293f}
+#mundos b{font:800 clamp(14px,2.6vmin,21px) Montserrat,sans-serif;color:var(--acento)}
+#mundos span{color:#dce4ed;font:500 clamp(12px,1.7vmin,15px)/1.4 system-ui}
+#inicio .extras{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+#inicio .extras>*{font:600 13px system-ui;color:#d5dfea;letter-spacing:normal;background:#101829bf;animation:none;opacity:1;padding:12px 10px;margin:0;text-decoration:none;min-height:44px;box-sizing:border-box}
+@media(max-height:520px){
+  #inicio #logoQ,#inicio .resp,#inicio .raya,#mundos span{display:none}
+  #inicio h1{font-size:32px!important}
+  #mundos a{min-height:50px;box-sizing:border-box}
+}
 </style></head>
 <body>
 <canvas id="gl"></canvas>
@@ -492,7 +512,19 @@ body.jugando #marcador{display:flex}
 <button id="bBomba" class="tb">BOMBA<small>SIN CARGA</small></button>
 <button id="bSonido" class="mini">🔊</button><button id="bHora" class="mini">HORA</button><button id="bPantalla" class="mini">⛶</button>
 <div id="girar"><div class="tel"></div>GIRA TU CELULAR<span>QWERTY se juega en horizontal.<br>En iPhone, para pantalla completa: Compartir → «Agregar a pantalla de inicio».</span></div>
-<div id="inicio"><canvas id="logoQ" aria-label="Logo de QWERTY"></canvas><h1>QWERTY</h1><div class="raya"></div><div class="resp">Un juego de <img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"></div><div class="sub">Despertó dentro del juego</div><div class="ver">PROTOTIPO 1.0</div><button id="jugar">JUGAR</button><button id="historia">VER LA HISTORIA</button></div>
+<div id="inicio">
+  <canvas id="logoQ" aria-label="Logo de QWERTY"></canvas>
+  <h1>QWERTY</h1><div class="raya"></div>
+  <div class="sub">Central de mundos</div>
+  <nav id="mundos" aria-label="Elige un mundo">
+    <a href="/mundomagico" style="--acento:#efc479"><b>Mundo mágico</b><span>Domina hechizos y vuela en escoba.</span></a>
+    <a href="?aventura" style="--acento:#6fe1bd"><b>Aventura</b><span>Explora el bosque y mejora tu robot.</span></a>
+    <a href="?central" style="--acento:#ff807a"><b>Laboratorio</b><span>Construye y prueba tus inventos.</span></a>
+    <a href="?ciudad" style="--acento:#88caff"><b>Ciudad</b><span>Restaura la energía y crea tu base.</span></a>
+  </nav>
+  <div class="extras"><a href="?guia">Guía</a><button id="jugar">Ciudad clásica</button><button id="historia">Ver la historia</button></div>
+  <div class="resp">Por <img src="assets/logo-basilio.png" alt="El Ingeniero Basilio"></div>
+</div>
 <button id="salir">SALIR</button>
 <div id="adios">QWERTY CERRADO<span>Ya puedes cerrar esta pestaña.</span></div>
 <script>
@@ -511,6 +543,21 @@ body.jugando #marcador{display:flex}
     setTimeout(() => window.close(), 300);
   };
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module">
+  const ruta = new URLSearchParams(location.search);
+  if(location.protocol==='file:')document.querySelector('#mundos a').href='?magia';
+  if (location.pathname==='/mundomagico' || ruta.has('magia')) {
+    document.title='Mundo mágico · QWERTY';
+    await import('./src/magia/mundo.js');
+  } else if (ruta.has('aventura') || ruta.has('ciudad')) {
+    await import('./src/aventura/bosque.js');
+  } else if (ruta.has('central') && !ruta.has('sala')) {
+    await import('./src/central/habitacion.js');
+  } else if (ruta.has('guia')) {
+    await import('./src/central/nivel.js');
+  } else {
+    await import('./src/main.js');
+  }
+</script>
 <script src="src/logo-inicio.js" defer></script>
 </body></html>

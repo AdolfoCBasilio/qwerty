@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { FRASES } from './frases.js';
 
-async function cargarModelo() {
+export async function cargarModelo() {
   class Color extends THREE.Color { convertSRGBToLinear() { return this; } } // r170 ya convierte el color al crearlo
   class CanvasTexture extends THREE.CanvasTexture { constructor(...a) { super(...a); this.colorSpace = THREE.SRGBColorSpace; } }
   window.THREE = Object.assign({}, THREE, { Color, CanvasTexture, sRGBEncoding: 3001 });

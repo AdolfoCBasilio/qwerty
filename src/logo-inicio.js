@@ -3,7 +3,7 @@
 // 2) un barrido de escaneo pasa y el logo queda nítido (dibujo vectorial)
 // 3) en reposo: brillo que respira y de vez en cuando unos cubitos parpadean
 const cv = document.getElementById('logoQ');
-if (cv) {
+if (cv && location.pathname!=='/mundomagico' && !/[?&](guia|central|aventura|ciudad|magia)(&|$)/.test(location.search)) {
   const c = cv.getContext('2d');
   const BLANCO = '#F5F8FB', ROJO = '#D11C1C', CIAN = '#7FDCFF';
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +22,7 @@ if (cv) {
   // divide el logo en cubitos: cada uno sabe su color y cuándo llega
   function preparar() {
     const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
-    S = Math.round(r.width * dpr); cv.width = cv.height = S;
+    S = Math.max(1, Math.round(r.width * dpr)); cv.width = cv.height = S;
     const m = document.createElement('canvas'); m.width = m.height = S; const mc = m.getContext('2d'); qbit(mc, S);
     const px = mc.getImageData(0, 0, S, S).data, paso = Math.max(3, Math.round(S / 36));
     celdas = [];

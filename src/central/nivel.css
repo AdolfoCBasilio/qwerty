@@ -1,0 +1,31 @@
+#central{--b:#0c2136e8;--c:#73efff;font:600 14px Montserrat,system-ui;color:white}
+#central header,#central section,#central nav,#central footer,#palanca{position:fixed;z-index:1}
+#central header,#central nav,#central footer{display:flex;align-items:center;gap:10px}
+#central header{top:22px;left:3vw;text-shadow:0 1px 5px #17395e}
+#central strong{letter-spacing:.24em;font-size:22px;border-left:5px solid #f64033;padding-left:10px}
+#central span,#central p,#central small{font:600 13px 'IBM Plex Mono',monospace}
+#central nav{right:3vw;top:18px}
+#central a,#central select,#central button,#central section,#central small{background:var(--b);color:white;border:1px solid #ffffff40;padding:10px 14px;border-radius:10px;text-decoration:none}
+#central a,#central select,#central button{cursor:pointer;font:inherit}
+#central section{left:3vw;top:68px;pointer-events:none}
+#central b{font-size:16px}
+#central p{color:var(--c);margin-top:5px}
+#central progress{width:100%;height:6px;accent-color:var(--c)}
+#central footer{bottom:5vh;left:50%;transform:translateX(-50%);white-space:nowrap}
+#central button{padding:14px 22px;color:#092d41;background:var(--c);box-shadow:0 3px 15px #11294244}
+#central button:disabled{background:var(--b);color:white;cursor:default}
+#central button:enabled:hover{background:white}
+#palanca{display:none;left:5vw;bottom:6vh;width:110px;height:110px;border:2px solid #ffffff99;background:#122b4455;border-radius:50%;place-items:center;touch-action:none}
+#palanca i{width:42px;height:42px;background:#fff9;border-radius:50%}
+@media(pointer:coarse),(max-width:700px){
+ #central small,#central span{display:none}
+ #central footer{right:4vw;left:auto;transform:none;bottom:8vh}
+ #palanca{display:grid}
+ #central header{top:14px}
+ #central strong{font-size:17px}
+ #central nav{top:8px;gap:4px}
+ #central select,#central a{padding:7px;font-size:12px}
+ #central section{top:48px;padding:7px 10px}
+ #central p{font-size:11px}
+ #central button{font-size:12px;padding:12px}
+}
