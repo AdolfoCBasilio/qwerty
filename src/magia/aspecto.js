@@ -8,9 +8,9 @@ export const opciones={
   peinado:{titulo:'Peinado',nombres:['Revuelto','Largo','Rizado']},
   pelo:{titulo:'Cabello',colores:['#1b1a26','#a8482a','#5f3823','#d8a850','#e9e4dc','#7b2f4f','#3d6f8f','#5a4a9a']},
   pecas:{titulo:'Pecas',nombres:['Con pecas','Sin pecas']},
-  tunica:{titulo:'Túnica',nombres:['Marea','Brasa','Bosque','Noche','Alba','Ceniza'],
-    trajes:[['#17606f','#d9a441','#22304f'],['#8f2b26','#e8b04a','#3a1a22'],['#3c6436','#d8c07a','#26382b'],
-      ['#2c2a52','#b9c4e8','#17152e'],['#d9cdb8','#c98a4a','#7a5a72'],['#4a4d57','#8fd6c4','#24262e']]},
+  tunica:{titulo:'Túnica',nombres:['Medianoche','Brasa','Bosque','Noche','Alba','Cuero'],
+    trajes:[['#4a4742','#b8924a','#3d3b39'],['#4a2320','#b58a45','#2b1719'],['#38432c','#a99a62','#262d22'],
+      ['#34375a','#9aa3bd','#282b46'],['#8f8168','#7d5530','#5b4636'],['#5a3b26','#c0a77e','#3b281c']]},
   varita:{titulo:'Varita',nombres:['Roble trenzado','Cristal lunar','Rama viva','Latón astral','Coral de brasa','Estrella fugaz'],
     brillos:['#ffe9b0','#9fe4ff','#a8f08a','#ffd27a','#ff9a6b','#d9b8ff']}
 };

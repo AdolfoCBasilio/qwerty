@@ -1,3 +1,5 @@
+import {revelar as revelarColor} from './atmosfera.js';
+import {crearEscoba,crearBrasas} from './escoba.js';
 import {crearAire} from './aire.js';
 import {exploracion} from './exploracion.js';
 import {seguimiento,dinamicaVuelo,inclinacionEscoba} from './camara.js';
@@ -54,10 +56,11 @@ try{fase=validar(Number(localStorage.getItem(clave)));}catch{guardado=false;}
 let etapa=0,hora=8.5,revelado=0;
 try{etapa=validarClase(Number(localStorage.getItem(claveAcademia)));}catch{guardado=false;}
 const movil=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(any-hover: hover)').matches;
-const escena=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.06,480);
+const escena=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.08,1300);
 escena.add(cam);
 const aire=crearAire(cam);
 const render=new T.WebGLRenderer({canvas,antialias:!movil});
+revelarColor(render);
 render.shadowMap.enabled=true;
 render.shadowMap.type=T.PCFShadowMap;
 const pmrem=new T.PMREMGenerator(render),entorno=new RoomEnvironment();
@@ -93,10 +96,10 @@ const brillo=new T.PointLight('#fff1cf',0,29,1.6);
 mago.punta.add(brillo);
 const chispa=new T.Mesh(new T.SphereGeometry(.036),new T.MeshBasicMaterial({color:'#fff5b2'}));
 chispa.add(destello(0xffebae,.8));brillo.add(chispa);
-const escoba=palo(.034,.034,2.55,'#895027');
-escoba.rotation.x=Math.PI/2;escoba.position.y=.795;
-const cerdas=palo(.06,.215,.85,'#d69947');
-cerdas.position.y=-1.23;escoba.add(cerdas);mago.raiz.add(escoba);
+const escoba=crearEscoba();
+escoba.position.y=.8;mago.raiz.add(escoba);
+const brasas=crearBrasas(escena,movil);
+let ladeo=0;
 const sombra=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({color:0x120d26,transparent:true,opacity:.42}));
 sombra.rotation.x=-Math.PI/2;escena.add(sombra);
 let portada=true,vuelo=false,seleccion=Math.min(fase,2),iluminado=fase>0,hasta=0,texto='';
@@ -341,7 +344,8 @@ function cuadro(ms){
       const escala=deporte?ritmo:Math.min(ritmo,Math.min(.68,15*dt)/Math.max(.00001,Math.hypot(p.x-antes.x,p.z-antes.z)));
       const dx=(p.x-antes.x)*escala,dz=(p.z-antes.z)*escala;
       p.x=antes.x+dx;p.z=antes.z+dz;
-      mago.raiz.rotation.z=inclinacionEscoba(mago.raiz.rotation.z,dt,piloto.vista.giro-giro,dx,dz,piloto.vista.giro);
+      ladeo=inclinacionEscoba(ladeo,dt,piloto.vista.giro-giro,dx,dz,piloto.vista.giro);
+      mago.raiz.rotation.z=ladeo*2.1;
     }
     if(!deporte)p.addScaledVector(criaturas.empuje,dt);
     if(deporte)campo.actualizar(dt,antes);
@@ -373,18 +377,21 @@ function cuadro(ms){
   const arriba=enMirador(p.x,p.z,p.y);
   acceso.hidden=!captura.activa()||vuelo||(docente<0&&!arriba&&(p.y>2||Math.hypot(p.x+19,p.z+9)>2.6));
   if(!acceso.hidden)acceso.textContent=(movil?'':'E · ')+(docente>=0?'Clase · '+maestros[docente].nombre:arriba?'Bajar al patio':'Subir al mirador');
-  if(!vuelo){ritmo=impulso=mago.raiz.rotation.z=0;}
+  if(!vuelo){ritmo=impulso=ladeo=mago.raiz.rotation.z=0;}
   mago.raiz.rotation.order='YXZ';
   const rapidez=captura.activa()&&dt>0?p.distanceTo(antes)/dt:0;
   const movimiento=dinamica(vuelo,rapidez,captura.activa()?dt:0);
   aire(captura.activa()&&vuelo?movimiento.velocidad:0,dt);
   audio.viento(captura.activa()&&vuelo?movimiento.velocidad:0);
   escoba.visible=vuelo&&!criaturas.montado;
-  escoba.rotation.x=Math.PI/2+.16*movimiento.velocidad-.22*movimiento.freno-.2*despegar;
+  escoba.rotation.x=.1*movimiento.velocidad-.22*movimiento.freno-.2*despegar;
+  escoba.position.y=.8+.035*Math.sin(t*1.5);
   brillo.intensity=iluminado?68:0;chispa.visible=iluminado;
   // Abrir la rueda en vuelo conserva la postura del piloto.
   mago.raiz.rotation.y=vistiendo?piloto.vista.giro-.32:piloto.vista.giro+(captura.activa()||vuelo?Math.PI:-.32);
   mago.animar(t,dt,vel,piloto.estado.aire,vuelo,movimiento);
+  if(escoba.visible)mago.raiz.updateMatrixWorld(true);
+  brasas(escoba,escoba.visible,rapidez,dt);
   sombra.position.set(p.x,Math.max(agua,suelo(p.x,p.z,p.y))+.05,p.z);
   habitantes(hora,t,p,deporte);
   criaturas.actualizar(dt,t,{jugando:captura.activa()&&!deporte,vuelo,vel,rapidez,deporte,montar:montarCefiro});
@@ -418,7 +425,9 @@ function cuadro(ms){
   cam.getWorldDirection(dir);
   cam.position.copy(p);cam.position.y+=2;
   // Sobre el hipogrifo la cámara retrocede para que quepan las alas.
-  alejar=T.MathUtils.damp(alejar,criaturas.montado?1:0,3,dt);
+  alejar=T.MathUtils.damp(alejar,criaturas.montado?1:vuelo?.08+.22*movimiento.velocidad:0,3,dt);
+  const campoVista=65+(vuelo?7*movimiento.velocidad:0);
+  if(Math.abs(cam.fov-campoVista)>.05){cam.fov=T.MathUtils.damp(cam.fov,campoVista,3,dt);cam.updateProjectionMatrix();}
   cam.position.y+=alejar*1.1;
   cam.position.addScaledVector(dir,-radioCamara*(1+alejar*(radioCamara>4.5?.75:0)));
   mago.raiz.visible=radioCamara>.87;

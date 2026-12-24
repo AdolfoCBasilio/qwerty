@@ -24,10 +24,10 @@ export function fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bol
   }),ruido));
   prado.receiveShadow=true;
   scene.add(prado);
-  const aguaM=new T.MeshStandardMaterial({color:'#295574',roughness:.22,metalness:.35});
+  const aguaM=new T.MeshStandardMaterial({color:'#1d2c31',roughness:.3,metalness:.5,envMapIntensity:.55});
   aguaM.userData.agua=true;
-  caja(aguaM,0,agua-.11,0,275,.22,275);
-  const ola=mate('#8aa5ae');
+  caja(aguaM,0,agua-.11,0,1500,.22,1500);
+  const ola=mate('#56656a');
   for(let i=0;i<360;i++){
     const x=-100+azar()*112,z=azar()*184-92;
     if(terreno(x,z)<agua-.2)caja(ola,x,agua+.016,z,.3+azar()*2,.018,.045);
@@ -111,6 +111,10 @@ export function fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bol
     if(i%12===6){
       caja(vino,x,4,z,2.2,8,2.2);
       caja(oro,x,7.4,z,2.3,.35,2.3);
+      // Armazón de madera, travesaños y estandartes.
+      for(const u of [-1.12,1.12])for(const w of [-1.12,1.12])caja(madera,x+u,4,z+w,.2,8.2,.2);
+      for(const y of [.4,3.2,5.6,7.9])caja(madera,x,y,z,2.46,.17,2.46);
+      for(const s of [-1,1]){caja(borde,x+s*1.13,4.4,z,.04,2,.8);caja(borde,x,4.4,z+s*1.13,.8,2,.04);}
       pieza(cono,pizarra,x,9.3,z,2.3,3.5,2.3);
     }
   }

@@ -1,13 +1,13 @@
 import * as T from 'three';
 
-export function alas({caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra,piedra,madera,laton,verde,vino,azar}){
+export function alas({vitral,pinaculo,caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra,piedra,madera,laton,verde,vino,azar}){
   const aguja=new T.ConeGeometry(.99,2,4);
   const reloj=new T.TorusGeometry(1.48,.1,6,36);
   torre(-19,-17,5.6,32,0,true);
-  torre(-22,-10,1.7,23);
-  torre(13,-15,3.8,25);
-  torre(17,-14,1.5,20);
-  torre(10,-18,1.5,23);
+  torre(-22,-10,1.7,26);
+  torre(13,-15,3.8,29);
+  torre(17,-14,1.5,25);
+  torre(10,-18,1.5,31);
   pieza(reloj,oro,13,21,-11.1,1,1,1);
   caja(oro,13,21.54,-11.05,.11,1.1,.12);
   caja(oro,13.45,21,-11.05,.94,.11,.12);
@@ -23,11 +23,12 @@ export function alas({caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra
       }
       caja(pizarra,x+lado*2.65,h+2.7,11,8.05,.46,23,-lado*.81);
       for(const z of [2,5.5,9,13,16.5,20]){
+        pinaculo(u,h,z,.5,3);
         caja(borde,u,h*.51,z,.91,h+.35,.48);
         if((lado!==s||s>0)&&Math.abs(z-11)<3)continue;
         for(const cara of [-1,1]){
           caja(pizarra,u+.32*cara,h*.56,z+1,.15,h*.58,1.26);
-          caja(oro,u+.41*cara,h*.56,z+1,.1,h*.52,.84);
+          caja(vitral,u+.41*cara,h*.56,z+1,.1,h*.52,.84);
           caja(laton,u+.49*cara,h*.56,z+1,.09,h*.53,.07);
         }
       }
@@ -42,7 +43,7 @@ export function alas({caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra
     for(let k=-3;k<=3;k++){
       const alto=h-4-Math.abs(k)*.47;
       caja(pizarra,x+k*.78,h*.52,22.33,.76,alto+.5,.14);
-      caja(oro,x+k*.78,h*.52,22.43,.5,alto,.07);
+      caja(vitral,x+k*.78,h*.52,22.43,.5,alto,.07);
     }
     for(const u of [x-4.7,x+4.7]){
       torre(u,22,1,h+1);
@@ -53,7 +54,7 @@ export function alas({caja,pieza,muro,arco,torre,cilindro,bola,oro,borde,pizarra
       const z=1.3+2.7*j;
       caja(pizarra,x+lado*3.7,h+1.68,z,1.75,2.7,1.02);
       pieza(aguja,pizarra,x+lado*3.7,h+4,z,1,1,1,0,.785);
-      caja(oro,x+lado*4.59,h+2.16,z,.06,1,.44);
+      caja(vitral,x+lado*4.59,h+2.16,z,.06,1,.44);
     }
     for(const z of [2,6,10,14,18,21]){
       caja(madera,x,h-.65,z,10,.32,.32);

@@ -35,6 +35,10 @@ export function exploracion(hud,menu){
     #magia #horaMagica,#magia.movil #horaMagica{top:calc(max(10px,env(safe-area-inset-top)) + clamp(66px,10vmin,96px) + 7px);left:max(10px,env(safe-area-inset-left));right:auto}
     #magia :is(.mandos,footer,#horaMagica,#verMapa,#hechizos,section){transition:opacity .18s}
     #magia.inmersivo :is(.mandos,footer,#horaMagica,#verMapa,#hechizos,section){opacity:0;transition-duration:.55s}
+    #magia:not(.movil) #verMapa{left:22px;right:auto;top:auto;bottom:22px;width:clamp(110px,17vmin,170px);border:3px solid #a98a4d;box-shadow:0 0 0 2px #0b0d10b0,0 0 0 5px #a98a4d55,0 6px 22px #0009}
+    #magia:not(.movil) #horaMagica{top:auto;bottom:calc(clamp(110px,17vmin,170px) + 36px);left:22px}
+    #magia::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#0000 55%,#0508106e 100%)}
+    #magia:not(:has(nav:not([hidden]))) :is(section,footer){background:linear-gradient(90deg,#0000,#0b0d12b8 22%,#0b0d12b8 78%,#0000);border:0;box-shadow:none;padding:9px 60px}
     #magia #atlas .leyenda{font-size:12px;color:#ffe0a1;margin:4px}
   `;
   hud.append(css);

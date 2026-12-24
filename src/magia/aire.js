@@ -15,7 +15,7 @@ export function crearAire(cam){
     trazos.visible=velocidad>.47;
     if(!trazos.visible)return;
     fase+=dt*(.68+velocidad);
-    trazos.material.opacity=(velocidad-.47)*.54;
+    trazos.material.opacity=(velocidad-.47)*.2;
     for(let i=0;i<n;i++){
       const a=i*2.4,r=.69+.62*((i*.618+fase)%1);
       const x=Math.cos(a)*cam.aspect*.63,y=Math.sin(a)*.63;

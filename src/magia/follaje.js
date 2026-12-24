@@ -40,6 +40,16 @@ function ramilla(pino){
 let hojas;
 export function vestirCopa(lote){
   hojas??=ramilla(false);
+  // La hoja guarda solo su luz; el color de otoño cambia de un árbol a otro.
+  const c=lote.geometry.attributes.color;
+  if(!lote.geometry.userData.gris){
+    lote.geometry.userData.gris=true;
+    for(let i=0;i<c.count;i++){const l=Math.min(1,(c.getX(i)*.3+c.getY(i)*.6+c.getZ(i)*.1)*2.1);c.setXYZ(i,l,l,l);}
+    c.needsUpdate=true;
+  }
+  const tonos=lote.name==='CopaAbedul'?['#c08a2e','#a8792c','#8d8a3a','#b5662a']:['#a65a24','#6f7434','#b9772c','#85381d','#5f6a32'];
+  const color=new T.Color();
+  for(let i=0;i<lote.count;i++)lote.setColorAt(i,color.set(tonos[(i*7+3)%tonos.length]));
   lote.material.map=hojas;
   lote.material.alphaTest=.29;
   lote.castShadow=true;
@@ -63,7 +73,7 @@ export function crearPinos(){
   }
   const silueta=new T.CanvasTexture(perfil);
   silueta.colorSpace=T.SRGBColorSpace;
-  const fondo=new T.MeshLambertMaterial({map:silueta,color:'#729358',side:T.DoubleSide,alphaTest:.22});
+  const fondo=new T.MeshLambertMaterial({map:silueta,color:'#7d8a58',side:T.DoubleSide,alphaTest:.22});
   const vertical=new T.PlaneGeometry(.48,1).translate(0,.5,0);
   for(let i=0;i<54;i++){
     const t=i/54,a=i*2.4,u=Math.sin(a),v=Math.cos(a);
@@ -85,12 +95,14 @@ export function crearPinos(){
   geo.setAttribute('color',new T.Float32BufferAttribute(colores,3));
   geo.setIndex(indices);geo.computeVertexNormals();
   const map=aguja;
-  const tonos=['#8aa869','#adc37c','#71975f'].map(color=>new T.MeshLambertMaterial({
+  const tonos=['#939f68','#aaa86c','#839562'].map(color=>new T.MeshLambertMaterial({
     color,map,vertexColors:true,side:T.DoubleSide,alphaTest:.16
   }));
-  return (pieza,x,y,z,h,i)=>{
-    const ancho=h*(.84+.18*Math.cos(i*3.7));
+  const plantar=(pieza,x,y,z,h,i)=>{
+    const ancho=h*(.7+.16*Math.cos(i*3.7));
     for(let j=0;j<3;j++)pieza(vertical,fondo,x,y,z,ancho,h,ancho,0,i+j*Math.PI/3);
     pieza(geo,tonos[i%3],x,y,z,ancho,h,ancho,0,i*2.399);
   };
+  plantar.silueta=silueta;
+  return plantar;
 }

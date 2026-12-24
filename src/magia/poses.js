@@ -28,10 +28,10 @@ export function mezclarPose(base,gesto,f){
   return r;
 }
 export const expresiones={
-  calma:{parpado:.15},
+  calma:{parpado:.27},
   alegria:{sonrisa:1,mejillas:1,ceja:.004,parpado:.16},
   asombro:{asombro:1,ceja:.013,parpado:-.28},
   esfuerzo:{esfuerzo:1,ceja:-.007,frunce:.26,parpado:.13},
   miedo:{asombro:.65,ceja:.01,frunce:-.3,parpado:-.24},
-  serio:{serio:1,ceja:-.005,frunce:.17,parpado:.1}
+  serio:{serio:1,ceja:-.005,frunce:.17,parpado:.2}
 };

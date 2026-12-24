@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {terreno,senda,agua} from './terreno.js';
+import {tierras} from './paisaje.js';
 
 const lado=212,celda=.5,n=lado/celda;
 const suave=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
@@ -18,15 +19,6 @@ export function densidad(x,z){
   if(casas.some(([a,b])=>Math.abs(x-a)<3.4&&Math.abs(z-b)<3.4))return 0;
   return suave(1.45,2.5,senda(x,z))*suave(-1.6,-.5,y);
 }
-
-// Mismos tintes para el suelo y las hojas: así el pasto lejano se funde con el terreno.
-const matiz=`
-  vec3 matiz(sampler2D r,vec2 w){
-    float a=texture2D(r,w*.0131).r,b=texture2D(r,w*.057+.31).r;
-    vec3 t=mix(vec3(.7,.93,.86),vec3(1.34,1.16,.66),smoothstep(.36,.66,a));
-    return mix(t,vec3(1.),.25)*(.74+.52*b);
-  }
-`;
 
 function hojas(){
   let semilla=411;
@@ -60,15 +52,20 @@ export function vestirPrado(geo,material,ruido){
   const textura=hojas();
   material.onBeforeCompile=s=>{
     s.uniforms.cesped={value:textura};s.uniforms.ruidoP={value:ruido};
-    s.vertexShader='attribute float verde;varying float vVerde;varying vec2 vSitio;\n'
-      +s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvVerde=verde;vSitio=position.xz;');
-    s.fragmentShader='uniform sampler2D cesped,ruidoP;varying float vVerde;varying vec2 vSitio;\n'+matiz
+    s.vertexShader='attribute float verde;varying float vVerde;varying vec3 vSitio,vCara;\n'
+      +s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvVerde=verde;vSitio=position;vCara=normal;');
+    s.fragmentShader='uniform sampler2D cesped,ruidoP;varying float vVerde;varying vec3 vSitio,vCara;\n'+tierras
       +s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       // Dos escalas giradas esconden la repetición.
-      vec3 fino=texture2D(cesped,vSitio*.37).rgb;
-      vec3 grueso=texture2D(cesped,mat2(.8,.6,-.6,.8)*vSitio*.113).rgb;
-      vec3 pasto=vColor.rgb*matiz(ruidoP,vSitio)*(fino*.62+grueso*.38)*2.5;
-      diffuseColor.rgb=mix(diffuseColor.rgb,pasto,vVerde);`);
+      vec3 fino=texture2D(cesped,vSitio.xz*.37).rgb;
+      vec3 grueso=texture2D(cesped,mat2(.8,.6,-.6,.8)*vSitio.xz*.113).rgb;
+      vec3 cara=normalize(vCara);
+      vec3 suelto=ladera(ruidoP,vSitio,cara,0.);
+      float cancha=smoothstep(1.02,.98,length((vSitio.xz-vec2(48.,57.))/vec2(21.,26.)));
+      suelto=mix(suelto,suelto*vec3(.72,1.12,.8)*(mod(floor(vSitio.x/4.),2.)>.5?.92:1.14),cancha);
+      suelto*=mix(vec3(1.),(fino*.62+grueso*.38)*2.7,smoothstep(.6,.85,cara.y));
+      vec3 barro=diffuseColor.rgb*vec3(.62,.6,.6);
+      diffuseColor.rgb=mix(barro,suelto,max(vVerde,smoothstep(-.9,-1.8,vSitio.y)));`);
   };
   return material;
 }
@@ -114,12 +111,11 @@ export function crearPasto(escena,muros,ruido,movil){
   for(const t of [relieve,mapa]){t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;}
 
   const comun={relieve:{value:relieve},mapa:{value:mapa},ruidoP:{value:ruido},brisa:{value:0},
-    ojo:{value:new T.Vector3()},jugador:{value:new T.Vector3()},
-    monte:{value:new T.Color('#466846')},campoA:{value:new T.Color('#416b43')},campoB:{value:new T.Color('#4d774a')}};
+    ojo:{value:new T.Vector3()},jugador:{value:new T.Vector3()}};
   let semilla=97;
   const azar=()=> (semilla=semilla*16807%2147483647)/2147483647;
-  const capas=(movil?[[3600,9,5,.011,.17,.37],[4200,21,4,.026,.34,.4]]
-    :[[11000,12,6,.0095,.16,.4],[15000,36,5,.026,.36,.43]]).map(([total,alcance,cuantas,ancho,radio,altura],cual)=>{
+  const capas=(movil?[[3600,9,5,.011,.17,.37],[4200,21,4,.026,.34,.4],[420,22,11,.03,.42,.62]]
+    :[[11000,12,6,.0095,.16,.4],[15000,36,5,.026,.36,.43],[1500,40,14,.026,.45,.66]]).map(([total,alcance,cuantas,ancho,radio,altura],cual)=>{
     const {v,alto,ind}=mata(cuantas,ancho,radio,azar),geo=new T.InstancedBufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
     geo.setAttribute('normal',new T.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));
@@ -136,8 +132,8 @@ export function crearPasto(escena,muros,ruido,movil){
     material.onBeforeCompile=s=>{
       Object.assign(s.uniforms,comun,{centro});
       s.vertexShader=`
-        uniform sampler2D relieve,mapa,ruidoP;uniform float brisa;uniform vec2 centro;uniform vec3 ojo,jugador,monte,campoA,campoB;
-        attribute vec2 sitio;attribute vec3 suerte;attribute float punta;varying vec3 vTono;`+matiz
+        uniform sampler2D relieve,mapa,ruidoP;uniform float brisa;uniform vec2 centro;uniform vec3 ojo,jugador;
+        attribute vec2 sitio;attribute vec3 suerte;attribute float punta;varying vec3 vTono;`+tierras
         +s.vertexShader.replace('#include <begin_vertex>',`
         const float L=${L.toFixed(1)};
         vec2 q=sitio+floor((centro-sitio)/L+.5)*L;
@@ -147,6 +143,8 @@ export function crearPasto(escena,muros,ruido,movil){
         // Al borde del alcance las matas se encogen hasta desaparecer: no se nota dónde acaban.
         float borde=max(abs(q.x-centro.x),abs(q.y-centro.y))/(L*.5);
         float vive=step(suerte.y,dato.r)*(1.-smoothstep(.62,.98,borde))*(1.-smoothstep(L*.7,L*1.1,lejos));
+        ${cual===2?`float brote=texture2D(ruidoP,q*.021+.37).r;
+        vive*=smoothstep(.55,.6,brote)*step(dato.b,.5)*step(.3,dato.g);`:''}
         float largo=${altura.toFixed(2)}*(.55+.6*suerte.z+.5*texture2D(ruidoP,q*.043).r)*dato.g*1.35*vive;
         float cs=cos(suerte.x),sn=sin(suerte.x);
         vec2 hoja=mat2(cs,sn,-sn,cs)*position.xz*(.25+.75*vive);
@@ -159,10 +157,13 @@ export function crearPasto(escena,muros,ruido,movil){
         hoja+=soplo*dobla+aparta/max(d,.05)*pisa*punta*.2;
         vec3 transformed=vec3(q.x+hoja.x,piso+position.y*largo*(1.-.6*pisa)-.01,q.y+hoja.y);
         if(vive<.02)transformed=vec3(0.,-60.,0.);
-        vec3 raiz=dato.b>.5?(dato.b>.9?campoB:campoA):monte;
-        raiz*=matiz(ruidoP,q);
-        vTono=raiz*mix(mix(.62,1.5+.35*suerte.z,punta),1.12,smoothstep(L*.18,L*.52,lejos));
-        vTono=mix(vTono,vTono*vec3(1.3,1.12,.62),step(.86,suerte.z)*punta*.7);`);
+        vec3 raiz=hierba(ruidoP,q);
+        raiz*=dato.b>.5?vec3(.72,1.12,.8)*(dato.b>.9?1.14:.92):vec3(1.);
+        vTono=raiz*mix(mix(.7,2.1+.6*suerte.z,punta),1.3,smoothstep(L*.18,L*.52,lejos));
+        vTono=mix(vTono,vTono*vec3(1.3,1.12,.62),step(.86,suerte.z)*punta*.7);
+        ${cual===2?`float clase=texture2D(ruidoP,q*.013+.8).r;
+        vec3 mata=clase>.53?vec3(.2,.085,.19):clase>.46?vec3(.34,.12,.03):vec3(.3,.23,.05);
+        vTono=mix(vec3(.045,.055,.02),mata*(.7+.8*suerte.z),smoothstep(.25,.8,punta));`:''}`);
       s.fragmentShader='varying vec3 vTono;\n'+s.fragmentShader
         .replace('#include <color_fragment>','diffuseColor.rgb=vTono;')
         .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);nonPerturbedNormal=normal;');
