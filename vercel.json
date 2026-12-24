@@ -1,5 +1,35 @@
 {
+  "redirects": [
+    {
+      "source": "/mundomagico/",
+      "destination": "/mundomagico",
+      "permanent": false
+    },
+    {
+      "source": "/MundoMagico",
+      "destination": "/mundomagico",
+      "permanent": false
+    },
+    {
+      "source": "/Mundomagico",
+      "destination": "/mundomagico",
+      "permanent": false
+    },
+    {
+      "source": "/MUNDOMAGICO",
+      "destination": "/mundomagico",
+      "permanent": false
+    },
+    {
+      "source": "/mundo-magico",
+      "destination": "/mundomagico",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    { "source": "/mundomagico", "destination": "/index.html" }
+    {
+      "source": "/mundomagico",
+      "destination": "/index.html"
+    }
   ]
 }

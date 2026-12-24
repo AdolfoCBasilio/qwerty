@@ -52,6 +52,20 @@ export function hipogrifo(h,t,{paso=0,marcha=0,abre=0,aleteo=0,fuerza=.6,venia=0
   g(h,'cola1',-.3*vuela-.12*marcha,.16*sin(t*1.7));g(h,'cola2',-.25*vuela,.22*sin(t*1.7-.8));
   alas(h,abre,aleteo,fuerza);
 }
+// Ciervo de luz: trote suspendido, encabritado al nacer y galope al cargar.
+export function ciervo(h,t,{paso=0,marcha=0,encabrita=0,mirar=0}){
+  trote(h,paso,marcha*1.15);
+  h.torso.position.y=1.12+.09*sin(paso*2)*marcha;
+  g(h,'torso',-.55*encabrita+.07*sin(paso*2+.6)*marcha);
+  g(h,'pecho',-.08*encabrita);
+  g(h,'cuello',.3*marcha+.12*encabrita-.07*sin(paso*2)*marcha+.03*sin(t*1.4),mirar*.4);
+  g(h,'cabeza',-.12*marcha+.32*encabrita+.03*sin(t*1.1),mirar*.4);
+  for(const [l,s] of L)if(encabrita>.01){
+    h['pd'+l+'1'].rotation.x-=(1.05+.35*sin(t*8+s*1.4))*encabrita;h['pd'+l+'2'].rotation.x+=(1.35+.3*sin(t*8+s))*encabrita;
+    h['pt'+l+'1'].rotation.x+=.5*encabrita;
+  }
+  g(h,'cola1',-.3*marcha,.15*sin(t*3));g(h,'cola2',-.2*marcha,.2*sin(t*3-.8));
+}
 export function centauro(h,t,{paso=0,marcha=0,carga=0,saludo=0,mirar=0}){
   trote(h,paso,marcha);
   h.lomo.position.y=1.25+.05*Math.abs(sin(paso))*marcha;
@@ -85,15 +99,14 @@ export function lechuza(h,t,{abre=0,aleteo=0,mirar=0,carta=false}){
   g(h,'cola',-.35*abre+.05*sin(t*2));
   h.carta.scale.setScalar(carta?1:.0001);
 }
-export function fantasma(h,t,{habla=0,avance=0}){
-  h.raiz.position.y=.14*sin(t*1.25);
-  g(h,'torso',.12*avance,.12*sin(t*.7));
-  g(h,'cabeza',.05*sin(t*1.1)-.08*avance,.2*sin(t*.55),.08*sin(t*.9));
-  g(h,'cola1',.35*avance+.06*sin(t*1.7),0,.07*sin(t*1.3));
-  g(h,'cola2',.45*avance+.16*sin(t*1.7-1),0,.18*sin(t*1.3-1));
+// Los fantasmas no pisan: se mecen, dejan caer las piernas hacia atrás y extienden los brazos.
+export function flotar(h,t,{habla=0,avance=0}){
+  h.cadera.position.y+=.12*sin(t*1.25);
+  h.cadera.rotation.x+=.3*avance;h.pecho.rotation.x-=.06*avance;h.cuello.rotation.x-=.18*avance;
   for(const [l,s] of L){
-    g(h,'brazo'+l,-.25-.75*habla*(.7+.3*sin(t*3+s)),0,s*(.16+.08*sin(t*1.4+s)+.25*habla));
-    g(h,'codo'+l,-.35-.6*habla);
+    g(h,'muslo'+l,.1+.42*avance+.05*sin(t*1.3+s),0,s*.03);g(h,'rodilla'+l,.25+.4*avance+.08*sin(t*1.1+s*2));g(h,'pie'+l,.7);
+    h['brazo'+l].rotation.x-=.22+.12*sin(t*1.1+s)+.25*habla;h['brazo'+l].rotation.z+=s*(.2+.07*sin(t*.9+s));
+    h['codo'+l].rotation.x-=.35;
   }
 }
 export function fogoncillo(h,t,{paso=0,marcha=0,saluda=0,susto=0}){

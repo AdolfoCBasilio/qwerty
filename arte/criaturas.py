@@ -1,4 +1,4 @@
-"""Criaturas de Mundo mágico. Uso: python criaturas.py dragon|hipogrifo|arana|lechuza|centauro|fantasma|fogoncillo|todas
+"""Criaturas de Mundo mágico. Uso: python criaturas.py dragon|hipogrifo|arana|lechuza|centauro|fogoncillo|ciervo|todas
 Diseños propios de QWERTY. Con «--ver RUTA» hace una hoja de revisión en vez de exportar."""
 import sys
 from math import cos, sin, pi, tau
@@ -339,7 +339,7 @@ def hipogrifo():
 
 
 def cara_humana(m, c, y, z, piel, hueso, k=1):
-    """Rostro sencillo, compartido por centauro y fantasma."""
+    """Rostro sencillo, del centauro."""
     c.oval((0, y, z), (.115 * k, .14 * k, .13 * k), piel, hueso)
     c.oval((0, y - .09 * k, z + .035 * k), (.08 * k, .065 * k, .08 * k), piel, hueso, k=.05)
     c.huso((0, y + .02 * k, z + .115 * k), (0, y - .035 * k, z + .148 * k), .013 * k, .02 * k, piel, hueso, k=.03)
@@ -534,50 +534,6 @@ def lechuza():
     return m, [(.5, .1), (2.6, .3), (.2, .05, (0, .35, 0), 1.2)], (0, .25, 0), 2
 
 
-def fantasma():
-    m = Modelo('fantasma')
-    B, A = '#dcecff', '#9fc4f2'
-    H = m.hueso
-    H('raiz', (0, 0, 0)).hueso('torso', (0, 1.1, 0), 'raiz').hueso('cabeza', (0, 1.55, 0), 'torso').hueso('cola1', (0, .85, 0), 'raiz').hueso('cola2', (0, .45, -.08), 'cola1')
-    c, S = Molde(.07), Suma()
-    c.oval((0, 1.25, 0), (.185, .22, .125), B, 'torso')
-    c.oval((0, 1.4, 0), (.21, .08, .1), B, 'torso')
-    c.huso((0, 1.4, 0), (0, 1.55, 0), .065, .06, B, 'cabeza', k=.04)
-    c.huso((0, 1.08, 0), (0, .82, 0), .15, .19, A, 'cola1')
-    c.huso((0, .84, 0), (0, .42, -.08), .19, .15, A, 'cola1')
-    cara_humana(m, c, 1.66, .02, B, 'cabeza', 1.02)
-    for s, l in LADOS:
-        H('brazo' + l, (s * .2, 1.4, 0), 'torso').hueso('codo' + l, (s * .27, 1.13, .02), 'brazo' + l)
-        c.camino([(s * .2, 1.39, 0), (s * .27, 1.13, .02), (s * .31, .93, .1)], [.07, .062, .085], B, ['brazo' + l, 'codo' + l], k=.04)
-        c.oval((s * .315, .84, .125), (.033, .065, .043), B, 'codo' + l, k=.02)
-    m.fundir('Cuerpo', c, .02, m.material('Espectro', .5), .05, reducir=6500, sombra=.25)
-    for i in range(30):
-        a = tau * i / 30
-        p = np.array([sin(a) * .15, .62, cos(a) * .14 - .04])
-        L = .42 + .16 * sin(i * 2.3)
-        S.mas(mechon([p, p + [sin(a) * .06, -L * .45, cos(a) * .06 - .05], p + [sin(a) * .02, -L, -.2]], .045, .45, 5, 8, normal=(sin(a), 0, cos(a))), A, {'cola1': np.repeat(np.linspace(.7, 0, 8), 5), 'cola2': np.repeat(np.linspace(.3, 1, 8), 5)}, '#5f8fe0')
-    for i in range(46):
-        y = 1 - 1.2 * (i + .5) / 46
-        a = i * 2.4
-        d = np.array([np.sqrt(1 - y * y) * sin(a), y, np.sqrt(1 - y * y) * cos(a)])
-        if d[2] > .2 and y < .6:
-            continue
-        p = np.array([0, 1.685, .01]) + d * [.12, .14, .135]
-        S.mas(mechon([p, p + d * .06, p + [d[0] * .14, -.04, -.12], p + [d[0] * .2, -.02 + .08 * sin(i), -.26]], .026, .5, 5, 7), B, 'cabeza', '#7fb0ff')
-    # gorguera
-    for i in range(20):
-        a = tau * i / 20
-        p = np.array([sin(a) * .075, 1.5, cos(a) * .07])
-        S.mas(pluma(p, p + [sin(a) * .1, -.015 + .02 * (i % 2), cos(a) * .1], .025), '#ffffff', 'torso')
-    m.objeto('Velos', *S.datos(), m.material('Espectro2', .5, doble=True), sombra=.1)
-    o = Suma()
-    for s in (1, -1):
-        o.mas(bola((s * .05, 1.672, .136), (.021, .025, .016), 12, 8), '#1d3c74', 'cabeza')
-    o.mas(bola((0, 1.578, .134), (.026, .012, .012), 10, 6), '#3a64a8', 'cabeza')
-    m.objeto('Mirada', *o.datos(), m.material('Mirada', .3), sombra=0)
-    return m, [(.5, .05), (2.6, .15), (.2, .02, (0, 1.6, 0), 1.7)], (0, 1.05, 0), 4.6
-
-
 def fogoncillo():
     """Guardián del fogón: piel de barro, barba de musgo y sombrero de bellota con una brasa."""
     m = Modelo('fogoncillo')
@@ -637,7 +593,72 @@ def fogoncillo():
     return m, [(.5, .1), (2.6, .2), (.2, .05, (0, .55, 0), 1.6)], (0, .42, 0), 2.4
 
 
-TODAS = dict(dragon=dragon, hipogrifo=hipogrifo, arana=arana, lechuza=lechuza, centauro=centauro, fantasma=fantasma, fogoncillo=fogoncillo)
+def ciervo():
+    """Ciervo de luz del hechizo protector. El rojo del vértice dice cuánto brilla cada parte."""
+    m = Modelo('ciervo')
+    rng = np.random.default_rng(12)
+    CUERPO, MEDIO, ASTA = '#8a8a8a', '#b8b8b8', '#ffffff'
+    H = m.hueso
+    H('raiz', (0, 0, 0)).hueso('torso', (0, 1.12, 0), 'raiz').hueso('pecho', (0, 1.18, .38), 'torso')
+    H('cuello', (0, 1.36, .56), 'pecho').hueso('cabeza', (0, 1.86, .82), 'cuello')
+    c, S = Molde(.11), Suma()
+    c.oval((0, 1.14, -.44), (.2, .235, .3), CUERPO, 'torso')
+    c.oval((0, 1.1, -.06), (.195, .225, .46), CUERPO, 'torso')
+    c.oval((0, 1.12, .34), (.205, .28, .29), CUERPO, 'pecho')
+    c.oval((0, 1.31, .28), (.1, .1, .24), CUERPO, 'pecho')
+    c.camino([(0, 1.26, .47), (0, 1.55, .68), (0, 1.84, .8)], [.2, .135, .092], CUERPO, 'cuello', k=.09)
+    c.oval((0, 1.9, .86), (.082, .092, .125), MEDIO, 'cabeza', giro=(.35, 0, 0), k=.05)
+    c.huso((0, 1.885, .93), (0, 1.79, 1.15), .068, .04, MEDIO, 'cabeza', k=.05)
+    c.oval((0, 1.785, 1.165), (.04, .034, .034), MEDIO, 'cabeza', k=.025)
+    for s, l in LADOS:
+        c.oval((s * .062, 1.925, .925), (.02, .026, .034), MEDIO, 'cabeza', k=.025)
+        for tras, x, z in ((False, s * .115, .36), (True, s * .125, -.5)):
+            n = ('pt' if tras else 'pd') + l
+            if tras:
+                q = [(x, 1.1, z), (x * 1.12, .8, z + .1), (x, .55, z - .15), (x, .16, z - .07), (x, .06, z - .02)]
+                r = [.165, .1, .043, .027, .034]
+                hs, piv = [n + '1', n + '2', n + '3', n + '3'], (q[0], q[1], q[2])
+            else:
+                q = [(x, 1.06, z), (x * 1.05, .78, z - .02), (x, .5, z + .02), (x, .15, z), (x, .06, z + .045)]
+                r = [.12, .066, .038, .026, .033]
+                hs, piv = [n + '1', n + '1', n + '2', n + '3'], (q[0], q[2], q[3])
+            H(n + '1', piv[0], 'torso' if tras else 'pecho').hueso(n + '2', piv[1], n + '1').hueso(n + '3', piv[2], n + '2')
+            c.camino(q, r, CUERPO, hs, k=.05)
+            for d in (-1, 1):
+                p = np.array(q[4])
+                S.mas(mechon([p + [d * .014, .02, 0], p + [d * .02, -.03, .02], p + [d * .012, -.058, .075]], .027, .8, 6, 5), ASTA, n + '3')
+        # orejas y astas de seis puntas
+        o = np.array([s * .07, 1.975, .83])
+        S.mas(mechon([o, o + [s * .11, .06, -.03], o + [s * .23, .075, -.06]], .048, .35, 7, 8, normal=(0, 0, 1)), MEDIO, 'cabeza')
+        tallo = [np.array(q) for q in ((s * .04, 1.98, .85), (s * .2, 2.16, .62), (s * .52, 2.42, .5), (s * .4, 2.86, .66))]
+        eje = lambda t: sum(k * (1 - t) ** (3 - i) * t ** i * tallo[i] for i, k in enumerate((1, 3, 3, 1)))
+        S.mas(mechon(tallo, .03, 1, 7, 16), ASTA, 'cabeza')
+        for t, d, g in ((.05, (s * .05, .1, .27), .02), (.2, (s * .08, .1, .24), .019), (.42, (s * .1, .2, .24), .02),
+                        (.62, (s * .19, .24, .08), .019), (.77, (s * -.05, .24, .16), .017), (.87, (s * .13, .2, -.08), .016)):
+            a, d = eje(t), np.array(d)
+            S.mas(mechon([a, a + d * [.75, .25, .7], a + d], g, 1, 6, 8), ASTA, 'cabeza')
+    # melena del pecho, crin y cola en mechones largos
+    for i in range(54):
+        t = i / 53
+        a = rng.uniform(-1.5, 1.5)
+        eje_c = np.array([0, 1.16, .46]) * (1 - t) + np.array([0, 1.72, .76]) * t
+        R = .2 * (1 - t) + .095 * t
+        p = eje_c + np.array([sin(a) * R, -.03, cos(a) * R * .95])
+        S.mas(mechon([p, p + [sin(a) * .05, -.05, .07], p + [sin(a) * .03, -rng.uniform(.15, .27), .03]], .026, .5, 5, 6), MEDIO, 'pecho' if t < .3 else 'cuello')
+    for i in range(20):
+        t = i / 19
+        p = np.array([0, 1.86 - .5 * t, .74 - .34 * t])
+        S.mas(mechon([p, p + [rng.normal(0, .03), .05, -.07], p + [rng.normal(0, .05), -.03, -.19]], .025, .5, 5, 6), MEDIO, 'cuello' if t < .8 else 'pecho')
+    H('cola1', (0, 1.24, -.7), 'torso').hueso('cola2', (0, 1.2, -.82), 'cola1')
+    for i in range(9):
+        a = np.array([rng.normal(0, .02), 1.24, -.7])
+        S.mas(mechon([a, a + [rng.normal(0, .04), .05, -.12], a + [rng.normal(0, .05), -.14, -.19]], .03, .5, 5, 6), MEDIO, 'cola1' if i % 2 else 'cola2')
+    m.fundir('Cuerpo', c, .021, m.material('Luz', .5), .06, reducir=9000, sombra=0)
+    m.objeto('Astas', *S.datos(), m.material('Luz', .5), sombra=0)
+    return m, [(.8, .1), (0, .05), (1.57, .05), (2.5, .3)], (0, 1.35, .1), 8
+
+
+TODAS = dict(ciervo=ciervo, dragon=dragon, hipogrifo=hipogrifo, arana=arana, lechuza=lechuza, centauro=centauro, fogoncillo=fogoncillo)
 if __name__ == '__main__':
     pedidas = list(TODAS) if sys.argv[1] == 'todas' else sys.argv[1].split(',')
     for nombre in pedidas:

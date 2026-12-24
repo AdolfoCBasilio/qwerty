@@ -65,7 +65,7 @@ const mezcla=(nodo,x=0,y=0,z=0)=>nodo.rotation.set(x,y,z);
 
 // El modelo sale de arte/heroe.py (Blender). Aquí se viste, se anima y se le da gesto.
 // La luz de la varita queda a un palmo del rostro: se limita para que no lo queme.
-function sinQuemar(m,tope=.9){
+export function sinQuemar(m,tope=.9){
   m.onBeforeCompile=s=>{
     s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   vec3 tope=diffuseColor.rgb*${tope.toFixed(2)};
@@ -75,12 +75,12 @@ function sinQuemar(m,tope=.9){
   return m;
 }
 const fotos=new URL('../../assets/magia/personajes/heroe/',import.meta.url).href;
-async function textura(nombre){
+export async function textura(nombre){
   const t=await new T.TextureLoader().loadAsync(fotos+nombre+'.webp');
   t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }
 // Trama de lana que se repite sobre la capa.
-function pano(){
+export function pano(){
   const l=document.createElement('canvas');l.width=l.height=256;
   const c=l.getContext('2d');c.fillStyle='#e8e8e8';c.fillRect(0,0,256,256);
   for(let i=0;i<9000;i++){
@@ -102,7 +102,7 @@ function conTinte(m,tinte){
   return m;
 }
 // Piel: pecas opcionales sobre nariz y pómulos, y sangre bajo la sombra para que no se vea de plástico.
-function carne(m,pecas){
+export function carne(m,pecas){
   const antes=m.onBeforeCompile;
   m.onBeforeCompile=s=>{
     antes(s);s.uniforms.pecas=pecas;
@@ -192,7 +192,7 @@ export async function crearMago(){
       varita=crearVarita(modeloVarita);puno.add(varita);
     }
   }
-  let paso=0,ritmo=0,montado=0,gesto=null,avance=0,alerta=0,enGuardia=false,lado=1;
+  let paso=0,ritmo=0,montado=0,gesto=null,avance=0,alerta=0,enGuardia=false,lado=1,conLuz=false,enAlto=0;
   let animo='calma',hasta=0,tiempo=0,parpadeo=2.4,miradaX=0,miradaY=0,cambio=0,asiento=0;
   const cara={sonrisa:0,asombro:0,esfuerzo:0,serio:0,mejillas:0,ceja:0,frunce:0,parpado:0};
   const A=h.codoD.position.length(),B=h.manoD.position.length();
@@ -253,6 +253,11 @@ export async function crearMago(){
       p.bDz+=(.3-p.bDz)*k;p.bIz+=(-.3-p.bIz)*k;p.mDx+=(.5-p.mDx)*k;
       p.torsoX+=(espalda-p.torsoX)*k;
     }
+    // Con Lumos encendido lleva la varita en alto, a un lado, para alumbrar el camino.
+    enAlto=T.MathUtils.damp(enAlto,Number(conLuz)*(1-.6*montado),6,dt);
+    if(enAlto>.01){
+      p.bDx+=(-1.12+.05*onda*ritmo-p.bDx)*enAlto;p.bDz+=(-.42-p.bDz)*enAlto;p.cDx+=(-1.02-p.cDx)*enAlto;p.mDx+=(-.12-p.mDx)*enAlto;
+    }
     if(gesto){
       avance+=dt/gesto.dura;
       if(avance>=1)gesto=null;else p=mezclarPose(p,gesto,avance);
@@ -287,6 +292,7 @@ export async function crearMago(){
     saludar(){hacer('saludo','calma');},
     acariciar(){hacer('caricia','alegria');},
     guardia(si){enGuardia=si;},
+    alumbrar(si){conLuz=si;},
     sentar(y){asiento=y;},
     get brillo(){return opciones.varita.brillos[aspecto.varita];}
   };

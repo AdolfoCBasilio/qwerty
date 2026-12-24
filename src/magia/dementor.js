@@ -77,17 +77,30 @@ function esculpir(){
 export function crearEspectros(){
   const cuerpo=esculpir();
   return fase=>{
-    const tiempo={value:fase},estela={value:0};
+    const tiempo={value:fase},estela={value:0},deshace={value:0};
     const tela=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96,transparent:true});
     tela.forceSinglePass=true;
     tela.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,{tiempo,estela});
-      shader.vertexShader='attribute float peso; uniform float tiempo,estela;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      Object.assign(shader.uniforms,{tiempo,estela,deshace});
+      shader.vertexShader='attribute float peso; uniform float tiempo,estela; varying vec3 vTela;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
+        vTela=position;
         float onda=sin(position.y*3.4+position.x*3.+tiempo*2.7);
         transformed.x+=peso*(.17*onda+.09*sin(tiempo*2.+position.z*6.));
         transformed.y+=peso*(.12*onda+.35*estela);
         transformed.z+=peso*(.28*sin(tiempo*2.1+position.x*4.)-estela*.86);
+      `);
+      // La luz lo consume: el manto se rompe en jirones con el borde encendido.
+      shader.fragmentShader='uniform float deshace,tiempo; varying vec3 vTela;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
+        #include <dithering_fragment>
+        if(deshace>0.){
+          vec3 j=vTela*5.;
+          float n=.5+.25*(sin(j.x*2.1+sin(j.y*1.7+tiempo))+sin(j.y*2.7+sin(j.z*2.3)))*.9+.12*sin(j.x*7.+j.z*9.)*sin(j.y*8.);
+          float queda=n-deshace*1.35+.12;
+          if(queda<0.)discard;
+          float borde=1.-smoothstep(0.,.2,queda);
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.45,.8,1.)+vec3(.55,.2,0.)*borde*borde,borde*min(1.,deshace*6.));
+        }
       `);
     };
     const figura=new T.Mesh(cuerpo,tela);
@@ -103,6 +116,6 @@ export function crearEspectros(){
       figura.rotation.x=.1+.19*estela.value+.035*Math.sin(a);
       figura.rotation.z=.065*Math.sin(a*1.31);
     }
-    return {figura,tela,animar};
+    return {figura,tela,animar,deshace};
   };
 }

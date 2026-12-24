@@ -47,6 +47,14 @@ export function sonidoMago(){
     const acorde=[[659,988,1318],[440,554,659,880],[523,784,1046,1568],[392,587,784,988,1175]][i];
     acorde.forEach((hz,j)=>nota(hz,j*.066,.72,.046));
   }
+  // Carga que sube, golpe grave y coro brillante. Todo con tonos puros.
+  function patronus(){
+    barrido('sine',[196,392,784],.62,.05,3000);barrido('triangle',[98,196,392],.6,.04,1400);
+    barrido('sine',[118,52,38],1.5,.2,420,.5);
+    [392,587,784,988,1175,1568].forEach((hz,i)=>{nota(hz,.5+i*.035,2.4,.036);nota(hz*1.004,.53+i*.035,2.6,.022);});
+    [2349,1976,2637,3136].forEach((hz,i)=>nota(hz,.95+i*.13,1.1,.013));
+  }
+  function deshacer(){barrido('triangle',[520,210,90],.9,.05,1500);[1175,1568,2093].forEach((hz,i)=>nota(hz,.05+i*.07,.9,.026));}
   function grito(){
     if(!ctx)return;
     const t=ctx.currentTime;
@@ -87,5 +95,5 @@ export function sonidoMago(){
   const cuerno=()=>{barrido('sawtooth',[146,196,196],1,.055,700);barrido('sawtooth',[220,294,294],1,.03,800);};
   const silbido=()=>{barrido('sine',[1300,2100],.24,.05,5000);barrido('sine',[2100,1500,2300],.42,.05,5000,.3);};
   function susurro(){[523,622,784,932].forEach((hz,i)=>nota(hz,i*.17,1.5,.022));}
-  return {iniciar,caminar,encantar,grito,viento,rugido,aleteo,ulular,chillido,graznido,cuerno,silbido,susurro};
+  return {iniciar,caminar,encantar,patronus,deshacer,grito,viento,rugido,aleteo,ulular,chillido,graznido,cuerno,silbido,susurro};
 }

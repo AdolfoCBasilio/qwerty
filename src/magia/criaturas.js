@@ -3,6 +3,8 @@ import {cargarEspecie,ejemplar,amortiguar,girarHacia} from './esqueletos.js';
 import * as andar from './andares.js';
 import {crearDragon} from './dragon.js';
 import {destello} from './guardian.js';
+import {encarnar} from './fantasmas.js';
+import {posar} from './gente.js';
 import {suelo,agua} from './terreno.js';
 import {ocupado} from './reglas.js';
 import {claveCriaturas,habitantes,secretos,todos,cartas,validarCriaturas,misionActiva,esperaCarta,
@@ -11,7 +13,7 @@ import {claveCriaturas,habitantes,secretos,todos,cartas,validarCriaturas,misionA
 const V=T.Vector3,azar=(a,b)=>a+Math.random()*(b-a);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
-export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostrar,mago,marcarDestino,cambio}){
+export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostrar,mago,marcarDestino,cambio,magia}){
   let estado;
   try{estado=validarCriaturas(JSON.parse(localStorage.getItem(claveCriaturas)));}catch{estado=validarCriaturas();}
   function guardar(){try{localStorage.setItem(claveCriaturas,JSON.stringify(estado));}catch{}cambio?.();}
@@ -35,14 +37,14 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     m.scale.setScalar(r);escena.add(m);return m;
   }
   const lista=[];
-  function criar(especie,nombre,x,z,{escala=1,radio=.8,sombra=true,vista=movil?62:105,altura=1}={}){
+  function criar(especie,nombre,x,z,{escala=1,radio=.8,sombra=true,vista=movil?62:105,altura=1,modelo=especie}={}){
     const o={especie,nombre,pos:new V(x,0,z),giro:azar(0,6),meta:null,espera:azar(0,3),vel:0,paso:azar(0,6),marcha:0,t:azar(0,20),
       marca:[nombre,x,z],vista,escala,modo:'ronda',susto:0,pausa:0,casa:new V(x,0,z)};
     o.pos.y=suelo(x,z);
     if(sombra)o.sombra=mancha(radio);
     lista.push(o);
-    cargarEspecie(especie).then(modelo=>{
-      Object.assign(o,ejemplar(modelo,3,altura));
+    cargarEspecie(modelo).then(m=>{
+      Object.assign(o,ejemplar(m,3,altura));
       o.raiz.scale.setScalar(escala);escena.add(o.raiz);o.alCargar?.();
     }).catch(e=>console.warn('Sin '+especie,e));
     return o;
@@ -97,12 +99,8 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     [[-16,11],[-9,-2],[0,-13],[9,-2],[16,11],[0,17]],
     [[-19,-14],[-6,-22],[13,-14],[22,2],[8,8],[-12,4]]
   ].map(r=>new T.CatmullRomCurve3(r.map(([x,z])=>new V(x,.35,z)),true));
-  const fantasmas=rutas.map((ruta,i)=>Object.assign(criar('fantasma',i?'Don Eco, fantasma':'Nébula, fantasma',...[ruta.points[0].x,ruta.points[0].z],{sombra:false,vista:70}),{ruta,u:i*.4,habla:0}));
-  const espectro=new T.MeshStandardMaterial({vertexColors:true,color:'#bfe0ff',emissive:'#4a86d8',emissiveIntensity:.55,transparent:true,opacity:.62,roughness:.4});
-  for(const f of fantasmas)f.alCargar=()=>{
-    for(const o of Object.values(f.mallas))if(o.name!=='Mirada'){o.material=espectro;o.receiveShadow=false;}
-    const halo=destello(0x6fb4ff,2.6);halo.position.y=1.2;halo.material.opacity=.38;f.raiz.add(halo);
-  };
+  const fantasmas=rutas.map((ruta,i)=>Object.assign(criar('fantasma',i?'Don Eco, fantasma':'Nébula, fantasma',...[ruta.points[0].x,ruta.points[0].z],{sombra:false,vista:70,modelo:'gente/'+(i?'caballero':'dama')}),{ruta,u:i*.4,habla:0}));
+  fantasmas.forEach((f,i)=>f.alCargar=()=>{f.espectro=encarnar(f,i);});
   const perchas=[[8,13.05,0],[-6,13.05,0]];
   const lechuzas=perchas.map(([x,y,z],i)=>{
     const o=criar('lechuza','Lechuza',x,z,{escala:1.7,sombra:false,vista:62,altura:.3});
@@ -140,11 +138,12 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     for(let i=rayos.length-1;i>=0;i--){
       const r=rayos[i],q=r.destino();
       r.vida+=dt;
+      if(dt)magia?.rastro(r.m.position,r.m.material.color);
       for(let j=r.estela.length-1;j>0;j--)r.estela[j].position.lerp(r.estela[j-1].position,1-Math.exp(-34*dt));
       r.estela[0].position.copy(r.m.position);
       const d=q.distanceTo(r.m.position),v=30*dt;
       if(d<=v||r.vida>2){
-        if(r.vida<=2)r.alLlegar();
+        if(r.vida<=2){r.alLlegar();magia?.impacto(q,r.m.material.color);}
         for(const o of [r.m,...r.estela]){escena.remove(o);o.material.map?.dispose();o.material.dispose();}
         rayos.splice(i,1);
       }else r.m.position.addScaledVector(q.clone().sub(r.m.position),v/d);
@@ -377,7 +376,12 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     if(quieto)mirarA(o,p,dt,2.5);
     else{const q=o.ruta.getTangentAt(o.u);o.giro=girarHacia(o.giro,Math.atan2(q.x,q.z),dt*2.5);}
     if(d<3.4&&!ctx.vuelo)ctx.ofrecer(d,'Escuchar a '+o.nombre.split(',')[0],()=>escuchar(o));
-    return ()=>andar.fantasma(o.h,t+o.t,{habla:o.habla,avance:o.vel/1.5});
+    return ()=>{
+      const avance=o.vel/1.5,r=t+o.t;
+      posar(o.h,o.base??=o.h.cadera.position.y,r,{charla:o.habla,mirar:quieto?.12*Math.sin(r*.6):0});
+      andar.flotar(o.h,r,{habla:o.habla,avance});
+      o.espectro(r,avance,magia,o.pos,dt);
+    };
   }
   function fogon(o,dt,t,ctx){
     const d=dist(o.pos,p);

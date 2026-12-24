@@ -5,6 +5,7 @@ Base: MakeHuman (makehumancommunity.org), datos con licencia CC0. Se leen de art
 (fuera de git): el paquete makehuman_system_assets_cc0 y la carpeta data de su repositorio.
 """
 import json
+import os
 import struct
 import sys
 from math import pi, tau, sin, cos
@@ -67,6 +68,8 @@ FORMA = {
     'mouth/mouth-scale-horiz-incr': .12, 'mouth/mouth-lowerlip-volume-incr': .15,
     'eyes/@eye-scale-incr': .12, 'cheek/@cheek-volume-incr': .15,
 }
+# gente.py reutiliza todo este modelo con otros rostros.
+FORMA.update(json.loads(os.environ.get('ROSTRO', '{}')))
 cuerpo = base + mezcla(FORMA)
 E = 'expression/units/caucasian/'
 par = lambda n, x: {f'{E}{n.replace("*", l)}': x for l in ('left', 'right')}
@@ -789,10 +792,11 @@ def exportar(ruta):
     t = json.dumps(j, separators=(',', ':')).encode()
     t += b' ' * (-len(t) % 4)
     ruta.write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(bina)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(bina), b'BIN\0') + bytes(bina))
-    print(f"heroe: {sum(len(m['tri']) for m in MALLAS)} triángulos, {ruta.stat().st_size // 1024} KB")
+    print(f"{ruta.stem}: {sum(len(m['tri']) for m in MALLAS)} triángulos, {ruta.stat().st_size // 1024} KB")
 
 
-exportar(SALIDA / 'heroe.glb')
+if __name__ == '__main__':
+    exportar(SALIDA / 'heroe.glb')
 
 
 # ---------- Texturas ----------

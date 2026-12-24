@@ -22,6 +22,23 @@
 <meta property="og:image:alt" content="Logo de QWERTY sobre una ciudad digital">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://qwerty-three-topaz.vercel.app/assets/compartir.jpg">
+<style>
+/* En /mundomagico el selector de mundos nunca se ve: esta portada lo tapa desde el primer instante. */
+html.magia #inicio,html.magia #salir{display:none!important}
+html.magia::after{content:'';position:fixed;inset:0;z-index:2147483646;background:linear-gradient(#070817,#141a44 30%,#35346f 52%,#7a5480 64%,#232650 69%,#060717)}
+</style>
+<script>
+if(location.pathname==='/mundomagico'||new URLSearchParams(location.search).has('magia')){
+  document.documentElement.classList.add('magia');
+  document.title='Cargando Mundo mágico · QWERTY';
+  // La llegada al castillo se pide antes que nada para que aparezca al instante.
+  const pedir=(e,o)=>document.head.append(Object.assign(document.createElement(e),o));
+  pedir('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&display=swap'});
+  pedir('script',{type:'module',src:'/src/magia/espera.js',fetchPriority:'high'});
+  // Si se instala desde aquí, el ícono también abre directo este mundo.
+  if(location.pathname==='/mundomagico')document.querySelector('link[rel=manifest]').href='mundomagico.webmanifest';
+}
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="importmap">{ "imports": {
@@ -550,7 +567,11 @@ body:has(#inicio:not(.fuera)) > :not(#inicio,#gl,#salir,style,script){visibility
     document.title='Cargando Mundo mágico · QWERTY';
     try {
       await import('./src/magia/mundo.js');
+      // Dos cuadros después ya hay mundo que enseñar.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{document.documentElement.classList.remove('magia');window.espera?.abrir();}));
     } catch (error) {
+      window.espera?.quitar();
+      document.documentElement.classList.remove('magia');
       document.title='Error al iniciar Mundo mágico '+error.message;
       const aviso=document.createElement('div');
       aviso.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#171128;color:white;padding:12vh 8vw;font:18px system-ui';
