@@ -15,10 +15,8 @@
 }
 #magia.movil button:active{background:#805b45}
 #magia.movil a{line-height:30px}
-#magia.movil:not(.jugando) footer>div,#magia.movil:not(.jugando) output,
+#magia.movil:not(.jugando) output,
 #magia.movil.jugando footer span,#magia.movil.jugando header{display:none}
-#magia.movil footer>div{display:flex;align-items:stretch}
-#magia.movil footer>div button{flex:1;font-size:12px;line-height:1.13;padding:3px 6px}
 #magia.movil output{font-size:12px;margin-bottom:3px}
 #magia.movil .pausa{position:absolute;top:var(--alto);right:var(--der);background:#21172fe6;border-radius:50%}
 #magia.movil .palanca{
@@ -43,24 +41,20 @@
   #magia.movil.jugando footer{max-width:calc(100vw - 310px - var(--izq) - var(--der))}
 }
 @media(orientation:portrait),(max-width:570px){
-  #magia.movil .acciones{bottom:calc(var(--pie) + 98px)}
-  #magia.movil .palanca{bottom:calc(var(--pie) + 107px)}
+  #magia.movil .acciones{bottom:calc(var(--pie) + 58px)}
+  #magia.movil .palanca{bottom:calc(var(--pie) + 67px)}
   #magia.movil.jugando footer{max-width:96vw}
 }
 #magia.movil #interactuar{max-width:47vw}
 @media (orientation:landscape) and (max-width:740px){
-  #magia.movil.jugando footer>div button{font-size:11px;padding:2px;min-width:0;overflow-wrap:anywhere}
   #magia.movil.jugando footer{width:calc(100vw - 275px - var(--izq) - var(--der));max-width:360px}
 }
 @media (max-width:570px) and (orientation:landscape){
   #magia.movil.jugando footer{width:93vw}
 }
 
-#magia.movil.jugando footer>div{flex-wrap:wrap}
-#magia.movil.jugando footer>div button{
-  min-width:max-content;flex:1 0 auto;white-space:nowrap;font-size:11px;padding:3px 5px
-}
-@media(orientation:portrait){
-  #magia.movil .acciones{bottom:calc(var(--pie) + 144px)}
-  #magia.movil .palanca{bottom:calc(var(--pie) + 150px)}
-}
+
+#magia.movil.jugando footer{padding:5px 10px;border-radius:20px}
+#magia.movil.jugando output{margin:0}
+#magia.movil #defensa{background:#bdf7ff;color:#122339;margin:0;border-radius:22px;padding:5px 16px}
+#magia.movil footer:has(#defensa:not([hidden])){padding:0}

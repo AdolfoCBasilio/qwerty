@@ -1,6 +1,6 @@
 import {lugares} from './terreno.js';
 
-export function crearMapa(hud,p,piloto,abrir,volver){
+export function crearMapa(hud,p,piloto,abrir,volver,criaturas=()=>[]){
   const boton=document.createElement('button');
   boton.id='verMapa';
   boton.textContent='Mapa';
@@ -38,6 +38,7 @@ export function crearMapa(hud,p,piloto,abrir,volver){
 </g>
 <text x="-96" y="-91" font-size="9" fill="#ffe4b6">↑ N</text>
 ${lugares.map(([,x,z],i)=>`<g data-lugar="${i}" transform="translate(${x} ${z})"><circle r="5.8" stroke="#ffdf9e" fill="#221c34"/><text y="2" font-size="6" text-anchor="middle" fill="#ffe5ad">${i+1}</text></g>`).join('')}
+<g id="fauna" font-size="9" text-anchor="middle"></g>
 <path id="posMago" d="M0 -6L4 4 0 2 -4 4Z" fill="#6cffff" stroke="#093442" pointer-events="none"/>
 </svg>
 <div class="destinos">${lugares.map(([nombre],i)=>`<button data-lugar="${i}">${i+1} · ${nombre}</button>`).join('')}<button data-lugar="-1">Quitar destino</button></div></div>`;
@@ -50,10 +51,23 @@ ${lugares.map(([,x,z],i)=>`<g data-lugar="${i}" transform="translate(${x} ${z})"
     b.textContent='✦ '+nombre;
     lista.insertBefore(b,lista.lastElementChild);
   });
-  let destino;
+  let destino,vivas=[];
+  function fauna(){
+    vivas=criaturas();
+    const dentro=n=>Math.max(-96,Math.min(96,n));
+    dialogo.querySelector('#fauna').innerHTML=vivas.map(([[,x,z],icono],i)=>
+      `<g data-lugar="c${i}" transform="translate(${dentro(x)} ${dentro(z)})"><circle r="6.4" fill="#14202be0" stroke="#8ff0dc" stroke-width=".8"/><text y="3.2">${icono}</text></g>`).join('');
+    lista.querySelectorAll('.vivo').forEach(b=>b.remove());
+    vivas.forEach(([[nombre],icono],i)=>{
+      const b=document.createElement('button');
+      b.className='vivo';b.dataset.lugar='c'+i;b.textContent=icono+' '+nombre;
+      lista.insertBefore(b,lista.lastElementChild);
+    });
+  }
   function mostrar(){
     abrir();
     dialogo.querySelector('#posMago').setAttribute('transform','translate('+p.x+' '+p.z+') rotate('+(-piloto.vista.giro*180/Math.PI)+')');
+    fauna();
     dialogo.showModal();
   }
   function cerrar(){
@@ -66,17 +80,21 @@ ${lugares.map(([,x,z],i)=>`<g data-lugar="${i}" transform="translate(${x} ${z})"
   dialogo.onclick=e=>{
     const opcion=e.target.closest('[data-lugar]');
     if(!opcion)return;
-    destino=[...lugares,...clases][Number(opcion.dataset.lugar)];
+    const cual=opcion.dataset.lugar;
+    destino=cual[0]==='c'?vivas[Number(cual.slice(1))][0]:[...lugares,...clases][Number(cual)];
     cerrar();
   };
   addEventListener('keydown',e=>{
-    if(!hud.classList.contains('deporte')&&!document.querySelector('#clase[open]')&&e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)dialogo.open?cerrar():mostrar();
+    if(!hud.classList.contains('deporte')&&!document.querySelector('#clase[open],#vestidor[open]')&&e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)dialogo.open?cerrar():mostrar();
   });
-  return ()=>{
+  function rumbo(){
     if(!destino)return '';
     const [nombre,x,z]=destino,d=Math.hypot(x-p.x,z-p.z);
     const a=Math.atan2(x-p.x,p.z-z)+piloto.vista.giro;
     const flecha='↑↗→↘↓↙←↖'[(Math.round(a*4/Math.PI)%8+8)%8];
     return nombre+(d<4?' · Llegaste':' · '+flecha+' '+Math.ceil(d)+' m');
-  };
+  }
+  rumbo.destino=()=>destino;
+  rumbo.marcar=d=>{destino=d;};
+  return rumbo;
 }

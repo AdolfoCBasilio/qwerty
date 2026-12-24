@@ -67,13 +67,14 @@ export function crearPiloto(creativo=false){
   function dejarVuelo(){
     flotar=false;estado.vuelo=false;vy=0;
   }
-  function actualizar(dt,p,rotacion,suelo=0){
+  function actualizar(dt,p,rotacion,suelo=0,suavizarVista=false){
     recarga=Math.max(0,recarga-dt);
     estado.esquiva=esquiva>0;
     const bajar=!!(teclas.ShiftLeft||teclas.ShiftRight||teclas.KeyX);
     estado.agachado=bajar&&!flotar&&p.y<=suelo+.01&&!estado.esquiva;
     for(const k of Object.keys(vista)){
-      const directo=estado.orientado&&k!=='zoom';
+      // Filtrar antes de calcular el avance mantiene la cámara y el rumbo sincronizados.
+      const directo=estado.orientado&&k!=='zoom'&&!suavizarVista;
       vista[k]+= (meta[k]-vista[k])*(directo?1:1-Math.exp(-19*dt));
     }
     const {ix,iz}=ejes(teclas,joy,true);

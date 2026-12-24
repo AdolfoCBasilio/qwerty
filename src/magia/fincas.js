@@ -1,34 +1,27 @@
 import {superficie} from './materiales.js';
 import * as T from 'three';
-import {terreno,agua} from './terreno.js';
+import {terreno,agua,senda} from './terreno.js';
+import {vestirPrado} from './pasto.js';
 
 export function fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,oro,verde,madera,piedra,laton,borde,pizarra,vino,azar}){
   const tierra=new T.PlaneGeometry(212,212,212,212);
   tierra.rotateX(-Math.PI/2);
   const pos=tierra.attributes.position,colores=[];
-  const rutas=[[0,50,0,60],[0,60,24,60],[24,60,24,48],[24,48,45,16],[45,16,45,5],
-    [45,16,25,16],[45,5,56,-31],[56,-31,62,-62],[56,-31,30,-48],[30,-48,4,-68],
-    [0,-21,4,-68],[-23,12,-39,12],[-23,12,-23,-26],[-23,-26,25,-26],[25,-26,45,-16],[25,-26,25,16]];
-  function camino(x,z){
-    return rutas.some(([a,b,c,d])=>{
-      const u=c-a,v=d-b,f=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v)));
-      return (x-a-u*f)**2+(z-b-v*f)**2<3.6;
-    });
-  }
+  const camino=(x,z)=>senda(x,z)**2<3.6;
   const color=new T.Color();
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=pos.getZ(i),y=terreno(x,z);
     pos.setY(i,y-.045);
     const campo=((x-48)/21)**2+((z-57)/26)**2;
-    color.set(camino(x,z)?'#a08867':campo<1?(Math.floor(x/4)%2?'#4d874a':'#598c51'):y<-1?'#685e59':'#466846');
+    color.set(camino(x,z)?'#a08867':campo<1?(Math.floor(x/4)%2?'#416b43':'#4d774a'):y<-1?'#685e59':'#466846');
     color.multiplyScalar(.78+azar()*.3+.12*Math.sin(x*.52+z*.17));
     colores.push(color.r,color.g,color.b);
   }
   tierra.setAttribute('color',new T.Float32BufferAttribute(colores,3));
   tierra.computeVertexNormals();
-  const prado=new T.Mesh(tierra,new T.MeshStandardMaterial({
+  const prado=new T.Mesh(tierra,vestirPrado(tierra,new T.MeshStandardMaterial({
     vertexColors:true,map:superficie(ruido,'prado',42),roughness:1
-  }));
+  }),ruido));
   prado.receiveShadow=true;
   scene.add(prado);
   const aguaM=new T.MeshStandardMaterial({color:'#295574',roughness:.22,metalness:.35});

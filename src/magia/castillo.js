@@ -3,6 +3,7 @@ import {ribera} from './ribera.js';
 import {crearSauce} from './sauce.js';
 import {galeria} from './galeria.js';
 import {cordillera,firmamento,faroles} from './paisaje.js';
+import {crearPasto} from './pasto.js';
 import {mamposteria,ruidoNatural,superficie,tapiz} from './materiales.js';
 import {fincas} from './fincas.js';
 import {alas} from './alas.js';
@@ -195,7 +196,7 @@ export function castillo(scene,movil=false){
   halo.rotation.x=Math.PI/2;halo.position.set(0,26,-15);scene.add(halo);
   const salon=new T.PointLight('#ffa75b',135,22);
   salon.position.set(0,6,-7);scene.add(salon);
-  return {muros,actualizar(f,t,hora,abierta,dt,jugador){
+  return {muros,pasto:crearPasto(scene,muros,ruido,movil),actualizar(f,t,hora,abierta,dt,jugador){
     actualizarRibera(jugador,t);
     moverSauce(dt,jugador);
     const ang=(hora-6)*Math.PI/12;

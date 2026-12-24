@@ -26,12 +26,19 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
   const dialogo=document.createElement('dialog');
   dialogo.id='clase';
   const boton=document.createElement('button');
-  boton.id='hechizos';boton.textContent='Hechizos';
+  boton.id='hechizos';
+  boton.setAttribute('aria-haspopup','dialog');
+  boton.innerHTML='<small></small><strong></strong>';
+  boton.firstElementChild.textContent=hud.classList.contains('movil')?'Hechizos ▾':'Q · Hechizos ▾';
   const reloj=document.createElement('div');
   reloj.id='horaMagica';
   const estilo=document.createElement('style');
   estilo.textContent=`
   #magia #hechizos,#horaMagica{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+  #magia #hechizos{border-radius:14px;background:#19152bed;padding:6px 12px;line-height:1.15}
+  #hechizos small,#hechizos strong{display:block}
+  #hechizos small{font-size:11px;letter-spacing:.3px}
+  #hechizos strong{color:#ffda94;font-size:13px;margin-top:3px}
   #magia.movil #hechizos{top:calc(var(--alto) + 53px);right:var(--der)}
   #horaMagica{top:65px;font-size:12px;background:#20162bdd;padding:5px 10px;border-radius:9px}
   #magia.movil #horaMagica{left:var(--izq);right:auto;top:calc(var(--alto) + 53px)}
@@ -69,7 +76,8 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
     dialogo.setAttribute('aria-label','Elegir hechizo');
     conjuros.forEach((c,i)=>{
       const cerrado=i===4&&!progreso();
-      const b=accion(cerrado?'Revelio · Iria':c,()=>{elegir(i);cerrar();});
+      const texto=cerrado?'Revelio · Iria':c;
+      const b=accion(hud.classList.contains('movil')?texto:(i+1)+' · '+texto,()=>{elegir(i);cerrar();});
       b.disabled=cerrado;b.setAttribute('aria-pressed',String(seleccion()===i));
     });
     accion('Volver',cerrar);
@@ -102,8 +110,25 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
     }
     accion('Volver',cerrar);
   }
-  let minuto=-1;
+  // Cartas y conversaciones de las criaturas usan el mismo cuadro.
+  function mostrar(titulo,texto,opciones=[],pie=''){
+    abrir();
+    dialogo.setAttribute('aria-label',titulo);
+    for(const [etiqueta,valor] of [['h2',titulo],['p',texto],['small',pie]]){
+      if(!valor)continue;
+      const o=document.createElement(etiqueta);o.textContent=valor;dialogo.append(o);
+    }
+    if(pie)dialogo.append(document.createElement('br'));
+    for(const [nombre,fn] of opciones)accion(nombre,()=>{fn();cerrar();});
+    accion(opciones.length?'Volver':'Entendido',cerrar);
+  }
+  let minuto=-1,actual=-1;
   function actualizar(hora,activa){
+    if(actual!==seleccion()){
+      actual=seleccion();
+      boton.lastElementChild.textContent=actual===2?'Wingardium':conjuros[actual];
+      boton.setAttribute('aria-label','Cambiar hechizo. Activo '+conjuros[actual]);
+    }
     boton.hidden=!activa;
     reloj.hidden=!activa;
     const m=Math.floor(hora*60);
@@ -111,5 +136,5 @@ export function panelAcademia({hud,piloto,pausar,jugar,elegir,progreso,guardar,s
     minuto=m;
     reloj.textContent=[Math.floor(m/60),m%60].map(v=>String(v).padStart(2,'0')).join(':')+' · '+horario(hora);
   }
-  return {clase,rueda,actualizar};
+  return {clase,rueda,mostrar,actualizar};
 }

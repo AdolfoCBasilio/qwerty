@@ -1,8 +1,11 @@
+import {crearAire} from './aire.js';
+import {exploracion} from './exploracion.js';
+import {seguimiento,dinamicaVuelo,inclinacionEscoba} from './camara.js';
 import {ejes} from '../controles.js';
 import {guardian,destello} from './guardian.js';
 import {levitacion} from './levitacion.js';
 import {crearCampo} from './campo.js';
-import {claveAcademia,validarClase,profesor,maestros,revelar,distanciaCamara} from './academia.js';
+import {claveAcademia,validarClase,profesor,maestros,revelar} from './academia.js';
 import {panelAcademia} from './panelAcademia.js';
 import {vida} from './vida.js';
 import {claveSellos,validarSellos,activarSello,orientacion,completos} from './sellos.js';
@@ -18,6 +21,9 @@ import {crearCaptura} from '../central/entradas.js';
 import {crearMago} from './mago.js';
 import {sonidoMago} from './sonido.js';
 import {castillo} from './castillo.js';
+import {crearCriaturas} from './criaturas.js';
+import {crearVestidor} from './vestidor.js';
+import {leerAspecto} from './aspecto.js';
 import {ritmoEscoba,validar,clave,conjuros,tareas,lanzar,ocupado} from './reglas.js';
 
 const canvas=document.querySelector('#gl'),hud=document.createElement('div');
@@ -36,19 +42,21 @@ hud.innerHTML=`<style>
 #magia [hidden]{display:none}
 </style>
 <section><header>✦ MUNDO MÁGICO ✦</header><div></div></section>
-<footer><output></output><div>${conjuros.map((c,i)=>'<button>'+ (i+1)+'　'+c+'</button>').join('')}</div>
+<footer><output></output><button id="defensa" hidden>✦ Patronus</button>
 <span></span>
 <nav><button>Entrar al patio</button><a href="./">Menú principal</a></nav></footer>`;
 const [objetivo,aviso,guia,menu,entrar]=['section div','output','span','nav','nav button'].map(q=>hud.querySelector(q));
-const botones=hud.querySelectorAll('footer div button');
+const defensa=hud.querySelector('#defensa');
+defensa.onclick=()=>elegir(3);
 let fase=0,guardado=true,sellos=0;
 try{sellos=validarSellos(Number(localStorage.getItem(claveSellos)));}catch{guardado=false;}
 try{fase=validar(Number(localStorage.getItem(clave)));}catch{guardado=false;}
-let etapa=0,hora=8.5,radioCamara=4.8,revelado=0;
+let etapa=0,hora=8.5,revelado=0;
 try{etapa=validarClase(Number(localStorage.getItem(claveAcademia)));}catch{guardado=false;}
 const movil=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(any-hover: hover)').matches;
-if(movil)botones.forEach((b,i)=>b.textContent=i===2?'Wingardium':conjuros[i]);
 const escena=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.06,480);
+escena.add(cam);
+const aire=crearAire(cam);
 const render=new T.WebGLRenderer({canvas,antialias:!movil});
 render.shadowMap.enabled=true;
 render.shadowMap.type=T.PCFShadowMap;
@@ -67,7 +75,7 @@ function ajustar(){
   cam.updateProjectionMatrix();
 }
 ajustar();addEventListener('resize',ajustar);
-const mundo=castillo(escena,movil),mago=crearMago(),piloto=crearPiloto(true),audio=sonidoMago();
+const mundo=castillo(escena,movil),mago=await crearMago(),piloto=crearPiloto(true),audio=sonidoMago();
 const habitantes=vida(escena);
 const protector=guardian(escena),objetos=levitacion(escena,audio);
 const pulso=new T.Mesh(new T.RingGeometry(.97,1,56),new T.MeshBasicMaterial({color:0x8deefc,side:T.DoubleSide,transparent:true,depthWrite:false}));
@@ -80,11 +88,9 @@ escena.add(mago.raiz);
 mago.raiz.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});
 piloto.estado.orientado=true;
 const palo=(r,R,h,c)=>new T.Mesh(new T.CylinderGeometry(r,R,h,10),new T.MeshStandardMaterial({color:c}));
-const varita=palo(.018,.006,.54,'#834624');
-varita.position.y=-.205;
-mago.mano.add(varita);
+mago.vestir(leerAspecto());
 const brillo=new T.PointLight('#fff1cf',0,29,1.6);
-brillo.position.y=-.28;varita.add(brillo);
+mago.punta.add(brillo);
 const chispa=new T.Mesh(new T.SphereGeometry(.036),new T.MeshBasicMaterial({color:'#fff5b2'}));
 chispa.add(destello(0xffebae,.8));brillo.add(chispa);
 const escoba=palo(.034,.034,2.55,'#895027');
@@ -95,7 +101,10 @@ const sombra=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({co
 sombra.rotation.x=-Math.PI/2;escena.add(sombra);
 let portada=true,vuelo=false,seleccion=Math.min(fase,2),iluminado=fase>0,hasta=0,texto='';
 function informar(t){texto=t;hasta=performance.now()+2200;}
+let despegar=0,aterrizar=false,criaturas=null;
 function inicio(){
+  despegar=0;aterrizar=false;
+  criaturas?.desmontar();
   objetos.soltar();
   vuelo=false;piloto.dejarVuelo();piloto.limpiar();piloto.orientar(0,.075);
   p.set(0,0,19);
@@ -105,11 +114,9 @@ function elegir(i){
   if(i===4&&!etapa)return informar('Aprende Revelio con Iria en el patio');
   if(seleccion!==i)objetos.soltar();
   seleccion=i;
-  botones.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
   if(i===3)conjurar();
 }
 function aplicarClase(){
-  botones[4].hidden=!etapa;
   piloto.estado.mejoras.piernas=etapa===4;
 }
 function guardarClase(n){
@@ -122,6 +129,7 @@ function guardarClase(n){
 aplicarClase();
 elegir(seleccion);
 function cambiar(activo){
+  if(!activo)audio.viento(0);
   if(activo)portada=false;
   piloto.limpiar();menu.hidden=activo;entrar.textContent='Continuar';
 }
@@ -136,7 +144,9 @@ const campo=crearCampo({escena,hud,p,piloto,audio,movil,pausar});
 let deporte='',regreso,impulso=0,ritmo=0;
 function comenzar(tipo){
   objetos.soltar();
+  if(criaturas.montado){criaturas.desmontar();vuelo=false;piloto.dejarVuelo();}
   if(!deporte)regreso={pos:p.clone(),vuelo,...piloto.vista};
+  despegar=0;aterrizar=false;
   deporte=tipo;vuelo=true;impulso=ritmo=0;
   campo.iniciar(tipo);
   jugar();
@@ -161,12 +171,39 @@ let reanudar=false;
 const rumbo=crearMapa(hud,p,piloto,()=>{
   reanudar=captura.activa();
   if(reanudar)pausar();
-},()=>{if(reanudar)jugar();});
-botones.forEach((b,i)=>b.onclick=()=>{elegir(i);if(!captura.activa())jugar();});
+},()=>{if(reanudar)jugar();},()=>criaturas.marcas());
+criaturas=crearCriaturas({escena,p,piloto,muros:mundo.muros,audio,movil,informar,mago,
+  mostrar:panel.mostrar,marcarDestino:rumbo.marcar});
+let vistiendo=false,volverJugando=false;
+const vestidor=crearVestidor({hud,menu,mago,estrella:()=>criaturas.estrella,
+  abrir(){volverJugando=!portada;vistiendo=true;pausar();},
+  volver(){vistiendo=false;if(volverJugando)jugar();}});
+const silbar=document.createElement('button');
+silbar.id='silbar';silbar.textContent='Llamar a Céfiro';
+silbar.onclick=()=>{jugar();criaturas.llamar();};
+menu.insertBefore(silbar,menu.querySelector('a'));
+const evadir=document.createElement('button');
+evadir.id='evadir';evadir.hidden=true;evadir.textContent='Esquivar';
+evadir.style.cssText='position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 150px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 96px);border-radius:32px;min-height:50px;background:#7b2740';
+evadir.onclick=esquivar;hud.append(evadir);
+function esquivar(){
+  if(vuelo||deporte||piloto.estado.aire)return;
+  const lado=Math.sign(ejes(piloto.teclas,piloto.joy,true).ix)||1;
+  const antesDe=piloto.estado.esquiva;piloto.esquivar();
+  if(!antesDe)mago.esquivar(-lado);
+}
+function montarCefiro(){
+  vuelo=true;despegar=.6;aterrizar=false;piloto.activarVuelo();
+  criaturas.montar();audio.graznido();
+  informar(movil?'Vuelas con Céfiro · Aterrizar para bajar':'Vuelas con Céfiro · B para bajar');
+}
+const interfaz=exploracion(hud,menu);
+const cercanoASello=()=>!!(fase===3&&orientacion(sellos,p,piloto.vista.giro)?.hechizo!==undefined);
 function conjurar(){
   if(deporte)return deporte==='tiros'?campo.lanzar():acelerar();
   const seleccionAnterior=seleccion;
-  mago.lanzar();
+  mago.lanzar(seleccion);
+  if(criaturas.hechizo(seleccion,!cercanoASello())){audio.encantar(seleccion===4?3:seleccion);return;}
   if(seleccion===3){
     const exito=protector.invocar(p,piloto.vista.giro,chispa);
     audio.encantar(3);informar(exito?'Los dementores se disipan':'¡Expecto Patronum!');
@@ -213,6 +250,8 @@ acceso.style.cssText='position:absolute;top:calc(12% + 20px);left:50%;transform:
 acceso.id='interactuar';acceso.hidden=true;
 hud.append(acceso);
 function usarMirador(){
+  if(acceso.dataset.criatura){criaturas.usar();return;}
+  if(acceso.dataset.objeto){elegir(2);conjurar();return;}
   if(acceso.hidden)return;
   const docente=profesor(p);
   if(docente>=0)return panel.clase(docente);
@@ -229,10 +268,13 @@ function acelerar(){
 }
 function montar(){
   if(deporte)return acelerar();
-  if(fase<3)return informar('Restaura la torre para desbloquear la escoba');
-  vuelo=!vuelo;
-  if(vuelo){piloto.activarVuelo();p.y+=.25;audio.encantar(3);}
-  else piloto.dejarVuelo();
+  if(fase<3&&!vuelo)return informar('Restaura la torre para desbloquear la escoba');
+  if(vuelo){
+    despegar=0;aterrizar=!aterrizar;
+    informar(aterrizar?'Aterrizando · Sube para cancelar':'Vuelo libre');
+    return;
+  }
+  vuelo=true;despegar=.6;aterrizar=false;piloto.activarVuelo();audio.encantar(3);
 }
 if(!movil)canvas.onmousedown=e=>{
   if(e.button!==0)return;
@@ -251,6 +293,8 @@ addEventListener('keydown',e=>{
   if(k==='KeyR')return inicio();
   if(/^(Digit|Numpad)[12345]$/.test(k))return elegir(Number(k.at(-1))-1);
   if(k==='KeyB')return montar();
+  if(k==='KeyH')return criaturas.llamar();
+  if(k==='KeyC')return esquivar();
   if(k==='Space'&&!vuelo)piloto.saltar();
   if(k==='KeyW')piloto.pulsarW(performance.now());
   if(k!=='KeyV')piloto.teclas[k]=true;
@@ -261,8 +305,10 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>{if(captura.activa())pausar();});
 const firme=p.clone();
-const antes=new T.Vector3(),dir=new T.Vector3(),sonda=new T.Vector3();
-let previo=0;
+const antes=new T.Vector3(),dir=new T.Vector3();
+const seguir=seguimiento(),dinamica=dinamicaVuelo();
+let vistaObjeto=0;
+let previo=0,alejar=0;
 function cuadro(ms){
   const dt=Math.min(.05,(ms-previo)/1000),t=ms/1000;
   previo=ms;
@@ -275,8 +321,19 @@ function cuadro(ms){
     const piso=suelo(p.x,p.z,p.y);
     if(!vuelo&&piso>agua+1&&Math.abs(p.y-piso)<.14)firme.copy(p);
     const giro=piloto.vista.giro;
-    vel=piloto.actualizar(dt,p,mago.raiz.rotation,deporte?-1:piso);
+    vel=piloto.actualizar(dt,p,mago.raiz.rotation,deporte?-1:piso,vuelo);
     if(vuelo){
+      if(piloto.teclas.Space)aterrizar=false;
+      if(piloto.teclas.ShiftLeft||piloto.teclas.ShiftRight)despegar=0;
+      if(despegar>0){
+        const restante=Math.max(0,despegar-dt);
+        p.y+=.95*(Math.cos(Math.PI*restante/.6)-Math.cos(Math.PI*despegar/.6));
+        despegar=restante;
+      }
+      if(aterrizar){
+        const altura=Math.max(0,p.y-Math.max(agua,piso));
+        p.y-=Math.min(altura,dt*Math.min(10,.85+altura*2.4));
+      }
       impulso=Math.max(0,impulso-dt);
       const avance=ejes(piloto.teclas,piloto.joy,true).iz;
       ritmo=ritmoEscoba(ritmo,dt,avance,piloto.estado.corriendo,deporte,impulso);
@@ -284,10 +341,9 @@ function cuadro(ms){
       const escala=deporte?ritmo:Math.min(ritmo,Math.min(.68,15*dt)/Math.max(.00001,Math.hypot(p.x-antes.x,p.z-antes.z)));
       const dx=(p.x-antes.x)*escala,dz=(p.z-antes.z)*escala;
       p.x=antes.x+dx;p.z=antes.z+dz;
-      const lateral=dx*Math.cos(giro)-dz*Math.sin(giro);
-      const banco=T.MathUtils.clamp(((piloto.vista.giro-giro)*.14-lateral*.035)/Math.max(dt,.001),-.46,.46);
-      mago.raiz.rotation.z+=(banco-mago.raiz.rotation.z)*(1-Math.exp(-8*dt));
+      mago.raiz.rotation.z=inclinacionEscoba(mago.raiz.rotation.z,dt,piloto.vista.giro-giro,dx,dz,piloto.vista.giro);
     }
+    if(!deporte)p.addScaledVector(criaturas.empuje,dt);
     if(deporte)campo.actualizar(dt,antes);
     p.y=Math.min(72,p.y);
     if(ocupado(p,limites)){
@@ -297,28 +353,55 @@ function cuadro(ms){
         if(ocupado(p,limites))p[eje]=antes[eje];
       }
     }
+    if(aterrizar&&p.y===antes.y&&p.y>piso+.015){
+      aterrizar=false;informar('Busca un lugar despejado para aterrizar');
+    }
+    if(aterrizar&&p.y<=piso+.015){
+      piloto.dejarVuelo();vuelo=false;aterrizar=false;informar('En tierra');
+    }
     if(vuelo&&!piloto.estado.vuelo)vuelo=false;
+    if(!vuelo){despegar=0;aterrizar=false;}
     if(p.y<agua+.1){
       p.copy(firme);piloto.limpiar();piloto.dejarVuelo();vuelo=false;
       informar('De vuelta en tierra firme');
     }
     audio.caminar(dt,vel,piloto.estado.aire||vuelo);
   }
+  if(!vuelo&&criaturas.montado)criaturas.desmontar();
   const docente=profesor(p);
+  delete acceso.dataset.objeto;delete acceso.dataset.criatura;
   const arriba=enMirador(p.x,p.z,p.y);
   acceso.hidden=!captura.activa()||vuelo||(docente<0&&!arriba&&(p.y>2||Math.hypot(p.x+19,p.z+9)>2.6));
   if(!acceso.hidden)acceso.textContent=(movil?'':'E · ')+(docente>=0?'Clase · '+maestros[docente].nombre:arriba?'Bajar al patio':'Subir al mirador');
   if(!vuelo){ritmo=impulso=mago.raiz.rotation.z=0;}
   mago.raiz.rotation.order='YXZ';
-  escoba.visible=vuelo;
+  const rapidez=captura.activa()&&dt>0?p.distanceTo(antes)/dt:0;
+  const movimiento=dinamica(vuelo,rapidez,captura.activa()?dt:0);
+  aire(captura.activa()&&vuelo?movimiento.velocidad:0,dt);
+  audio.viento(captura.activa()&&vuelo?movimiento.velocidad:0);
+  escoba.visible=vuelo&&!criaturas.montado;
+  escoba.rotation.x=Math.PI/2+.16*movimiento.velocidad-.22*movimiento.freno-.2*despegar;
   brillo.intensity=iluminado?68:0;chispa.visible=iluminado;
-  // Al pausar, mostrar el rostro sin alterar la orientación de la cámara.
-  mago.raiz.rotation.y=piloto.vista.giro+(captura.activa()?Math.PI:-.32);
-  mago.animar(t,dt,vel,piloto.estado.aire,vuelo);
+  // Abrir la rueda en vuelo conserva la postura del piloto.
+  mago.raiz.rotation.y=vistiendo?piloto.vista.giro-.32:piloto.vista.giro+(captura.activa()||vuelo?Math.PI:-.32);
+  mago.animar(t,dt,vel,piloto.estado.aire,vuelo,movimiento);
   sombra.position.set(p.x,Math.max(agua,suelo(p.x,p.z,p.y))+.05,p.z);
   habitantes(hora,t,p,deporte);
+  criaturas.actualizar(dt,t,{jugando:captura.activa()&&!deporte,vuelo,vel,rapidez,deporte,montar:montarCefiro});
   const jugando=captura.activa()&&!deporte;
-  const pistaObjeto=objetos.actualizar(p,piloto.vista,limites,jugando&&seleccion===2,t,jugando?dt:0);
+  const pistaObjeto=objetos.actualizar(p,piloto.vista,limites,jugando,t,jugando?dt:0);
+  if(jugando&&acceso.hidden&&objetos.objetivo&&seleccion!==2){
+    acceso.hidden=false;acceso.dataset.objeto='1';
+    acceso.textContent=(movil?'':'E · ')+(objetos.objetivo.userData.plantada?'Arrancar':'Levitar');
+  }
+  // Una criatura cercana tiene prioridad salvo que haya clase con un docente.
+  if(jugando&&criaturas.pista&&docente<0){
+    delete acceso.dataset.objeto;
+    acceso.hidden=false;acceso.dataset.criatura='1';
+    acceso.textContent=(movil?'':'E · ')+criaturas.pista;
+  }
+  evadir.hidden=!(movil&&jugando&&criaturas.peligro);
+  silbar.hidden=portada||!criaturas.puedeLlamar;
   const perseguido=protector.actualizar(p,jugando&&vuelo,jugando?dt:0,t,antes,piloto.vista.giro);
   panel.actualizar(hora,captura.activa());
   mundo.actualizar(fase,t,hora,etapa>=3,dt,p);
@@ -327,34 +410,34 @@ function cuadro(ms){
   pulso.scale.setScalar(.2+(4-revelado)*6);
   pulso.material.opacity=Math.max(0,(revelado-2)*.48);
   actualizarSellos(fase,sellos,t,dt,p,vuelo,revelado>0,piloto.vista.giro);
-  cam.rotation.set(-piloto.vista.elevacion,piloto.vista.giro,0,'YXZ');
+  const enfocar=jugando&&objetos.objetivo&&!vuelo;
+  vistaObjeto=T.MathUtils.damp(vistaObjeto,enfocar?Math.max(0,.44-piloto.vista.elevacion):0,7,dt);
+  const inclinacion=Math.min(1.54,piloto.vista.elevacion+vistaObjeto);
+  const {angulo,radio:radioCamara}=seguir(p,piloto.vista.giro,inclinacion,limites,dt);
+  cam.rotation.set(-inclinacion,angulo,0,'YXZ');
   cam.getWorldDirection(dir);
   cam.position.copy(p);cam.position.y+=2;
-  let d=.1;
-  for(;d<4.8;d+=.16){
-    sonda.copy(cam.position).addScaledVector(dir,-d);
-    sonda.y-=.5;
-    if(sonda.y<Math.max(agua,suelo(sonda.x,sonda.z))||ocupado(sonda,limites))break;
-  }
-  radioCamara=distanciaCamara(radioCamara,Math.max(0,d-.16),dt);
-  cam.position.addScaledVector(dir,-radioCamara);
+  // Sobre el hipogrifo la cámara retrocede para que quepan las alas.
+  alejar=T.MathUtils.damp(alejar,criaturas.montado?1:0,3,dt);
+  cam.position.y+=alejar*1.1;
+  cam.position.addScaledVector(dir,-radioCamara*(1+alejar*(radioCamara>4.5?.75:0)));
   mago.raiz.visible=radioCamara>.87;
   const reto=fase===3?orientacion(sellos,p,piloto.vista.giro):null;
   const tarea=reto?.titulo??(fase===3?'Tres sellos · Estela desbloqueada':tareas[fase]);
   const misiones=['Busca a Iria en el patio','Practica Revelio con Iria','Revela el paso en la biblioteca','Pociones · Invernadero central','Poción de brisa activa'];
   const enClase=etapa>0&&etapa<4;
   const siguiente=enClase||fase===3&&sellos===completos&&etapa<4;
-  objetivo.textContent=(rumbo()||(siguiente?misiones[etapa]:tarea))+(guardado?'':' · Sin guardar');
+  objetivo.textContent=(rumbo()||criaturas.mision()||(siguiente?misiones[etapa]:tarea))+(guardado?'':' · Sin guardar');
   if(movil){
-    captura.actualizar(fase,vuelo,deporte,Math.ceil(impulso));
+    captura.actualizar(fase,vuelo,deporte,Math.ceil(impulso),aterrizar);
     const pista=vuelo?'Palanca hacia delante para acelerar':fase===3?'Toca Escoba para volar':
       fase===2?'Busca el cristal azul':fase===1?'Acércate al portón y toca Lanzar':'Toca Lanzar para encender la varita';
     aviso.textContent=ms<hasta?texto:pista;
     guia.textContent='Palanca para moverte · Desliza para mirar';
   }else{
-  aviso.textContent=ms<hasta?texto:vuelo?'W · Acelerar　Espacio · Subir　Shift · Bajar　B · Desmontar':
+  aviso.textContent=ms<hasta?texto:vuelo?'W · Acelerar　Espacio · Subir　Shift · Bajar　B · Aterrizar':
     'Clic · '+conjuros[seleccion]+(fase===2?'　✦　Busca el cristal azul':'');
-  guia.textContent='Q · Hechizos　M · Mapa　WASD · Moverse　Espacio · Saltar　R · Patio　Esc · Menú';
+  guia.textContent='1–5 · Hechizos　M · Mapa　'+(criaturas.puedeLlamar?'H · Céfiro　':'')+(criaturas.peligro?'C · Esquivar　':'WASD · Moverse　')+'Esc · Menú';
   }
   if(!siguiente&&reto&&ms>=hasta&&!vuelo&&captura.activa()){
     if(reto.hechizo!==undefined){
@@ -373,8 +456,10 @@ function cuadro(ms){
     ][etapa];
   }
   if(!acceso.hidden&&docente>=0&&ms>=hasta)aviso.textContent=maestros[docente].asignatura+' · '+maestros[docente].nombre;
-  if(jugando&&pistaObjeto&&(!objetos.sujeto||ms>=hasta))aviso.textContent=pistaObjeto;
-  if(jugando&&perseguido)objetivo.textContent=(perseguido===1?'Te sigue un dementor':'Te siguen '+perseguido+' dementores')+' · '+(movil?'Toca Patronus':'Pulsa 4 · Patronus');
+  if(jugando&&seleccion===2&&pistaObjeto&&(!objetos.sujeto||ms>=hasta))aviso.textContent=pistaObjeto;
+  defensa.hidden=!(movil&&jugando&&perseguido);
+  aviso.hidden=!defensa.hidden;
+  if(jugando&&perseguido)objetivo.textContent=(perseguido===1?'Te sigue un dementor':'Te siguen '+perseguido+' dementores')+' · '+(movil?'Usa Patronus':'Pulsa 4 · Patronus');
   if(movil&&!deporte){
     const boton=hud.querySelector('.lanzar'),accion=objetos.sujeto?'Soltar':'Lanzar';
     if(boton.textContent!==accion)boton.textContent=accion;
@@ -385,10 +470,19 @@ function cuadro(ms){
     guia.textContent=movil?'Palanca para volar · Desliza para mirar':'WASD · Volar　Espacio · Subir　Shift · Bajar　B · Impulso　Esc · Pausa';
     entrar.hidden=!!campo.fin;
   }else entrar.hidden=false;
-  if(portada){
+  interfaz(ms,p,piloto.vista.giro,jugando&&!perseguido&&!objetos.sujeto&&acceso.hidden&&ms>=hasta&&rapidez<.1,rumbo.destino(),fase,sellos,etapa,criaturas.marcas());
+  if(vistiendo){
+    // Retrato: a la izquierda en pantalla ancha, arriba en vertical.
+    const ancho=innerWidth>innerHeight,g=mago.raiz.rotation.y+.22,lejos=ancho?2.75:3.6;
+    cam.position.set(p.x+Math.sin(g)*lejos,p.y+1.5,p.z+Math.cos(g)*lejos);
+    cam.lookAt(p.x,p.y+(ancho?1.12:.62),p.z);
+    if(ancho)cam.translateX(.62);
+    mago.raiz.visible=true;
+  }else if(portada){
     cam.position.set(49,49,79);
     cam.lookAt(0,movil?27:17,-3);
   }
+  mundo.pasto(t,cam,p);
   render.render(escena,cam);
   if(document.title.startsWith("Cargando Mundo mágico"))document.title="Mundo mágico · QWERTY";
   requestAnimationFrame(cuadro);

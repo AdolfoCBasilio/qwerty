@@ -63,7 +63,7 @@ export function guardian(scene){
   const ciervo=venado(),origen=new V(),destino=new V(),rumbo=new V();
   const estela=new T.BufferGeometry(),puntos=new Float32Array(360);
   estela.setAttribute('position',new T.BufferAttribute(puntos,3));
-  const polvo=new T.Points(estela,new T.PointsMaterial({color:0xa4faff,size:.087,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  const polvo=new T.Points(estela,new T.PointsMaterial({map:destello(0xffffff,1).material.map,color:0xa4faff,size:.15,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   polvo.frustumCulled=false;
   scene.add(ciervo.raiz,polvo);
   const espectro=crearEspectros();

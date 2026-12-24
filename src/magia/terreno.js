@@ -7,6 +7,18 @@ export const lugares=[
   ['Invernaderos',42,-7],['Cabaña de Hagrid',61,-36],['Bosque Prohibido',69,-66],
   ['Hogsmeade',5,-72],['Puente de madera',33,16],['Lago Negro',-35,-19],['Sauce boxeador',53,19]
 ];
+const rutas=[[0,50,0,60],[0,60,24,60],[24,60,24,48],[24,48,45,16],[45,16,45,5],
+  [45,16,25,16],[45,5,56,-31],[56,-31,62,-62],[56,-31,30,-48],[30,-48,4,-68],
+  [0,-21,4,-68],[-23,12,-39,12],[-23,12,-23,-26],[-23,-26,25,-26],[25,-26,45,-16],[25,-26,25,16]];
+// Distancia al sendero de tierra más cercano.
+export function senda(x,z){
+  let m=1e9;
+  for(const [a,b,c,d] of rutas){
+    const u=c-a,v=d-b,f=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v)));
+    m=Math.min(m,(x-a-u*f)**2+(z-b-v*f)**2);
+  }
+  return Math.sqrt(m);
+}
 const rampa=x=>Math.max(0,Math.min(1,x));
 export function terreno(x,z){
   const costa=-23-3*Math.sin(z*.17)-Math.max(0,z-45)*.65;

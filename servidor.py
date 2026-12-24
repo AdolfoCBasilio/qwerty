@@ -79,7 +79,14 @@ if not RED and not LAB: threading.Thread(target=vigilar, daemon=True).start()
 url = f'http://127.0.0.1:{P}/' + ('?central' if LAB else '')
 print(f'QWERTY abierto en {url}')
 print('Para cerrar usa SALIR o Ctrl+C.' if LAB else 'Para cerrar: botón SALIR en el juego o cierra la pestaña.')
+def abrir_juego():
+    if sys.platform == 'darwin':
+        import subprocess
+        if subprocess.run(['open', '-a', 'Google Chrome', url]).returncode == 0:
+            return
+    webbrowser.open(url)
+
 if '--sin-navegador' not in sys.argv:
-    threading.Timer(.6, lambda: webbrowser.open(url)).start()
+    threading.Timer(.6, abrir_juego).start()
 srv.serve_forever()
 print('QWERTY cerrado.')

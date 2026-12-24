@@ -13,7 +13,7 @@ mkdirSync(join(J, 'identidad')); cpSync(join(WEB, 'identidad/bit-guia.png'), joi
 // motor 3D
 mkdirSync(join(J, 'vendor/three/build'), { recursive: true });
 for (const f of ['three.module.js', 'three.core.js']) { try { cpSync(join(N, 'three/build', f), join(J, 'vendor/three/build', f)); } catch (e) { if (f === 'three.module.js') throw e; } }
-for (const d of ['postprocessing', 'shaders', 'environments', 'utils', 'math']) cpSync(join(N, 'three/examples/jsm', d), join(J, 'vendor/three/examples/jsm', d), { recursive: true });
+for (const d of ['postprocessing', 'shaders', 'environments', 'geometries', 'utils', 'math', 'loaders']) cpSync(join(N, 'three/examples/jsm', d), join(J, 'vendor/three/examples/jsm', d), { recursive: true });
 cpSync(join(N, 'three/LICENSE'), join(J, 'vendor/three/LICENSE'));
 // multijugador
 await build({ stdin: { contents: "export { createClient } from '@supabase/supabase-js'", resolveDir: AQUI }, bundle: true, format: 'esm', platform: 'browser', minify: true, outfile: join(J, 'vendor/supabase.js'), logLevel: 'error' });

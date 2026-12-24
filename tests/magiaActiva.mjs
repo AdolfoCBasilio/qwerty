@@ -34,3 +34,10 @@ test('La escoba acelera al avanzar y conserva el impulso manual en el campo',()=
     assert.ok(paso(1,true,3)>1.5);
   }
 });
+
+test('Apuntar distingue objetos por altura y descarta los ocultos',()=>{
+  const bajo={position:{x:0,y:.35,z:-3}},alto={position:{x:0,y:2.6,z:-3}};
+  assert.equal(objetivoMagico(p,0,[bajo,alto],-.43),alto);
+  assert.equal(objetivoMagico(p,0,[bajo,alto],.28),bajo);
+  assert.equal(objetivoMagico(p,0,[bajo],.28,[{x:0,z:-2,base:0,alto:3,w:1,d:.1}]),null);
+});

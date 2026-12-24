@@ -1,13 +1,16 @@
 import {ocupado} from './reglas.js';
 
-export function objetivoMagico(p,giro,objetos){
+export function objetivoMagico(p,giro,objetos,elevacion=0,muros=[]){
   let elegido=null,mejor=-Infinity;
   for(const o of objetos){
     const {x,y,z}=o.position,dx=x-p.x,dz=z-p.z;
     const distancia=Math.hypot(dx,dz);
     const frente=(-dx*Math.sin(giro)-dz*Math.cos(giro))/Math.max(.01,distancia);
-    if(distancia>5||Math.abs(y-p.y-1)>2.5||frente<.42)continue;
-    const valor=frente*5-distancia;
+    const vertical=Math.atan2(p.y+1.25-y,distancia);
+    const desvio=Math.abs(vertical-elevacion);
+    if(distancia>5||Math.abs(y-p.y-1)>2.5||frente<.84||desvio>(distancia<1.6?1.05:.74))continue;
+    if(!despejado(p,o.position,muros))continue;
+    const valor=frente*12-desvio*2-distancia*.32;
     if(valor>mejor){mejor=valor;elegido=o;}
   }
   return elegido;

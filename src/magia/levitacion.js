@@ -54,7 +54,11 @@ export function levitacion(scene,audio){
   }
   const aro=new T.Mesh(new T.TorusGeometry(.55,.022,6,32),new T.MeshBasicMaterial({color:0x8ffaff}));
   aro.rotation.x=Math.PI/2;scene.add(aro);
-  let sujeto=null;
+  const marca=new T.Mesh(new T.OctahedronGeometry(.115),
+    new T.MeshBasicMaterial({color:0x70fff4,depthTest:false,depthWrite:false,transparent:true}));
+  marca.renderOrder=8;
+  scene.add(marca);
+  let sujeto=null,objetivo=null;
   function soltar(){
     if(!sujeto)return;
     const q=sujeto.position;
@@ -63,7 +67,7 @@ export function levitacion(scene,audio){
   }
   function lanzar(p,vista,muros){
     if(sujeto){soltar();audio.encantar(2);return 'Objeto soltado';}
-    const o=objetivoMagico(p,vista.giro,objetos);
+    const o=objetivoMagico(p,vista.giro,objetos,vista.elevacion,muros);
     if(!o||!despejado(p,o.position,muros))return '';
     sujeto=o;
     if(o.userData.plantada){o.userData.plantada=false;audio.grito();}
@@ -71,9 +75,16 @@ export function levitacion(scene,audio){
     return o.userData.planta?'¡Mandrágora arrancada!':'Caja levitando';
   }
   function actualizar(p,vista,muros,activo,t,dt){
-    const o=sujeto||(activo&&objetivoMagico(p,vista.giro,objetos));
+    objetivo=activo&&!sujeto?objetivoMagico(p,vista.giro,objetos,vista.elevacion,muros):null;
+    const o=sujeto||objetivo;
     aro.visible=!!o&&despejado(p,o.position,muros);
+    marca.visible=aro.visible&&!sujeto;
     if(!o)return '';
+    if(marca.visible){
+      marca.position.copy(o.position);
+      marca.position.y+=1.32+.07*Math.sin(t*4);
+      marca.rotation.y=t*2;
+    }
     if(sujeto){
       const x=p.x-2.6*Math.sin(vista.giro),z=p.z-2.6*Math.cos(vista.giro);
       vector.set(x,Math.max(suelo(x,z,p.y)+.53,p.y+1.48-2*Math.sin(vista.elevacion)+.07*Math.sin(t*4)),z);
@@ -84,5 +95,5 @@ export function levitacion(scene,audio){
     aro.position.copy(o.position);aro.position.y-=.31;
     return sujeto?'Camina y mira para mover · Lanza para soltar':aro.visible?'Lanza para '+(o.userData.plantada?'arrancar la mandrágora':'levantar'):'';
   }
-  return {lanzar,actualizar,soltar,get sujeto(){return sujeto;}};
+  return {lanzar,actualizar,soltar,get sujeto(){return sujeto;},get objetivo(){return objetivo;}};
 }
