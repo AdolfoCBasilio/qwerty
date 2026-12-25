@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {cargarEspecie,ejemplar,amortiguar,girarHacia} from './esqueletos.js';
+import {acabado} from './acabados.js';
 import * as andar from './andares.js';
 import {crearDragon} from './dragon.js';
 import {destello} from './guardian.js';
@@ -37,14 +38,14 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     m.scale.setScalar(r);escena.add(m);return m;
   }
   const lista=[];
-  function criar(especie,nombre,x,z,{escala=1,radio=.8,sombra=true,vista=movil?62:105,altura=1,modelo=especie}={}){
+  function criar(especie,nombre,x,z,{escala=1,radio=.8,sombra=true,vista=movil?62:105,altura=1,esfera=3,modelo=especie}={}){
     const o={especie,nombre,pos:new V(x,0,z),giro:azar(0,6),meta:null,espera:azar(0,3),vel:0,paso:azar(0,6),marcha:0,t:azar(0,20),
       marca:[nombre,x,z],vista,escala,modo:'ronda',susto:0,pausa:0,casa:new V(x,0,z)};
     o.pos.y=suelo(x,z);
     if(sombra)o.sombra=mancha(radio);
     lista.push(o);
     cargarEspecie(modelo).then(m=>{
-      Object.assign(o,ejemplar(m,3,altura));
+      Object.assign(o,ejemplar(m,esfera,altura));
       o.raiz.scale.setScalar(escala);escena.add(o.raiz);o.alCargar?.();
     }).catch(e=>console.warn('Sin '+especie,e));
     return o;
@@ -86,13 +87,29 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
   }
 
   // --- Quién vive aquí
-  const cefiro=criar('hipogrifo','Céfiro, el hipogrifo',habitantes.hipogrifo.x,habitantes.hipogrifo.z,{radio:1.35,altura:1.3});
+  const porte=1.32;
+  const cefiro=criar('hipogrifo','Céfiro, el hipogrifo',habitantes.hipogrifo.x,habitantes.hipogrifo.z,{escala:porte,radio:2.3,altura:1.8,esfera:8});
   Object.assign(cefiro,{abre:0,venia:0,encabrita:0,aleteo:0,vuela:0,cargado:false});
   cefiro.alCargar=()=>{cefiro.mallas.Silla.visible=estado.vinculo===2;};
   const aranas=habitantes.aranas.lugares.slice(0,movil?2:3).map(([x,z],i)=>criar('arana','Araña de luna',x,z,{escala:1.15+.18*i,radio:1.7}));
   const centauros=habitantes.centauros.lugares.map(([x,z],i)=>criar('centauro',i?'Sauco, centauro':'Arce, centauro',x,z,{radio:1.2,altura:1.4}));
+  // Una sola flecha en vuelo: nace en el arco del guardián y ahuyenta a la araña al llegar.
+  const flecha=new T.Mesh(new T.CylinderGeometry(.012,.012,.85,5).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:'#c9b48a',roughness:.6}));
+  flecha.visible=false;escena.add(flecha);
+  const vuelo={presa:null,de:new T.Vector3(),a:new T.Vector3(),u:0};
+  function flechar(o,presa){
+    if(vuelo.presa||!o.h)return;
+    o.h.flecha.getWorldPosition(vuelo.de);vuelo.presa=presa;vuelo.quien=o.pos;vuelo.u=0;o.tiro=.9;flecha.visible=true;
+  }
+  function volarFlecha(dt){
+    if(!vuelo.presa)return;
+    vuelo.a.copy(vuelo.presa.pos);vuelo.a.y+=.7;
+    vuelo.u+=dt*28/Math.max(2,vuelo.de.distanceTo(vuelo.a));
+    flecha.position.lerpVectors(vuelo.de,vuelo.a,Math.min(1,vuelo.u));flecha.lookAt(vuelo.a);
+    if(vuelo.u>=1){vuelo.presa.susto=5;vuelo.presa.meta=null;vuelo.presa.amenazador=vuelo.quien;vuelo.presa=null;flecha.visible=false;}
+  }
   centauros[1].alCargar=()=>{
-    for(const o of Object.values(centauros[1].mallas))if(o.material.name==='Pelaje'){o.material=o.material.clone();o.material.color.set('#b9b2c4');}
+    for(const o of Object.values(centauros[1].mallas)){const tono={Pelaje:'#86705f',Crin:'#8a7466',Piel:'#d9b79d'}[o.material.name];if(tono)o.material=acabado(o.material.name,tono)??o.material;}
   };
   const fogones=habitantes.fogoncillos.lugares.map(([x,z],i)=>criar('fogoncillo',i?'Nuez, fogoncillo':'Tizo, fogoncillo',x,z,{escala:1.15,radio:.38,vista:45,altura:.4}));
   const rutas=[
@@ -249,25 +266,32 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     if(enfriar>0)return;
     enfriar=2.2;empuje.set(x*26,-2,z*26);mago.herir();informar('¡Demasiado cerca! Vuelve hacia el castillo');
   }});
+  const asiento=.90+1.64*(porte-1);
   function hipogrifo(o,dt,t,ctx){
-    let abre=0,venia=0,encabrita=0,fuerza=.6,ritmo=7,vuela=0,mirar=0;
+    let planeo=0,picado=0,galope=1,abre=0,venia=0,encabrita=0,fuerza=.6,ritmo=7,vuela=0,mirar=0;
     if(o.modo==='montado'){
       o.pos.copy(p);o.giro=mago.raiz.rotation.y;
       const v=ctx.rapidez;
-      abre=1;vuela=1;ritmo=v>14?6:8.5;fuerza=v>14?.34:.62;
+      if(dt)o.sube=amortiguar(o.sube??0,(p.y-(o.antesY??p.y))/dt,4,dt);
+      o.antesY=p.y;o.crucero=((o.crucero??0)+dt)%6.4;
+      abre=1;vuela=1;
+      // Aletazos lentos y enormes para subir o arrancar; en crucero alterna con planeos y al bajar recoge las alas.
+      picado=Math.max(0,Math.min(1,(-o.sube-3)/7));
+      planeo=v>7&&o.sube<1.5&&(o.crucero>3.8||picado>.2)?1:0;
+      fuerza=planeo?.07:o.sube>1.5?.95:.8;ritmo=planeo?2.6:o.sube>1.5?6.6:5.4;galope=planeo?.25:1;
       const s=Math.sin(o.aleteo);
       o.raiz.rotation.order='YXZ';
       o.raiz.rotation.z=mago.raiz.rotation.z*1.5;
       o.aleteo+=dt*ritmo;
-      if(s>0&&Math.sin(o.aleteo)<=0)audio.aleteo(.35);
+      if(!planeo&&s>0&&Math.sin(o.aleteo)<=0)audio.aleteo(.5);
     }else if(o.modo==='viene'){
       // Llega volando, frena y pisa junto a quien lo llamó.
-      const lado=piloto.vista.giro+1.1,q=new V(p.x-Math.sin(lado)*3,0,p.z-Math.cos(lado)*3);
+      const lado=piloto.vista.giro+1.1,q=new V(p.x-Math.sin(lado)*3.6,0,p.z-Math.cos(lado)*3.6);
       const d=dist(o.pos,q),v=Math.min(24,3+d*1.1)*dt;
       if(d>.4){o.pos.x+=(q.x-o.pos.x)/d*Math.min(d,v);o.pos.z+=(q.z-o.pos.z)/d*Math.min(d,v);mirarA(o,q,dt,4);}
       const alto=Math.max(suelo(o.pos.x,o.pos.z),p.y)+Math.min(17,Math.max(0,d-1)*.8);
       o.pos.y=amortiguar(o.pos.y,alto,3,dt);
-      abre=1;vuela=Math.min(1,d/5);o.aleteo+=dt*8;
+      abre=1;vuela=Math.min(1,d/5);fuerza=d<9?.95:.75;o.aleteo+=dt*(d<9?8:5.6);
       if(d<.8&&o.pos.y<Math.max(suelo(o.pos.x,o.pos.z),p.y)+.4){
         o.modo='ronda';o.casa.set(o.pos.x,0,o.pos.z);o.pausa=12;o.regresa=60;informar('Céfiro está aquí');
       }
@@ -297,7 +321,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
       }else{
         pasear(o,dt,6,1.25);
         o.sacude=(o.sacude??9)-dt;
-        if(o.sacude<0){abre=.75;o.aleteo+=dt*8;fuerza=.4;if(o.sacude<-1.6)o.sacude=azar(9,18);}
+        if(o.sacude<0){abre=1;o.aleteo+=dt*5;fuerza=.55;if(o.sacude<-2.8)o.sacude=azar(9,18);}
         if(o.regresa>0&&(o.regresa-=dt)<=0&&d>30){o.casa.set(habitantes.hipogrifo.x,0,habitantes.hipogrifo.z);o.pos.set(o.casa.x,0,o.casa.z);}
       }
       if(o.pausa>0&&o.modo!=='responde')o.pausa-=dt;
@@ -306,20 +330,24 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     o.abre=amortiguar(o.abre,abre,5,dt);o.venia=amortiguar(o.venia,venia,4,dt);
     o.encabrita=amortiguar(o.encabrita,encabrita,5,dt);o.vuela=amortiguar(o.vuela,vuela,5,dt);
     o.mira=amortiguar(o.mira??0,mirar,4,dt);
-    o.paso+=dt*(2+o.vel*2.6);
-    return ()=>andar.hipogrifo(o.h,t,{paso:o.paso,marcha:Math.min(1,o.vel/1.4),abre:o.abre,aleteo:o.aleteo,fuerza,venia:o.venia,encabrita:o.encabrita,vuela:o.vuela,mirar:o.mira});
+    o.fuerza=amortiguar(o.fuerza??fuerza,fuerza,3.2,dt);o.planeo=amortiguar(o.planeo??0,planeo,3,dt);
+    o.picado=amortiguar(o.picado??0,picado,3,dt);o.galope=amortiguar(o.galope??1,galope,2.5,dt);
+    o.paso+=dt*(2+o.vel*2.1);
+    // El jinete sube y baja con el lomo.
+    if(o.modo==='montado')mago.sentar(asiento+porte*andar.vaiven(o.aleteo,o.fuerza,o.vuela));
+    return ()=>andar.hipogrifo(o.h,t,{paso:o.paso,marcha:Math.min(1,o.vel/1.4),abre:o.abre,aleteo:o.aleteo,fuerza:o.fuerza,planeo:o.planeo,picado:o.picado,galope:o.galope,venia:o.venia,encabrita:o.encabrita,vuela:o.vuela,mirar:o.mira});
   }
   function arana(o,dt,t,ctx){
     const d=dist(o.pos,p),guardian=centauros.find(q=>q.modo==='carga'&&dist(q.pos,o.pos)<5);
     if(guardian&&o.susto<=0){o.susto=5;o.meta=null;}
     if(ctx.alarma>.5&&o.susto<=0)o.susto=2;
-    o.susto=Math.max(0,o.susto-dt);o.enfria=Math.max(0,(o.enfria??0)-dt);
+    o.susto=Math.max(0,o.susto-dt);if(!o.susto)o.amenazador=null;o.enfria=Math.max(0,(o.enfria??0)-dt);
     let modo=conductaArana(d,{vuelo:ctx.vuelo,altura:Math.abs(p.y-o.pos.y),susto:o.susto});
     if(!ctx.jugando||dist(o.pos,o.casa)>19&&modo==='caza')modo='ronda';
     let amenaza=0,encoge=0,rapidez=0;
     if(modo==='huida'){
       if(ctx.alarma>.5){o.meta=null;encoge=1;}
-      else if(!o.meta){const q=guardian?.pos??p,a=Math.atan2(o.pos.x-q.x,o.pos.z-q.z)+azar(-.7,.7);o.meta=new V(o.pos.x+Math.sin(a)*8,0,o.pos.z+Math.cos(a)*8);}
+      else if(!o.meta){const q=guardian?.pos??o.amenazador??p,a=Math.atan2(o.pos.x-q.x,o.pos.z-q.z)+azar(-.7,.7);o.meta=new V(o.pos.x+Math.sin(a)*8,0,o.pos.z+Math.cos(a)*8);}
       rapidez=encoge?0:5.4;caminar(o,dt,rapidez,9);
     }else if(modo==='caza'||modo==='salto'){
       peligro=Math.max(peligro,modo==='salto'?2:1);
@@ -350,7 +378,10 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     const intrusa=o.pausa>0?null:aranas.find(a=>a.susto<=0&&(peligro&&dist(a.pos,p)<12&&dist(a.pos,o.pos)<34||o.celo<0&&dist(a.pos,o.pos)<17));
     if(intrusa||o.modo==='carga'){
       if(intrusa){o.presa=intrusa;if(o.modo!=='carga'&&d<30)audio.cuerno();}
-      o.modo='carga';o.meta=o.presa.pos.clone();carga=1;caminar(o,dt,7.5,5);
+      o.modo='carga';o.meta=o.presa.pos.clone();o.tiro=Math.max(0,(o.tiro??0)-dt);carga=o.tiro>0?.2:1;
+      const cerca=dist(o.pos,o.presa.pos)<10;
+      if(cerca){o.meta=null;caminar(o,dt,0);mirarA(o,o.presa.pos,dt,5);if((o.carga??0)>.93)flechar(o,o.presa);}
+      else caminar(o,dt,7.5,5);
       o.limite=(o.limite??5)-dt;
       if(o.presa.susto>0||o.limite<0){o.modo='ronda';o.meta=null;o.limite=5;o.celo=azar(22,45);}
     }else if(d<6&&!ctx.vuelo&&Math.abs(p.y-o.pos.y)<3){
@@ -447,7 +478,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     get puedeLlamar(){return estado.vinculo===2&&!!cefiro.raiz&&cefiro.modo==='ronda';},
     usar(){if(!accion)return false;const a=accion;accion=null;a.fn();return true;},
     hechizo,
-    montar(){cefiro.modo='montado';cefiro.meta=null;mago.sentar(.72);mago.expresar('alegria',2);},
+    montar(){cefiro.modo='montado';cefiro.meta=null;cefiro.antesY=null;mago.sentar(asiento);mago.expresar('alegria',2);},
     desmontar(){
       if(cefiro.modo!=='montado')return;
       mago.sentar(0);cefiro.modo='ronda';cefiro.pausa=5;cefiro.regresa=60;
@@ -473,6 +504,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
       peligro=0;enfriar=Math.max(0,enfriar-dt);protegido=Math.max(0,protegido-dt);
       let cerca=99;accion=null;
       ctx.ofrecer=(d,texto,fn)=>{if(ctx.jugando&&!ctx.vuelo&&d<cerca){cerca=d;accion={texto,fn};}};
+      volarFlecha(dt);
       dragon.actualizar(dt,t,ctx.jugando,ctx.vuelo,protegido>0);
       ctx.alarma=dragon.estado==='pasada'?dragon.cerca:0;
       for(const o of lista){

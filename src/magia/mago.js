@@ -75,7 +75,9 @@ export function sinQuemar(m,tope=.9){
   return m;
 }
 const fotos=new URL('../../assets/magia/personajes/heroe/',import.meta.url).href;
-export async function textura(nombre){
+const cargadas={};
+export const textura=nombre=>cargadas[nombre]??=leerTextura(nombre);
+async function leerTextura(nombre){
   const t=await new T.TextureLoader().loadAsync(fotos+nombre+'.webp');
   t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }

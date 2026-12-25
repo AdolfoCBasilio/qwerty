@@ -49,11 +49,11 @@ test('el aspecto guardado siempre es válido',()=>{
 });
 test('los modelos están completos y son ligeros',()=>{
   let total=0;
-  for(const n of ['heroe','dragon','hipogrifo','centauro','arana','lechuza','fogoncillo','ciervo',...['alumno','bruno','alumna','lia','maestro','maestra','dama','caballero'].map(n=>'gente/'+n)]){
+  for(const n of ['heroe','dragon','hipogrifo','centauro','arana','mandragora','lechuza','fogoncillo','ciervo',...['alumno','bruno','alumna','lia','maestro','maestra','dama','caballero'].map(n=>'gente/'+n)]){
     const b=readFileSync(new URL(`../assets/magia/personajes/${n}.glb`,import.meta.url));total+=b.length;
     assert.equal(b.toString('ascii',0,4),'glTF');
     const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
     assert.ok(j.skins?.length&&j.meshes.length,n);
   }
-  assert.ok(total<13.5e6);
+  assert.ok(total<17.6e6);
 });

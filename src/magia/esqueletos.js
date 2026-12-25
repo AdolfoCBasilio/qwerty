@@ -2,12 +2,15 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 
+// Las criaturas con acabado propio visten sus materiales al llegar.
+const vestidas=new Set(['hipogrifo','dragon','centauro','arana','mandragora']);
+
 const cargados=new Map();
 // Cada especie se descarga una vez. Las copias comparten geometría y materiales.
 export function cargarEspecie(nombre){
   if(!cargados.has(nombre)){
     const url=new URL('../../assets/magia/personajes/'+nombre+'.glb',import.meta.url);
-    const pedido=new GLTFLoader().loadAsync(url.href).then(({scene})=>scene);
+    const pedido=new GLTFLoader().loadAsync(url.href).then(async ({scene})=>vestidas.has(nombre)?(await import('./acabados.js')).vestir(scene):scene);
     pedido.catch(()=>cargados.delete(nombre));
     cargados.set(nombre,pedido);
   }

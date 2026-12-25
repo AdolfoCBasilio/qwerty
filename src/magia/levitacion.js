@@ -1,12 +1,14 @@
 import * as T from 'three';
 import {objetivoMagico,despejado} from './magiaActiva.js';
 import {suelo,agua} from './terreno.js';
+import {cargarEspecie,ejemplar,amortiguar} from './esqueletos.js';
+import {mandragora} from './andares.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function levitacion(scene,audio){
   const objetos=[],vector=new T.Vector3();
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.79});
-  function modelo(planta){
+  function modelo(){
     const partes=[];
     function pieza(geo,color,x,y,z,angulo=0){
       geo.rotateZ(angulo);geo.translate(x,y,z);
@@ -15,42 +17,57 @@ export function levitacion(scene,audio){
       geo.setAttribute('color',new T.BufferAttribute(datos,3));
       partes.push(geo);
     }
-    function oval(c,x,y,z,w,h,d,a){
-      pieza(new T.SphereGeometry(1,10,7).scale(w,h,d),c,x,y,z,a);
-    }
-    if(planta){
-      oval('#bf8149',0,0,0,.24,.31,.19);
-      oval('#713627',0,-.08,.18,.085,.105,.035);
-      for(const s of [-1,1]){
-        oval('#301925',s*.095,.067,.18,.036,.029,.02);
-        oval('#9b623e',s*.12,.13,.15,.09,.019,.027,s*.33);
-        oval('#b47543',s*.26,0,0,.055,.18,.05,-s*.9);
-        oval('#a26338',s*.09,-.31,0,.062,.21,.07,s*.23);
-      }
-      for(let i=-2;i<=2;i++)oval(i%2?'#449132':'#9aae29',i*.13,.43-Math.abs(i)*.056,0,.095,.32,.065,-i*.54);
-    }else{
-      pieza(new T.BoxGeometry(.79,.74,.79),'#9f5d34',0,0,0);
-      for(const s of [-1,1]){
-        pieza(new T.BoxGeometry(.85,.073,.85),'#553322',0,s*.32,0);
-        pieza(new T.BoxGeometry(.1,.86,.83),'#e1a452',0,0,0,s*.79);
-        pieza(new T.BoxGeometry(.1,.77,.85),'#57342b',s*.34,0,0);
-      }
+    pieza(new T.BoxGeometry(.79,.74,.79),'#9f5d34',0,0,0);
+    for(const s of [-1,1]){
+      pieza(new T.BoxGeometry(.85,.073,.85),'#553322',0,s*.32,0);
+      pieza(new T.BoxGeometry(.1,.86,.83),'#e1a452',0,0,0,s*.79);
+      pieza(new T.BoxGeometry(.1,.77,.85),'#57342b',s*.34,0,0);
     }
     return mergeGeometries(partes);
   }
-  const raiz=modelo(true),caja=modelo(false);
+  const caja=modelo();
   function agregar(x,y,z,planta=false){
-    const o=new T.Mesh(planta?raiz:caja,material);
+    const o=planta?new T.Group():new T.Mesh(caja,material);
     o.position.set(x,y,z);o.userData={planta,plantada:planta};
     objetos.push(o);scene.add(o);
   }
   for(const [x,z] of [[-2.8,15],[3,18],[0,32],[46,14],[56,-29],[5,6]])agregar(x,.38,z);
-  const maceta=new T.CylinderGeometry(.38,.25,.53,14);
-  const barro=new T.MeshStandardMaterial({color:'#b75a38'});
+  // Maceta torneada: pie, panza, cuello y labio grueso, con tierra suelta adentro.
+  const perfil=[[0,0],[.25,0],[.265,.03],[.3,.16],[.345,.33],[.355,.4],[.35,.415],[.415,.425],[.43,.45],[.43,.52],[.415,.545],[.375,.545],[.365,.52],[.36,.4]];
+  const maceta=new T.LatheGeometry(perfil.map(([x,y])=>new T.Vector2(x,y)),28);
+  const barro=new T.MeshStandardMaterial({color:'#a9583a',roughness:.88});
+  const tierra=new T.SphereGeometry(.365,22,8,0,Math.PI*2,0,Math.PI/2),pt=tierra.attributes.position;
+  for(let i=0;i<pt.count;i++){const x=pt.getX(i),z=pt.getZ(i);pt.setY(i,pt.getY(i)*.16+.018*Math.sin(x*31)*Math.cos(z*27));}
+  tierra.computeVertexNormals();
+  const humus=new T.MeshStandardMaterial({color:'#3a261b',roughness:1});
   for(const x of [35,43,51])for(const z of [-3,-12]){
     const tiesto=new T.Mesh(maceta,barro);
-    tiesto.position.set(x+1.1,.27,z);scene.add(tiesto);
+    tiesto.position.set(x+1.1,.005,z);tiesto.castShadow=tiesto.receiveShadow=true;scene.add(tiesto);
+    const suelta=new T.Mesh(tierra,humus);suelta.position.y=.47;suelta.receiveShadow=true;tiesto.add(suelta);
     agregar(x+1.1,.53,z,true);
+  }
+  const plantas=objetos.filter(o=>o.userData.planta);
+  let pedidas=false;
+  // Las mandrágoras se descargan al acercarse al invernadero y solo se mueven si están a la vista.
+  function animar(p,t,dt){
+    for(const [i,o] of plantas.entries()){
+      const d=o.position.distanceTo(p),u=o.userData;
+      if(!pedidas&&d<60){
+        pedidas=true;
+        cargarEspecie('mandragora').then(m=>plantas.forEach((q,k)=>{
+          const e=ejemplar(m,1.4,.2);q.userData.h=e.h;q.add(e.raiz);
+          e.raiz.scale.setScalar(.94+.05*(k%3));e.raiz.rotation.y=.5*Math.sin(k*2.3);
+          e.raiz.traverse(x=>{if(x.isMesh)x.castShadow=true;});
+        })).catch(()=>{pedidas=false;});
+      }
+      o.visible=d<48;
+      if(!u.h||d>30)continue;
+      u.hundida=amortiguar(u.hundida??1,u.plantada?1:0,7,dt);
+      // Grita fuerte al salir y, mientras cuelga en el aire, no deja de quejarse.
+      u.grito=u.grita>0?1:amortiguar(u.grito??0,o===sujeto?.45:0,1.6,dt);
+      u.grita=Math.max(0,(u.grita??0)-dt);
+      mandragora(u.h,t+i*1.7,{grito:u.grito,plantada:u.hundida});
+    }
   }
   const aro=new T.Mesh(new T.TorusGeometry(.55,.022,6,32),new T.MeshBasicMaterial({color:0x8ffaff}));
   aro.rotation.x=Math.PI/2;scene.add(aro);
@@ -70,11 +87,12 @@ export function levitacion(scene,audio){
     const o=objetivoMagico(p,vista.giro,objetos,vista.elevacion,muros);
     if(!o||!despejado(p,o.position,muros))return '';
     sujeto=o;
-    if(o.userData.plantada){o.userData.plantada=false;audio.grito();}
+    if(o.userData.plantada){o.userData.plantada=false;o.userData.grita=2.6;audio.grito();}
     audio.encantar(2);
     return o.userData.planta?'¡Mandrágora arrancada!':'Caja levitando';
   }
   function actualizar(p,vista,muros,activo,t,dt){
+    animar(p,t,dt);
     objetivo=activo&&!sujeto?objetivoMagico(p,vista.giro,objetos,vista.elevacion,muros):null;
     const o=sujeto||objetivo;
     aro.visible=!!o&&despejado(p,o.position,muros);
@@ -90,7 +108,7 @@ export function levitacion(scene,audio){
       vector.set(x,Math.max(suelo(x,z,p.y)+.53,p.y+1.48-2*Math.sin(vista.elevacion)+.07*Math.sin(t*4)),z);
       if(despejado(o.position,vector,muros))o.position.lerp(vector,1-Math.exp(-9*dt));
       if(o.position.distanceTo(p)>7){soltar();return '';}
-      o.rotation.y=vista.giro;
+      o.rotation.y=vista.giro+(o.userData.planta?.35*Math.sin(t*.9):0);
     }
     aro.position.copy(o.position);aro.position.y-=.31;
     return sujeto?'Camina y mira para mover · Lanza para soltar':aro.visible?'Lanza para '+(o.userData.plantada?'arrancar la mandrágora':'levantar'):'';

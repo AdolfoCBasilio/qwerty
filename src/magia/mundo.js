@@ -424,7 +424,7 @@ function cuadro(ms){
   cam.getWorldDirection(dir);
   cam.position.copy(p);cam.position.y+=2;
   // Sobre el hipogrifo la cámara retrocede para que quepan las alas.
-  alejar=T.MathUtils.damp(alejar,criaturas.montado?1:vuelo?.08+.22*movimiento.velocidad:0,3,dt);
+  alejar=T.MathUtils.damp(alejar,criaturas.montado?1.8:vuelo?.08+.22*movimiento.velocidad:0,3,dt);
   const campoVista=65+(vuelo?7*movimiento.velocidad:0);
   if(Math.abs(cam.fov-campoVista)>.05){cam.fov=T.MathUtils.damp(cam.fov,campoVista,3,dt);cam.updateProjectionMatrix();}
   cam.position.y+=alejar*1.1;

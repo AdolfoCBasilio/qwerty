@@ -1,5 +1,5 @@
 // Portada de carga de Mundo mágico: aparece al instante, mide la descarga real y abre paso al juego.
-const total=66,minimo=2600;
+const total=67,minimo=2600;
 const raiz=document.createElement('div');raiz.id='espera';raiz.setAttribute('role','status');raiz.setAttribute('aria-label','Mundo mágico está cargando');
 const letras=p=>`<span>${[...p].map((c,i)=>`<i style="--i:${i+(p==='MÁGICO'?5:0)}">${c}</i>`).join('')}</span>`;
 raiz.innerHTML=`<style>
