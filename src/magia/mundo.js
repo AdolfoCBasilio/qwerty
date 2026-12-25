@@ -134,7 +134,7 @@ function cambiar(activo){
   piloto.limpiar();menu.hidden=activo;entrar.textContent='Continuar';
 }
 const captura=movil
-  ?controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,inicio})
+  ?controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,llamar:()=>criaturas.llamar(),inicio})
   :crearCaptura(canvas,cambiar,informar);
 function pausar(){if(movil)captura.pausar();else document.exitPointerLock();}
 function jugar(){if(deporte&&campo.fin)return;audio.iniciar();captura.solicitar();}
@@ -150,12 +150,6 @@ function comenzar(tipo){
   deporte=tipo;vuelo=true;impulso=ritmo=0;
   campo.iniciar(tipo);
   jugar();
-}
-for(const [tipo,nombre] of [['circuito','Circuito de vuelo'],['tiros','Quidditch · Tiros']]){
-  const boton=document.createElement('button');
-  boton.id=tipo;boton.textContent=nombre;
-  boton.onclick=()=>comenzar(tipo);
-  menu.insertBefore(boton,menu.querySelector('a'));
 }
 campo.repetir.onclick=()=>comenzar(deporte);
 campo.salir.onclick=()=>{

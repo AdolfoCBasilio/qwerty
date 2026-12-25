@@ -1,6 +1,6 @@
 import {instalarMira} from './gestos.js';
 // Cada dedo conserva su propia acción al cruzar otras zonas de la pantalla.
-export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,inicio}){
+export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,llamar,inicio}){
   const css=document.createElement('link');
   css.rel='stylesheet';
   css.href=new URL('./tactil.css',import.meta.url);
@@ -14,6 +14,7 @@ export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,ini
     <div class="palanca" aria-label="Moverse"><div></div></div>
     <div class="acciones"><button class="montar">Escoba</button>
       <button class="subir">Saltar</button><button class="bajar">Bajar</button>
+      <button class="cefiro" aria-label="Llamar a Céfiro">🦅 Céfiro</button>
       <button class="lanzar">Lanzar</button></div>`;
   hud.append(panel);
   const el=nombre=>panel.querySelector('.'+nombre);
@@ -77,6 +78,7 @@ export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,ini
   }
   el('lanzar').onclick=conjurar;
   el('montar').onclick=montar;
+  el('cefiro').onclick=llamar;
   el('pausa').onclick=()=>activar(false);
   patio.onclick=()=>{inicio();activar(true);};
   addEventListener('resize',limpiar);
@@ -93,6 +95,7 @@ export function controlesTactiles({canvas,hud,piloto,cambiar,conjurar,montar,ini
     el('montar').textContent=deporte?(recarga?'⚡ '+recarga+' s':'Impulso'):vuelo?(aterrizar?'Cancelar':'Aterrizar'):'Escoba';
     el('subir').textContent=vuelo?'Subir':'Saltar';
     el('bajar').hidden=!vuelo;
+    el('cefiro').hidden=vuelo||!!deporte;
   }
   return {activa:()=>!panel.hidden,solicitar:()=>activar(true),pausar:()=>activar(false),actualizar};
 }

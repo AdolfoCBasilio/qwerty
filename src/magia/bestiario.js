@@ -65,8 +65,8 @@ export function pasada(u,centro,angulo,r={}){
   const s=(u*2-1)*245,sen=Math.sin(angulo),cos=Math.cos(angulo),curva=26*Math.sin(u*Math.PI*2);
   r.x=centro.x+sen*s+cos*curva;r.z=centro.z+cos*s-sen*curva;
   const cerca=Math.exp(-((s/92)**2));
-  const torres=Math.exp(-((Math.hypot(r.x,r.z+8)/52)**4))*66;
-  r.y=Math.max(98-(98-Math.max(34,centro.y+26))*cerca,torres);
+  const torres=Math.exp(-((Math.hypot(r.x,r.z+8)/52)**4))*88;
+  r.y=Math.max(98-(98-Math.max(56,centro.y+48))*cerca,torres);
   return r;
 }
 export function guardia(t,r={}){

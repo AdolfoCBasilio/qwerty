@@ -190,7 +190,8 @@ export function dragon(h,t,{fase=0,fuerza=.5,boca=0,mirarX=0,mirarY=0,frena=0}){
   g(h,'raiz',-.45*frena);
   for(let i=1;i<=3;i++)g(h,'cuello'+i,.02*sin(fase-i*.5)+mirarX*.27+.12*frena,mirarY*.27+.05*sin(t*.6-i*.5));
   g(h,'cabeza',mirarX*.2+.25*frena-.12*boca,mirarY*.2+.06*sin(t*.5));
-  g(h,'mandibula',.62*boca);
+  g(h,'mandibula',.035+.68*boca+.02*sin(t*1.3)*(1-boca));
+  h.garganta.scale.setScalar(max(.001,(boca-.25)/.75*(1+.12*sin(t*31))));
   for(let i=1;i<=5;i++)g(h,'cola'+i,.045*sin(fase-i*.7)+.09*frena,.12*sin(t*1.1-i*.75));
 }
 // Plantada solo asoma la frente; al arrancarla patalea, manotea y grita.

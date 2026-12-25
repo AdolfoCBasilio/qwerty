@@ -486,8 +486,12 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
       cefiro.casa.set(cefiro.pos.x,0,cefiro.pos.z);
     },
     llamar(){
-      if(estado.vinculo<2)return informar('Primero gánate la confianza de Céfiro en el claro del bosque');
-      if(cefiro.modo!=='ronda'||!cefiro.raiz)return;
+      if(!cefiro.raiz)return informar('Céfiro está por llegar…');
+      if(estado.vinculo<2){
+        marcarDestino(cefiro.marca);audio.silbido();
+        return informar('🦅 Aún no te conoce · Sigue la flecha y acércate caminando');
+      }
+      if(cefiro.modo!=='ronda')return informar(cefiro.modo==='viene'?'Céfiro ya viene en camino':'Céfiro está contigo');
       if(cefiro.pos.distanceTo(p)>90)cefiro.pos.set(p.x-50,30,p.z-40);
       cefiro.modo='viene';cefiro.susto=0;audio.silbido();informar('Silbas… Céfiro viene en camino');
     },

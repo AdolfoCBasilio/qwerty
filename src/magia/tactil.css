@@ -36,6 +36,7 @@
 #magia.movil .acciones .lanzar{grid-column:2;grid-row:2;width:72px;height:72px;color:#281631;background:#ffda94}
 #magia.movil .acciones .subir{grid-column:1;grid-row:2}
 #magia.movil .acciones .bajar{grid-column:1;grid-row:1}
+#magia.movil .acciones .cefiro{grid-column:1;grid-row:1;background:#2c4a6be8;white-space:nowrap}
 #magia.movil .acciones .montar{grid-column:2;grid-row:1}
 @media(orientation:landscape){
   #magia.movil.jugando footer{max-width:calc(100vw - 310px - var(--izq) - var(--der))}

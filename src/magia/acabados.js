@@ -125,7 +125,7 @@ function mirada(m,rasgada=false,fuego=0){
   m.onBeforeCompile=s=>{
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   {float r=vUv.y,a=vUv.x*6.2832;
-  float pupila=${rasgada?'max(abs(sin(a))*r*3.6,abs(cos(a))*r*.95)':'r*1.9'};
+  float pupila=${rasgada?'.33*(abs(sin(a))*r/.085+pow(cos(a)*r/.44,2.))':'r*1.9'};
   float fibra=.72+.28*sin(a*23.+sin(a*7.)*2.)*sin(a*41.);
   float iris=1.-smoothstep(.40,.46,r);
   vec3 c=diffuseColor.rgb*fibra*mix(1.35,.55,smoothstep(.12,.42,r));
@@ -163,7 +163,7 @@ const RECETAS={
   Pico:()=>tallar(base({roughness:.32}),{canal:'b',fr:[3,5],hondo:.0016,tinta:.2}),
   Casco:()=>tallar(base({roughness:.5}),{canal:'r',fr:[4,9],hondo:.002,tinta:.3}),
   Garra:()=>tallar(base({roughness:.5}),{canal:'g',fr:[7,7],hondo:.005,tinta:.45}),
-  Escamas:()=>tallar(base({roughness:.62,metalness:.05}),{canal:'g',fr:[.8,.8],hondo:.026,tinta:.42,grano:.35,vello:.12}),
+  Escamas:()=>tallar(base({roughness:.58,metalness:.05}),{canal:'g',fr:[1.5,1.5],hondo:.017,tinta:.40,grano:.35,vello:.12}),
   Cuerno:()=>tallar(base({roughness:.48}),{canal:'r',fr:[.8,3.2],hondo:.012,tinta:.4,grano:.2}),
   Membrana:()=>{
     // La orilla de la vela se recorta con ruido para que se vea rasgada, no serruchada.
@@ -182,7 +182,7 @@ const RECETAS={
   Metal:()=>base({roughness:.34,metalness:.75}),
   Madera:()=>tallar(base({roughness:.6}),{canal:'r',fr:[9,2],hondo:.002,tinta:.35}),
   Ojos:()=>mirada(base({roughness:.12})),
-  Rasgados:()=>mirada(base({roughness:.12}),true,.9),
+  Rasgados:()=>mirada(base({roughness:.12}),true,1.9),
   Gotas:()=>gota(base({roughness:.1})),
   Brasa:()=>{const m=base({roughness:.4,toneMapped:false});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','  outgoingLight=vColor.rgb*1.35;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>'brasa';return m;}
 };
