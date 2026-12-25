@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {terreno,senda,agua} from './terreno.js';
+import {terreno,senda,agua,enGuarida} from './terreno.js';
 import {serrania,tierras,borde} from './paisaje.js';
 
 const enCampo=(x,z)=>((x-48)/23)**2+((z-57)/28)**2<1.15;
@@ -36,7 +36,9 @@ export function rocas(scene,muros,ruido,azar){
   const listas=[[],[],[]],o=new T.Object3D();
   function poner(x,y,z,w,h,d,solida){
     o.position.set(x,y,z);o.rotation.set((azar()-.5)*.35,azar()*6.28,(azar()-.5)*.35);o.scale.set(w,h,d);o.updateMatrix();
-    listas[Math.floor(azar()*3)].push(o.matrix.clone());
+    const cual=Math.floor(azar()*3);
+    if(enGuarida(x,z))return;
+    listas[cual].push(o.matrix.clone());
     if(solida)muros.push({x,z,w:w*.62,d:d*.62,base:y-h,alto:y+h*.72});
   }
   // Risco bajo el castillo y las orillas del lago.

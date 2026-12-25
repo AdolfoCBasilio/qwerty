@@ -194,6 +194,8 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
       });
       return true;
     }
+    const lomo=dragon.apuntado(p,piloto.vista.giro);
+    if(lomo){disparar(()=>lomo,()=>dragon.molestar());return true;}
     const amigo=apuntada(centauros,9);
     if(amigo&&fijo){informar(amigo.nombre.split(',')[0]+': «Baja la varita. Aquí somos aliados»');amigo.pausa=3;return true;}
     return false;
@@ -238,7 +240,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
     anotar({centauro:1});
     mostrar(o.nombre.split(',')[0]+', guardián del bosque',aranas.some(a=>dist(a.pos,o.pos)<24)
       ?'Mantente en el sendero: las arañas de luna cazan entre los árboles. Si se acercan, apunta y lanza cualquier hechizo. Yo cubro tu espalda.'
-      :'El bosque está en calma. Umbraz vuela sobre las cumbres; no cruces su territorio si quieres conservar la túnica.',[]);
+      :'El bosque está en calma. Umbraz duerme en el prado del sur. No lo toques con tu magia ni vueles por las orillas del mapa. Si despierta, corre al castillo.',[]);
   }
   let guia=null;
   function pedirAyuda(o){
@@ -262,9 +264,11 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
 
   // --- Cada especie, cuadro a cuadro
   let accion=null,empuje=new V(),enfriar=0,peligro=0,llamado=false;
-  const dragon=crearDragon({escena,p,audio,mancha,informar,alFuego(x,z){
+  const dragon=crearDragon({escena,p,audio,muros,mancha,informar,alFuego(x,z){
     if(enfriar>0)return;
-    enfriar=2.2;empuje.set(x*26,-2,z*26);mago.herir();informar('¡Demasiado cerca! Vuelve hacia el castillo');
+    enfriar=2.2;empuje.set(x*26,-2,z*26);mago.herir();informar('🔥 ¡Te alcanzó el fuego! Refúgiate en el castillo');
+  },alMorder(x,z){
+    empuje.set(x*30,0,z*30);mago.herir();informar('🐉 ¡Te alcanzó! Corre hacia el castillo');
   }});
   const asiento=.90+1.64*(porte-1);
   function hipogrifo(o,dt,t,ctx){
@@ -309,7 +313,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
         o.meta=new V(o.pos.x+Math.sin(a)*6,0,o.pos.z+Math.cos(a)*6);
       }else if(o.susto>0){
         o.susto-=dt;abre=1;encabrita=o.susto>1.5?1:0;o.aleteo+=dt*9;caminar(o,dt,encabrita?0:5);
-      }else if(ctx.alarma>.35){
+      }else if(ctx.alarma>.35&&trato!=='montar'){
         // Con el dragón encima abre las alas y lo sigue con la vista.
         caminar(o,dt,0);mirarA(o,dragon.pos,dt,2);abre=.9;encabrita=.25+.2*Math.sin(t*2);o.aleteo+=dt*3;fuerza=.2;
       }else if(trato!=='libre'){
@@ -510,7 +514,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
       ctx.ofrecer=(d,texto,fn)=>{if(ctx.jugando&&!ctx.vuelo&&d<cerca){cerca=d;accion={texto,fn};}};
       volarFlecha(dt);
       dragon.actualizar(dt,t,ctx.jugando,ctx.vuelo,protegido>0);
-      ctx.alarma=dragon.estado==='pasada'?dragon.cerca:0;
+      ctx.alarma=dragon.despierto?dragon.cerca:0;
       for(const o of lista){
         if(!o.raiz)continue;
         const lejos=dist(o.pos,p)>o.vista;
@@ -532,7 +536,7 @@ export function crearCriaturas({escena,p,piloto,muros,audio,movil,informar,mostr
       });
       moverRayos(dt);
       empuje.multiplyScalar(Math.exp(-6*dt));
-      mago.guardia(peligro>0||dragon.estado==='defensa');
+      mago.guardia(peligro>0||dragon.acecha);
     }
   };
 }

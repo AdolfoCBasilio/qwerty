@@ -1,10 +1,10 @@
 // Movimiento de cada especie a partir de sus huesos (todos en reposo miran al frente).
-import {Vector3,Quaternion} from 'three';
+import {Vector3,Quaternion,Matrix4,Euler} from 'three';
 const palma=new Vector3(),guia=new Vector3(),abajo=new Vector3(0,-1,0);
 // Tensar el arco: hacia dónde van el brazo y el antebrazo derechos vistos desde el pecho.
 const giro1=new Quaternion().setFromUnitVectors(new Vector3(-.26,-.964,-.048).normalize(),new Vector3(.19,.436,-.88).normalize());
 const giro2=new Quaternion().setFromUnitVectors(new Vector3(-.165,-.978,.127).normalize(),new Vector3(.263,.082,.961).normalize().applyQuaternion(giro1.clone().invert()));
-const L=[['I',1],['D',-1]],{sin,cos,max,PI}=Math;
+const L=[['I',1],['D',-1]],{sin,cos,max,abs,PI}=Math;
 const g=(h,n,x=0,y=0,z=0)=>h[n].rotation.set(x,y,z);
 
 function trote(h,paso,amp,dobla=1){
@@ -179,20 +179,61 @@ export function fogoncillo(h,t,{paso=0,marcha=0,saluda=0,susto=0}){
     g(h,'mano'+l,-.3-1.3*susto,0,s*.2*alza);
   }
 }
-export function dragon(h,t,{fase=0,fuerza=.5,boca=0,mirarX=0,mirarY=0,frena=0}){
+// --- Dragón: vuela, corre a cuatro patas sobre los nudillos de las alas y duerme enroscado.
+const marco=(a,b)=>{const x=a.clone().normalize(),z=x.clone().cross(b).normalize();return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x,z.clone().cross(x),z));};
+const lleva=(a,b,c,d)=>marco(c,d).multiply(marco(a,b).invert());
+// Hueso por hueso, hacia dónde apunta el ala plegada; en reposo el modelo la tiene extendida.
+function plegar(s,{brazo,antebrazo,garra,dedos,abanico}){
+  const v=(x,y,z)=>new Vector3(x*s,y,z),arriba=v(0,1,0);
+  const w1=lleva(v(2.55,.7,-.7),arriba,v(...brazo),arriba),w2=lleva(v(3,.2,1.75),arriba,v(...antebrazo),v(1,.2,0));
+  const w3=lleva(v(0,0,1),arriba,v(...garra),arriba),i=q=>q.clone().invert();
+  const d=[[9,-.6,-.6],[7.4,-.9,-5.4],[3.8,-1.05,-7.8],[-.5,-1.2,-8]].map((r,k)=>i(w3).multiply(lleva(v(...r),arriba,v(dedos[0]+.03*k,dedos[1]-abanico*k,dedos[2]),v(1,.15,0))));
+  return {w1,w2,ala1:w1,ala2:i(w1).multiply(w2),ala3:i(w2).multiply(w3),d};
+}
+const ALA=Object.fromEntries(L.map(([l,s])=>[l,{
+  corre:plegar(s,{brazo:[1.7,-.35,-1.45],antebrazo:[.35,-3.3,1.1],garra:[.1,-.12,1],dedos:[.12,.62,-1],abanico:.07}),
+  duerme:plegar(s,{brazo:[1.75,-.42,-1.7],antebrazo:[.75,-1.15,2.9],garra:[.25,-.05,1],dedos:[.1,.20,-1],abanico:.05})
+}]));
+const paso1=new Quaternion(),paso2=new Quaternion(),ejeX=new Vector3(1,0,0),vira=new Quaternion();
+const enMundo=(w,a,q)=>q.copy(w).invert().multiply(vira.setFromAxisAngle(ejeX,a)).multiply(w);
+const nidal=new Quaternion().setFromEuler(new Euler(.10,1.75,0,'YXZ'));
+export const alturaDragon={corre:3.42,duerme:1.42};
+export function dragon(h,t,{fase=0,fuerza=.5,boca=0,mirarX=0,mirarY=0,frena=0,tierra=0,duerme=0,paso=0,marcha=0}){
+  const V=1-tierra,D=tierra*duerme,C=tierra-D,m=(a,b,c)=>a*V+b*C+c*D;
+  const respira=sin(t*1.05);
   for(const [l,s] of L){
     g(h,'ala'+l+'1',-.1*cos(fase)-.25*frena,0,s*(sin(fase)*fuerza+.12));
     g(h,'ala'+l+'2',0,0,s*(sin(fase-.6)*fuerza*.62-.05));
     g(h,'ala'+l+'3',0,-s*.1*max(0,cos(fase))*fuerza,s*sin(fase-1.15)*fuerza*.7);
-    g(h,'pt'+l+'1',.95-.8*frena+.06*sin(t*1.1+s));g(h,'pt'+l+'2',.3);
+    for(let i=1;i<=4;i++)g(h,'dedo'+l+i);
+    if(tierra>.001){
+      const {corre,duerme:nido}=ALA[l],a=paso+(s>0?0:PI),sw=.42*sin(a)*marcha*(1-duerme),alza=.55*max(0,cos(a))*marcha*(1-duerme);
+      const mezcla=(n,q,extra)=>{paso1.copy(q(corre));if(extra)paso1.premultiply(extra);paso1.slerp(q(nido),duerme);h[n].quaternion.slerp(paso1,tierra);};
+      mezcla('ala'+l+'1',p=>p.ala1,vira.setFromAxisAngle(ejeX,-sw).clone());
+      mezcla('ala'+l+'2',p=>p.ala2,enMundo(corre.w1,-alza,paso2));
+      mezcla('ala'+l+'3',p=>p.ala3,enMundo(corre.w2,sw+alza*.8,paso2));
+      for(let i=1;i<=4;i++)mezcla('dedo'+l+i,p=>p.d[i-1]);
+    }
+    const b=paso+(s>0?PI:0)+.5;
+    g(h,'pt'+l+'1',m(.95-.8*frena+.06*sin(t*1.1+s),-.5*sin(b)*marcha,-1.15),0,s*.28*D);
+    g(h,'pt'+l+'2',m(.3,.6*max(0,cos(b))*marcha,.95));
   }
-  h.raiz.position.y=-sin(fase)*fuerza*.45;
-  g(h,'raiz',-.45*frena);
-  for(let i=1;i<=3;i++)g(h,'cuello'+i,.02*sin(fase-i*.5)+mirarX*.27+.12*frena,mirarY*.27+.05*sin(t*.6-i*.5));
-  g(h,'cabeza',mirarX*.2+.25*frena-.12*boca,mirarY*.2+.06*sin(t*.5));
-  g(h,'mandibula',.035+.68*boca+.02*sin(t*1.3)*(1-boca));
+  h.raiz.position.y=-sin(fase)*fuerza*.45*V+.1*abs(sin(paso))*marcha*C+.018*respira*D;
+  g(h,'raiz',-.45*frena*V,.05*sin(paso)*marcha*C,.045*sin(paso)*marcha*C);
+  h.pecho.scale.setScalar(1+.012*respira*D);
+  const lado=[.42,.46,.46],baja=[.70,.16,-.30],corre=[.34,.05,-.12];
+  for(let i=1;i<=3;i++)g(h,'cuello'+i,m(.02*sin(fase-i*.5)+mirarX*.27+.12*frena,corre[i-1]+mirarX*.27+.035*sin(paso*2-i*.6)*marcha,baja[i-1]+.006*respira),
+    m(mirarY*.27+.05*sin(t*.6-i*.5),mirarY*.3+.04*sin(paso-i*.5)*marcha,lado[i-1]));
+  g(h,'cabeza',m(mirarX*.2+.25*frena-.12*boca,mirarX*.2-.2-.16*boca,-.30),m(mirarY*.2+.06*sin(t*.5),mirarY*.25,.32),.12*D);
+  if(D>.001){
+    // Dormido apoya la quijada recta en el suelo, sin importar la curva del cuello.
+    paso1.copy(h.cuello1.quaternion).multiply(h.cuello2.quaternion).multiply(h.cuello3.quaternion).invert().multiply(nidal);
+    h.cabeza.quaternion.slerp(paso1,D);
+  }
+  g(h,'mandibula',(.035+.68*boca+.02*sin(t*1.3)*(1-boca))*(1-D));
   h.garganta.scale.setScalar(max(.001,(boca-.25)/.75*(1+.12*sin(t*31))));
-  for(let i=1;i<=5;i++)g(h,'cola'+i,.045*sin(fase-i*.7)+.09*frena,.12*sin(t*1.1-i*.75));
+  const cola=[-.10,-.05,.05,.06,.05];
+  for(let i=1;i<=5;i++)g(h,'cola'+i,m(.045*sin(fase-i*.7)+.09*frena,cola[i-1]*1.6+.02*sin(paso*2-i),cola[i-1]),m(.12*sin(t*1.1-i*.75),.10*sin(paso-i*.8)*(.4+marcha),-.46));
 }
 // Plantada solo asoma la frente; al arrancarla patalea, manotea y grita.
 export function mandragora(h,t,{grito=0,plantada=0}){

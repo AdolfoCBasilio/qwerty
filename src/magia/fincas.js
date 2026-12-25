@@ -1,6 +1,6 @@
 import {superficie} from './materiales.js';
 import * as T from 'three';
-import {terreno,agua,senda} from './terreno.js';
+import {terreno,agua,senda,enGuarida} from './terreno.js';
 import {vestirPrado} from './pasto.js';
 
 export function fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bola,mate,luz,oro,verde,madera,piedra,laton,borde,pizarra,vino,azar}){
@@ -150,6 +150,7 @@ export function fincas(scene,{pino,ruido,pieza,caja,muro,muros,cilindro,cono,bol
     // Los árboles detallados de la ribera ocupan el corredor del bosque.
     if(x>47&&x<79&&z<-43&&z>-78)continue;
     const h=5+azar()*11;
+    if(enGuarida(x,z))continue;
     pieza(cilindro,madera,x,y+h*.42,z,.14,h*.84,.14);
     pino(pieza,x,y,z,h,i);
     muros.push({x,z,w:.32,d:.32,base:y-1,alto:y+h});

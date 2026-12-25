@@ -32,8 +32,12 @@ export function terreno(x,z){
   const bosque=rampa((x-47)/7)*rampa((80-x)/6)*rampa((-z-41)/7)*rampa((z+79)/6)
     *rampa((Math.abs(x-56+(z+31)*6/31)-2.6)/3);
   const lomas=(.52+.27*Math.sin(x*.57+z*.17)+.21*Math.cos(z*.71-x*.14))*(ribera*.61+bosque*1.36);
-  return lomas-8*Math.max(lago,cauce,arroyo)+monte*(7+3*Math.sin(x*.31)+2*Math.cos(z*.3));
+  const alto=lomas-8*Math.max(lago,cauce,arroyo)+monte*(7+3*Math.sin(x*.31)+2*Math.cos(z*.3));
+  // El dragón aplanó su guarida de tanto dormir.
+  const nido=rampa((43-Math.hypot(x+4,z-96))/13)*rampa((x+27)/8),k=nido*nido*(3-2*nido);
+  return alto+(.35-alto)*k;
 }
+export const enGuarida=(x,z,r=36)=>Math.hypot(x+4,z-96)<r;
 export const enMirador=(x,z,y)=>y>=31.95&&Math.hypot(x+19,z+17)<7.1;
 export function suelo(x,z,y=0){
   if(enMirador(x,z,y))return 32;

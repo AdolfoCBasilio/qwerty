@@ -33,14 +33,23 @@ test('las arañas no persiguen a quien vuela y huyen con un hechizo',()=>{
   assert.equal(B.conductaArana(5,{vuelo:false,altura:0,susto:0}),'caza');
   assert.equal(B.conductaArana(1,{vuelo:false,altura:0,susto:3}),'huida');
 });
-test('el dragón cruza alto sobre las torres y defiende zonas alcanzables',()=>{
-  for(let a=0;a<6.28;a+=.4)for(let u=0;u<=1;u+=.02){
-    const r=B.pasada(u,{x:0,y:0,z:0},a);
-    assert.ok(Number.isFinite(r.y)&&r.y>25);
-    if(Math.hypot(r.x,r.z+8)<25)assert.ok(r.y>50);
-  }
+test('el dragón duerme hasta que lo molestan o alguien vuela por las orillas',()=>{
+  const e=B.siguienteEstado;
+  assert.equal(e('duerme',{}),'duerme');assert.equal(e('duerme',{extremo:true}),'duerme');assert.equal(e('duerme',{volando:true}),'duerme');
+  assert.equal(e('duerme',{volando:true,extremo:true}),'despierta');assert.equal(e('duerme',{molesto:true}),'despierta');
+  assert.equal(e('duerme',{molesto:true,salvo:true}),'duerme');
+  assert.equal(e('despierta',{listo:true}),'persigue');assert.equal(e('persigue',{}),'persigue');
+  assert.equal(e('persigue',{salvo:true}),'regresa');assert.equal(e('regresa',{}),'regresa');
+  assert.equal(e('regresa',{enCasa:true}),'duerme');assert.equal(e('regresa',{molesto:true}),'persigue');
   assert.ok(B.territorio<limite);
-  assert.ok(B.invade({x:0,y:30,z:-85}));assert.ok(!B.invade({x:0,y:30,z:0}));
+  assert.ok(B.invade({x:0,y:30,z:-85}));assert.ok(!B.invade({x:0,y:30,z:0}));assert.ok(!B.invade({x:0,y:4,z:-85},3));
+});
+test('se puede huir del dragón y el castillo es refugio',()=>{
+  assert.ok(B.pasoDragon>3.2&&B.pasoDragon<6.4&&B.vueloDragon<15);
+  assert.ok(B.aSalvo({x:0,z:19})&&B.aSalvo({x:0,z:-10})&&!B.aSalvo({x:0,z:45})&&!B.aSalvo(B.guarida));
+  for(let x=-90;x<=90;x+=7)for(let z=-90;z<=90;z+=7){const q=B.rodear({x,z});assert.ok(Number.isFinite(q.x+q.z)&&!B.aSalvo(q));}
+  assert.deepEqual(B.rodear({x:B.guarida.x,z:B.guarida.z}),{x:B.guarida.x,z:B.guarida.z});
+  assert.ok(B.librar(0,0)>70&&B.librar(0,90)<5);
 });
 test('el aspecto guardado siempre es válido',()=>{
   assert.deepEqual(validarAspecto({piel:99,pelo:2}),{...validarAspecto(),pelo:2});

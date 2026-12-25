@@ -296,7 +296,7 @@ def hipogrifo():
 # ---------------------------------------------------------------- Umbraz, el dragón
 def cara_dragon(f, rng):
     """Cabeza de Umbraz: cráneo ancho, hocico pesado, colmillos por fuera, cuernos de carnero y ojos de brasa."""
-    J, G = V(0, 1.5, 4.0), 1.52
+    J, G = V(0, 1.95, 5.75), 1.52
     K = lambda x, y, z: J + V(x, y, z) * G
     R = lambda *a: tuple(np.array(a) * G)
     H, PIEL = 'cabeza', '#4a4039'
@@ -353,7 +353,7 @@ def cara_dragon(f, rng):
         q = mixto(q, color('#050303'), np.clip(1.25 * sum(cerca(v, o + V(0, 0, -.06) * G, (.044, .042, .075)) for o in fosas), 0, 1))
         q = mixto(q, color('#0a0505'), np.clip(1.1 * sum(cerca(v, o, (.062, .036, .07)) for o in ojos), 0, .95))
         return mixto(q, color('#4a100e'), boca(v, n))
-    f.malla('Cabeza', 'Escamas', fundir(c, .033, 11300, .08, talla, pinta, radio=.16, sombra=.95))
+    f.malla('Cabeza', 'Escamas', fundir(c, .033, 10700, .08, talla, pinta, radio=.16, sombra=.95))
 
     # Quijada: hueso ancho, mentón cuadrado y piso de carne.
     M = 'mandibula'
@@ -425,13 +425,13 @@ def dragon():
     rng = np.random.default_rng(5)
     H = f.hueso
     LOMO, VIENTRE, HUESO, PUNTA = '#4b3f3a', '#6a5643', '#241e1b', '#85745f'
-    H('raiz', (0, 0, 0)).hueso('pecho', (0, .1, .7), 'raiz').hueso('cola1', (0, .0, -1.5), 'raiz')
-    cuello = [(0, .35, 1.7), (0, .8, 2.5), (0, 1.22, 3.3)]
+    H('raiz', (0, 0, 0)).hueso('pecho', (0, .1, .7), 'raiz').hueso('cola1', (0, .0, -2.9), 'raiz')
+    cuello = [(0, .35, 1.7), (0, 1.0, 3.0), (0, 1.52, 4.4)]
     for i, q in enumerate(cuello):
         H(f'cuello{i + 1}', q, 'pecho' if i == 0 else f'cuello{i}')
-    H('cabeza', (0, 1.5, 4.0), 'cuello3')
+    H('cabeza', (0, 1.95, 5.75), 'cuello3')
     cara_dragon(f, rng)
-    zc = [-1.5, -2.8, -4.1, -5.4, -6.7, -8.3]
+    zc = [-2.9, -5.1, -7.4, -9.8, -12.3, -15.4]
     for i in range(1, 5):
         H(f'cola{i + 1}', (0, -.05 - .06 * i, zc[i]), f'cola{i}')
     c = Molde(.32)
@@ -439,34 +439,35 @@ def dragon():
     c.oval((0, -.02, .75), (1.28, 1.30, 1.50), LOMO, 'pecho')
     c.oval((0, .85, .75), (.98, .66, 1.10), LOMO, 'pecho', k=.35)
     c.oval((0, -.75, 1.15), (.62, .62, .95), LOMO, 'pecho', k=.35)
-    c.oval((0, -.02, -.55), (1.06, 1.05, 1.30), LOMO, 'raiz')
-    c.oval((0, .12, -1.45), (.95, .82, .85), LOMO, 'raiz')
-    c.camino([(0, .35, 1.35), (0, .85, 2.35), (0, 1.18, 3.15), (0, 1.42, 3.72)], [1.20, 1.04, .90, .66], LOMO, ['cuello1', 'cuello2', 'cuello3'])
-    c.camino([(0, .02, -1.3)] + [(0, -.05 - .06 * i, zc[i]) for i in range(1, 6)], [.92, .74, .56, .39, .24, .09], LOMO, [f'cola{i}' for i in range(1, 6)])
+    c.oval((0, -.02, -.95), (1.08, 1.08, 1.95), LOMO, 'raiz')
+    c.oval((0, .10, -2.6), (1.0, .92, 1.05), LOMO, 'raiz')
+    c.camino([(0, .35, 1.35), (0, .98, 2.75), (0, 1.48, 4.15), (0, 1.86, 5.42)], [1.22, 1.06, .92, .68], LOMO, ['cuello1', 'cuello2', 'cuello3'])
+    c.camino([(0, .02, -2.7)] + [(0, -.05 - .06 * i, zc[i]) for i in range(1, 6)], [.98, .82, .64, .46, .29, .10], LOMO, [f'cola{i}' for i in range(1, 6)])
     patas = []
     for s, l in LADOS:
         # Pectoral, hombro y dorsal que mueven el ala; tendones del cuello.
         c.oval((s * .62, -.38, 1.25), (.68, .74, .85), LOMO, 'pecho', k=.2)
         c.oval((s * .98, .62, .85), (.66, .72, .80), LOMO, 'pecho', k=.22)
         c.oval((s * .78, .42, -.1), (.55, .72, 1.05), LOMO, 'pecho', k=.22)
-        c.huso((s * .80, .55, 1.45), (s * .52, 1.30, 3.30), .42, .27, LOMO, 'cuello2', k=.16)
-        H('pt' + l + '1', (s * .8, -.2, -1.25), 'raiz').hueso('pt' + l + '2', (s * 1.22, -1.25, -.95), 'pt' + l + '1')
-        c.oval((s * .88, -.28, -1.2), (.66, .95, .95), LOMO, 'pt' + l + '1', k=.2)
-        c.huso((s * .98, -.5, -1.1), (s * 1.24, -1.25, -.85), .68, .42, LOMO, 'pt' + l + '1', k=.16)
-        c.oval((s * 1.25, -1.45, -1.12), (.36, .50, .42), LOMO, 'pt' + l + '2', k=.12)
-        c.huso((s * 1.24, -1.25, -.88), (s * 1.26, -2.05, -1.55), .40, .23, LOMO, 'pt' + l + '2', k=.12)
-        c.huso((s * 1.26, -2.05, -1.55), (s * 1.26, -2.5, -1.28), .23, .25, LOMO, 'pt' + l + '2', k=.1)
+        c.huso((s * .80, .55, 1.45), (s * .52, 1.62, 4.60), .44, .28, LOMO, 'cuello2', k=.16)
+        # Pata trasera larga: muslo de toro, corva alta y garra ancha.
+        H('pt' + l + '1', (s * .8, -.15, -2.5), 'raiz').hueso('pt' + l + '2', (s * 1.3, -1.75, -2.0), 'pt' + l + '1')
+        c.oval((s * .9, -.35, -2.4), (.70, 1.10, 1.02), LOMO, 'pt' + l + '1', k=.2)
+        c.huso((s * 1.0, -.6, -2.3), (s * 1.3, -1.75, -1.95), .74, .44, LOMO, 'pt' + l + '1', k=.16)
+        c.oval((s * 1.32, -1.98, -2.28), (.37, .62, .45), LOMO, 'pt' + l + '2', k=.12)
+        c.huso((s * 1.3, -1.75, -1.98), (s * 1.34, -2.8, -2.85), .42, .24, LOMO, 'pt' + l + '2', k=.12)
+        c.huso((s * 1.34, -2.8, -2.85), (s * 1.34, -3.42, -2.45), .24, .26, LOMO, 'pt' + l + '2', k=.1)
         for j in (-1, 0, 1):
-            c.camino([(s * 1.26 + j * .10, -2.5, -1.22), (s * 1.26 + j * .30, -2.55, -.84), (s * 1.26 + j * .42, -2.66, -.48)], [.21, .18, .13], LOMO, 'pt' + l + '2', k=.07)
-        c.huso((s * 1.26, -2.5, -1.4), (s * 1.26, -2.64, -1.8), .17, .12, LOMO, 'pt' + l + '2', k=.07)
-    ejez, ejey = [-8.3, -1.5, .7, 1.4, 2.5, 3.3, 4, 5.3], [-.35, -.1, -.1, .25, .8, 1.22, 1.45, 1.4]
+            c.camino([(s * 1.34 + j * .10, -3.42, -2.4), (s * 1.34 + j * .32, -3.47, -1.98), (s * 1.34 + j * .45, -3.58, -1.58)], [.22, .19, .14], LOMO, 'pt' + l + '2', k=.07)
+        c.huso((s * 1.34, -3.42, -2.6), (s * 1.34, -3.56, -3.02), .18, .12, LOMO, 'pt' + l + '2', k=.07)
+    ejez, ejey = [-15.4, -2.9, .7, 1.4, 2.75, 4.15, 5.4, 7], [-.35, -.1, -.1, .25, .95, 1.48, 1.85, 1.85]
     bajo = lambda v: np.interp(v[:, 2], ejez, ejey) - v[:, 1]
     # Placas anchas del vientre, desde la garganta hasta la cola.
-    faja = lambda v: np.interp(v[:, 2], [-8.3, -4, -1.5, .7, 2.5, 4], [.08, .36, .72, .98, .72, .42])
-    vientre = lambda v, n: paso(.02, .3, bajo(v)) * paso(1.15, .85, np.abs(v[:, 0]) / faja(v)) * paso(4.3, 4.0, v[:, 2]) * paso(.35, -.25, n[:, 1])
+    faja = lambda v: np.interp(v[:, 2], [-15.4, -7.4, -2.9, .7, 2.9, 5.2], [.08, .36, .72, .98, .72, .42])
+    vientre = lambda v, n: paso(.02, .3, bajo(v)) * paso(1.15, .85, np.abs(v[:, 0]) / faja(v)) * paso(6.0, 5.6, v[:, 2]) * paso(.35, -.25, n[:, 1])
 
     def placas(v):
-        q, cara = v + .06 * ruido(v, 2, 2)[:, None], paso(3.7, 4.3, v[:, 2])
+        q, cara = v + .06 * ruido(v, 2, 2)[:, None], paso(5.4, 6.0, v[:, 2])
         return celdas(q, 8.6) * (1 - cara) + celdas(q, 13) * cara
 
     def talla(v, n):
@@ -474,10 +475,10 @@ def dragon():
         g = np.mod(v[:, 2] * 3.6 + .35 * np.abs(v[:, 0]), 1)
         placa = .055 * (paso(0, .3, g) * paso(1, .8, g) - .5) * b
         k = placas(v)
-        esc = (.021 * (paso(0, .5, k) - .6) * (1 - b)) * np.interp(v[:, 2], [-8, -4], [.3, .8])
-        pliegue = .045 * ruido(v * [1, 1, 2.2], 2.6, 4) + .02 * np.sin(v[:, 2] * 11 + v[:, 1] * 5 + 2 * ruido(v, 1.5)) * paso(1.5, 2, v[:, 2]) * paso(3.9, 3.4, v[:, 2]) * (1 - b)
+        esc = (.021 * (paso(0, .5, k) - .6) * (1 - b)) * np.interp(v[:, 2], [-14, -7], [.3, .8])
+        pliegue = .045 * ruido(v * [1, 1, 2.2], 2.6, 4) + .02 * np.sin(v[:, 2] * 11 + v[:, 1] * 5 + 2 * ruido(v, 1.5)) * paso(1.5, 2, v[:, 2]) * paso(5.4, 4.9, v[:, 2]) * (1 - b)
         costilla = .03 * np.sin(v[:, 2] * 9 - v[:, 1] * 4) * np.exp(-((v[:, 2] - .1) / .8) ** 2) * paso(.35, .6, np.abs(v[:, 0])) * paso(-.7, -.3, v[:, 1])
-        fibra = .045 * ruido(v * [2.6, .8, 1.0], 2.2, 3, 7) * (1 - b) * paso(-3.2, -1.5, v[:, 2])
+        fibra = .045 * ruido(v * [2.6, .8, 1.0], 2.2, 3, 7) * (1 - b) * paso(-4.6, -2.9, v[:, 2])
         return fibra + placa + esc + pliegue + costilla
 
     def pinta(v, n, t, h):
@@ -488,24 +489,24 @@ def dragon():
         p = mixto(color('#33271f'), color(VIENTRE), paso(.0, .35, np.mod(v[:, 2] * 3.6 + .35 * np.abs(v[:, 0]), 1))) * (1 + .25 * ruido(v, 6, 3))[:, None]
         q = mixto(q, p, b)
         return q
-    cuerpo = fundir(c, .054, 12800, .2, talla, pinta, radio=.42, sombra=.95)
+    cuerpo = fundir(c, .06, 12600, .2, talla, pinta, radio=.42, sombra=.95)
     f.malla('Cuerpo', 'Escamas', cuerpo)
     # Garras y cresta.
     q = []
     for s, l in LADOS:
         for j in (-1, 0, 1):
-            p = V(s * 1.26 + j * .42, -2.66, -.48)
+            p = V(s * 1.34 + j * .45, -3.58, -1.58)
             q.append(tubo([p + [0, .03, -.08], p + [j * .05, .08, .20], p + [j * .08, -.03, .42], p + [j * .08, -.28, .54]], (.145, .125, .075, .005), '#1d1817', 'pt' + l + '2', 8, 10, '#5d4d40'))
-    for i in range(46):                                 # cresta del lomo
-        z = 3.55 - i * .262
+    for i in range(56):                                 # cresta del lomo
+        z = 5.1 - i * .355
         cerca = cuerpo['v'][(np.abs(cuerpo['v'][:, 0]) < .12) & (np.abs(cuerpo['v'][:, 2] - z) < .14)]
         y = cerca[:, 1].max() if len(cerca) else -.3
-        L = (.30 + .46 * np.exp(-((z - .9) / 1.9) ** 2)) * rng.uniform(.8, 1.15) * np.interp(z, [-8.3, -5], [.45, 1])
-        h = 'cuello3' if z > 3.2 else 'cuello2' if z > 2.5 else 'cuello1' if z > 1.7 else 'pecho' if z > .2 else 'raiz' if z > -1.5 else f'cola{min(5, int((-z - 1.5) / 1.3) + 1)}'
-        for x in ((0,) if z < -4 else (-.05, .05) if i % 2 else (0,)):
+        L = (.30 + .46 * np.exp(-((z - .9) / 1.9) ** 2)) * rng.uniform(.8, 1.15) * np.interp(z, [-15, -8], [.4, 1])
+        h = 'cuello3' if z > 4.4 else 'cuello2' if z > 3.0 else 'cuello1' if z > 1.7 else 'pecho' if z > .2 else 'raiz' if z > -2.9 else f'cola{1 + sum(z < k for k in zc[1:5])}'
+        for x in ((0,) if z < -6 else (-.05, .05) if i % 2 else (0,)):
             q.append(tubo([(x, y - .12, z), (x * 1.5, y + L * .55, z - .05), (x * 2.4, y + L, z - .1 - L * .55)], (.17, .105, .004), HUESO, h, 6, 7, PUNTA, plano=1.5, normal=(1, 0, 0)))
     for s in (1, -1, 0):
-        q.append(tubo([(0, -.33, -8.05), (s * .2, -.3, -8.45), (s * .34, -.3, -9.0 - .2 * (s == 0))], (.09, .07, .004), HUESO, 'cola5', 7, 9, PUNTA))
+        q.append(tubo([(0, -.35, -15.0), (s * .34, -.3, -15.7), (s * .62, -.3, -16.7 - .4 * (s == 0))], (.15, .12, .004), HUESO, 'cola5', 7, 9, PUNTA))
     f.malla('Cuernos', 'Cuerno', *q)
 
     # Alas-brazo: antebrazo musculoso, garra de apoyo, dedos huesudos y vela rasgada.
@@ -514,8 +515,11 @@ def dragon():
         hombro, codo, muneca = q(1.05, .85, 1.05), q(3.6, 1.55, .35), q(6.6, 1.75, 2.1)
         A1, A2, A3 = ('ala' + l + str(i) for i in (1, 2, 3))
         H(A1, hombro, 'pecho').hueso(A2, codo, A1).hueso(A3, muneca, A2)
+        DEDOS = ['dedo' + l + str(i) for i in range(1, 5)]
+        for h in DEDOS:
+            H(h, muneca, A3)
         puntas = [q(15.6, 1.15, 1.5), q(14.0, .85, -3.3), q(10.4, .7, -5.7), q(6.1, .55, -5.9)]
-        fin = q(.80, .10, -3.0)
+        fin = q(.85, .10, -4.3)
         c = Molde(.14)
         c.huso(hombro, codo, .60, .42, LOMO, A1)
         c.oval(hombro + (codo - hombro) * .42 + [0, .1, .06], (1.05, .48, .50), LOMO, A1, giro=(0, s * .34, s * .28))
@@ -526,7 +530,7 @@ def dragon():
         c.oval(muneca, (.35, .31, .35), LOMO, A3)
         for p, k in zip(puntas, (0, 1, 2, 3)):
             medio = muneca + (p - muneca) * .47 + [0, .42, 0]
-            h = A2 if k == 3 else A3
+            h = DEDOS[k]
             c.camino([muneca, medio, p], [.21, .125, .04], LOMO, h, k=.07)
             c.oval(medio, (.17, .17, .17), LOMO, h, k=.06)
         for a, b in ((.35, .32), (.05, .42), (-.25, .34)):
@@ -542,9 +546,9 @@ def dragon():
             p = muneca + q(.2 + a * 1.2, .05, .42 + b * .95)
             g.append(tubo([p - q(0, 0, .05), p + q(a * .2, .1, .28), p + q(a * .34, 0, .56), p + q(a * .38, -.28, .70)], (.14, .125, .075, .005), '#1d1817', A3, 8, 10, '#5d4d40'))
         g.append(tubo([codo + q(0, .05, -.18), codo + q(.05, .18, -.8), codo + q(.02, .1, -1.4)], (.2, .13, .005), HUESO, A2, 8, 10, PUNTA, 5))
-        for p in puntas[:3]:
+        for p, h in zip(puntas[:3], DEDOS):
             d = uno(p - muneca)
-            g.append(tubo([p - d * .1, p + d * .25, p + d * .6 + [0, -.12, 0]], (.055, .045, .004), HUESO, A3, 6, 6, PUNTA))
+            g.append(tubo([p - d * .1, p + d * .25, p + d * .6 + [0, -.12, 0]], (.055, .045, .004), HUESO, h, 6, 6, PUNTA))
         f.malla('Garra' + l, 'Cuerno', *g)
         vela = []
 
@@ -570,17 +574,19 @@ def dragon():
                     tri += [(a, a + 1, a + m + 1), (a, a + m + 1, a + m)]
             tri = np.array(tri)
             nn = normales(p, tri)
+            wa, wb = (w(t) if callable(w) else w for w in (wa, wb))
             W = {h: wa.get(h, 0) * (1 - u) + wb.get(h, 0) * u for h in {*wa, *wb}}
             # La orilla rasgada se recorta en el juego: u cambia de tramo en cada panel, v llega a 1 en el borde.
             vela.append(dict(v=p, n=nn, tri=tri, c=tono, uv=np.c_[(u + len(vela)) / 6, t * (1 if roto else .5)], w=W))
         dedo = lambda p: (lambda t: curva([muneca, muneca + (p - muneca) * .47 + [0, .42, 0], p], 41)[min(40, int(round(t * 40)))])
         d = [dedo(p) for p in puntas]
-        panel(d[0], d[1], {A3: 1}, {A3: 1})
-        panel(d[1], d[2], {A3: 1}, {A3: 1})
-        panel(d[2], d[3], {A3: 1}, {A2: 1})
+        panel(d[0], d[1], {DEDOS[0]: 1}, {DEDOS[1]: 1})
+        panel(d[1], d[2], {DEDOS[1]: 1}, {DEDOS[2]: 1})
+        panel(d[2], d[3], {DEDOS[2]: 1}, {DEDOS[3]: 1})
         lado = lambda t: muneca + (codo - muneca) * min(1, t * 1.6) if t < .625 else codo + (puntas[3] - codo) * ((t - .625) / .375)
-        panel(d[3], lado, {A2: 1}, {A2: 1}, 7, 20, .12, 0)
-        panel(lambda t: codo + (puntas[3] - codo) * t, lambda t: hombro + (fin - hombro) * t, {A2: 1}, {A1: .35, 'raiz': .65}, 16, 20, .3)
+        borde = lambda t: {A2: 1 - t, DEDOS[3]: t}
+        panel(d[3], lado, {DEDOS[3]: 1}, lambda t: borde(np.clip((t - .625) / .375, 0, 1)), 7, 20, .12, 0)
+        panel(lambda t: codo + (puntas[3] - codo) * t, lambda t: hombro + (fin - hombro) * t, borde, {A1: .35, 'raiz': .65}, 16, 20, .3)
         f.malla('Vela' + l, 'Membrana', *vela)
     return f
 
